@@ -2,6 +2,7 @@ package pl.rowerowymistrz.app.ui.home
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StudyModuleTest {
@@ -28,6 +29,6 @@ class StudyModuleTest {
         val practiceModule = StudyModule.PRACTICE_TEST
 
         assertEquals("SYMULACJA TRENINGOWA", practiceModule.status)
-        assertFalse(practiceModule.topics.last().description.isBlank())
+        assertTrue(practiceModule.topics.last().description.contains("oficjalny"))
     }
 }
