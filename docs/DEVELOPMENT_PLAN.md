@@ -4,15 +4,16 @@ This plan starts from an empty repository. Estimates are planning assumptions, n
 
 ## Stage 0 — Foundation and audit
 - [x] Create isolated project-foundation branch.
-- [ ] Add Android project scaffold and GitHub Actions debug build.
-- [ ] Establish coding instructions, specification, and quality gates.
+- [x] Add Android project scaffold and GitHub Actions debug build.
+- [x] Establish coding instructions, specification, and quality gates.
 - [ ] Confirm the first build in CI before expanding features.
 
 ## Stage 1 — First vertical slice
-- [ ] Implement the Polish home dashboard.
-- [ ] Add lightweight navigation into module introductions and back.
+- [x] Implement the Polish home dashboard.
+- [x] Add lightweight navigation into module introductions and back.
 - [ ] Verify layout on small screens and large font settings.
-- [ ] Add smoke/unit tests; confirm APK artifact is produced by CI.
+- [x] Add unit tests for the learning-module catalog.
+- [ ] Confirm the debug APK artifact is produced by a successful CI run.
 
 ## Stage 2 — Lesson/domain model
 - [ ] Define stable IDs and data models for signs, rules, lessons, and questions.
