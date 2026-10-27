@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,7 +45,6 @@ private val MutedColor = Color(0xFF64716A)
 private val ForestColor = Color(0xFF205C46)
 private val ForestDarkColor = Color(0xFF123B30)
 private val YellowColor = Color(0xFFFFD166)
-private val BlueColor = Color(0xFFBFE4F3)
 private val GreenTint = Color(0xFFE2F0E6)
 private val BlueTint = Color(0xFFE3F2F7)
 private val YellowTint = Color(0xFFFFF1C9)
@@ -371,7 +371,7 @@ private fun ModuleCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onClick(module) },
+            .clickable(role = Role.Button, onClickLabel = "Otwórz moduł") { onClick(module) },
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
