@@ -17,7 +17,7 @@ COLS = 4
 ROWS_PER_PAGE = 14
 
 text = MAPPING.read_text(encoding="utf-8")
-entries = re.findall(r'"([^"]+)"\\s+to\\s+"([^"]+\\.svg)"', text)
+entries = re.findall(r'"([^"]+)"\s+to\s+"([^"]+\.svg)"', text)
 if not entries:
     raise SystemExit("No SVG mappings found in RoadSignSvgAssets.kt")
 
@@ -64,9 +64,9 @@ for page_index in range((len(records) + COLS * ROWS_PER_PAGE - 1) // (COLS * ROW
     sheet.save(out_file, optimize=True)
 
 with (OUT / "review-index.csv").open("w", encoding="utf-8") as f:
-    f.write("code,asset_path,status\\n")
+    f.write("code,asset_path,status\n")
     for code, relative, rendered, error in records:
         status = "OK" if rendered is not None else error
-        f.write('"' + code.replace('"', '""') + '","' + relative.replace('"', '""') + '","' + status.replace('"', '""') + '"\\n')
+        f.write('"' + code.replace('"', '""') + '","' + relative.replace('"', '""') + '","' + status.replace('"', '""') + '"\n')
 
 print(f"Mapped: {len(records)}; rendered: {sum(1 for r in records if r[2] is not None)}; errors: {sum(1 for r in records if r[2] is None)}")
