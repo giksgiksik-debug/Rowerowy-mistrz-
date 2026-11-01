@@ -9,6 +9,7 @@ on:
     paths-ignore:
       - ".github/workflows/android-ci.yml"
       - ".github/workflows/convert-road-signs-svg.yml"
+      - ".github/workflows/import-road-sign-assets.yml"
       - "tools/**"
       - "docs/SVG_CONVERSION.md"
       - "assets/road-signs/source-url.txt"
