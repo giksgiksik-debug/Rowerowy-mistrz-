@@ -1,9 +1,9 @@
 # Katalog znaków drogowych do nauki — Rowerowy Mistrz
 
-**Wersja katalogu:** 1.0  
-**Jurysdykcja:** Rzeczpospolita Polska  
-**Odbiorcy:** dzieci 9–12 lat przygotowujące się do karty rowerowej  
-**Stan weryfikacji prawnej:** 1 listopada 2026 r.  
+**Wersja katalogu:** 1.0
+**Jurysdykcja:** Rzeczpospolita Polska
+**Odbiorcy:** dzieci 9–12 lat przygotowujące się do karty rowerowej
+**Stan weryfikacji prawnej:** 1 listopada 2026 r.
 **Status:** zakres dydaktyczny i klasyfikacja; przed publikacją opisów i grafik wymagane zatwierdzenie każdego rekordu.
 
 ## 1. Podstawa prawna
@@ -270,8 +270,12 @@ Komunikat Ministerstwa Infrastruktury z 5 października 2026 r. opisuje propozyc
 
 ### Dane zaimplementowane w aplikacji
 
-RoadSignLearningCatalog.kt zawiera początkowy, tekstowy zestaw znaków rowerowych i przydatnych w ruchu miejskim, dwa uporządkowane lekcje oraz pytania treningowe. Rekordy mają stabilne ID, nazwę urzędową, kategorię, priorytet, wyjaśnienie dla dziecka, działanie rowerzysty, częsty błąd, odniesienie do paragrafu i źródła. Status LEGAL_TEXT_REVIEWED oznacza kontrolę tekstowego znaczenia, a nie zatwierdzenie grafiki ani pełną certyfikację programu.
+RoadSignLearningCatalog.kt zawiera początkowy, tekstowy zestaw znaków rowerowych i przydatnych w ruchu miejskim, dwie uporządkowane lekcje oraz pytania treningowe. Rekordy mają stabilne ID, nazwę urzędową, kategorię, priorytet, wyjaśnienie dla dziecka, działanie rowerzysty, częsty błąd, odniesienie do paragrafu i źródła. Status LEGAL_TEXT_REVIEWED oznacza kontrolę tekstowego znaczenia, a nie zatwierdzenie grafiki ani pełną certyfikację programu.
 
 Nie dodawano oficjalnych ilustracji: przed ich publikacją trzeba zweryfikować aktualny wzór techniczny i warunki legalnego wykorzystania. Brak ilustracji jest świadomym stanem, a nie brakującym plikiem.
 
 Zakres zestawu danych — startowy P1 + kilka rozszerzeń: skrzyżowania, pierwszeństwo, STOP, przejścia/przejazdy, infrastruktura rowerowa, przejazdy kolejowe, lokalne szlaki, podstawowe tabliczki oraz nowe F/E z nowelizacji. To nie jest pełny indeks wszystkich znaków Polski.
+
+### Zakres egzaminu a test treningowy
+
+Rozporządzenie z 2013 r. rozróżnia egzamin uczniów szkoły podstawowej i osób szkolonych poza szkołą. Dla uczniów szkoły podstawowej dyrektor szkoły określa formę i czas części teoretycznej; wynik pozytywny wymaga co najmniej 80% punktów, a część praktyczna co najmniej 90% prawidłowo wykonanych manewrów bez stwarzania zagrożenia. Szczegółowy format 25 pytań, 35 minut i próg 20 poprawnych odpowiedzi dotyczy w tym rozporządzeniu osób szkolonych poza szkołą, a nie może być automatycznie przedstawiany jako ogólnopolski format testu dla wszystkich uczniów. Ministerstwo Infrastruktury w komunikacie z 5 października 2026 r. samo wskazuje brak jednolitych ogólnopolskich standardów i brak jawnej ogólnopolskiej bazy pytań. Dlatego aplikacja używa nazwy „test treningowy” i nie deklaruje identyczności z oficjalnym egzaminem.
