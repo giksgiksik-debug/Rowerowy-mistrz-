@@ -39,10 +39,14 @@ class RoadSignLearningCatalogTest {
     @Test
     fun importedSvgArtworkIsMappedOnlyWhenItsVariantIsConfirmed() {
         val signs = RoadSignLearningCatalog.catalog.signs
-        assertEquals(53, signs.count { it.imageAssetKey != null })
-        assertTrue(
+        assertEquals(55, signs.count { it.imageAssetKey != null })
+        assertEquals(
+            setOf(
+                "road_signs/source/mandatory/pl_road_sign_c_13_16a.svg",
+                "road_signs/source/mandatory/pl_road_sign_c_13_16b.svg"
+            ),
             signs.filter { it.code.startsWith("C-13 + C-16") }
-                .all { it.imageAssetKey == null }
+                .mapNotNull { it.imageAssetKey }.toSet()
         )
         assertTrue(
             signs.filter { it.imageAssetKey != null }

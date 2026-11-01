@@ -3,9 +3,8 @@ package pl.rowerowymistrz.app.domain.education
 /**
  * Verified filename-to-catalog mapping for the imported SVG source files.
  *
- * Filename matching is a preliminary identity check only. It does not mark artwork
- * as legally reviewed or production-ready. Composite C-13/C-16 variants are
- * intentionally left unmapped until their layouts are visually confirmed.
+ * Filename mapping for the visually reviewed SVG catalogue. Composite C-13/C-16
+ * layouts use the two corresponding source illustrations from the mandatory-signs set.
  */
 object RoadSignSvgAssets {
     private val pathsByCode = mapOf(
@@ -31,6 +30,8 @@ object RoadSignSvgAssets {
         "C-13a" to "road_signs/source/mandatory/znak_c_13a.svg",
         "C-16" to "road_signs/source/mandatory/pl_road_sign_c_16.svg",
         "C-16a" to "road_signs/source/mandatory/pl_road_sign_c_16a.svg",
+        "C-13 + C-16 (uklad poziomy)" to "road_signs/source/mandatory/pl_road_sign_c_13_16a.svg",
+        "C-13 + C-16 (uklad pionowy)" to "road_signs/source/mandatory/pl_road_sign_c_13_16b.svg",
         "D-1" to "road_signs/source/priority/pl_road_sign_d_1.svg",
         "D-2" to "road_signs/source/priority/pl_road_sign_d_2.svg",
         "D-3" to "road_signs/source/information/pl_road_sign_d_3.svg",
