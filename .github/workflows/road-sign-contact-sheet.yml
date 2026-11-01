@@ -1,0 +1,37 @@
+name: Generate road-sign visual review sheet
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contact-sheet:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/project-foundation'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project-foundation
+        uses: actions/checkout@v4
+        with:
+          ref: project-foundation
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install SVG and image renderers
+        run: |
+          python -m pip install --disable-pip-version-check cairosvg pillow
+
+      - name: Render contact sheets
+        run: python scripts/road_signs/create_contact_sheet.py
+
+      - name: Upload visual review sheets
+        uses: actions/upload-artifact@v4
+        with:
+          name: road-sign-visual-review
+          path: road-sign-contact-sheet/
+          if-no-files-found: error
+          retention-days: 14
