@@ -1,0 +1,160 @@
+name: Convert road-sign SVG to Android VectorDrawable
+
+on:
+  push:
+    branches:
+      - project-foundation
+    paths:
+      - assets/road-signs/source-url.txt
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: "Optional public HTTPS URL to a ZIP; leave blank to read source-url.txt"
+        required: false
+        type: string
+      mode:
+        description: "pilot = five control signs; full = all unique SVGs"
+        required: true
+        default: "pilot"
+        type: choice
+        options:
+          - pilot
+          - full
+
+permissions:
+  contents: read
+
+concurrency:
+  group: road-sign-svg-conversion-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    name: Convert SVG assets (no APK build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run converter preparation tests
+        run: python -m unittest discover -s tools/tests -v
+
+      - name: Download and verify vdtoolkit v0.5.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/vdtoolkit.tar.gz"
+          url="https://github.com/c5inco/vdtoolkit/releases/download/v0.5.0/vdtoolkit-v0.5.0-x86_64-unknown-linux-gnu.tar.gz"
+          expected="9362989d68eb2b7f73e31cdc3729d13233b6b45075800a291d4b8164393ff820"
+          curl --fail --show-error --location --retry 3 "$url" --output "$archive"
+          echo "$expected  $archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/vdtoolkit"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/vdtoolkit"
+          binary="$(find "$RUNNER_TEMP/vdtoolkit" -type f -name vdt -print -quit)"
+          test -n "$binary"
+          chmod +x "$binary"
+          echo "VDT_BIN=$binary" >> "$GITHUB_ENV"
+          "$binary" --version
+
+      - name: Obtain source ZIP
+        id: source
+        env:
+          SOURCE_URL_INPUT: ${{ inputs.source_url }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_spec="$SOURCE_URL_INPUT"
+          mode_from_file=""
+          if [ -z "$source_spec" ]; then
+            test -f assets/road-signs/source-url.txt
+            source_spec="$(head -n 1 assets/road-signs/source-url.txt | tr -d '\r')"
+            mode_from_file="$(sed -n '2p' assets/road-signs/source-url.txt | tr -d '\r')"
+          fi
+          echo "SOURCE_SPEC_MODE=$mode_from_file" >> "$GITHUB_ENV"
+          output="$RUNNER_TEMP/road-sign-source.zip"
+          if [[ "$source_spec" == release:* ]]; then
+            tag="$(printf '%s' "$source_spec" | sed 's/^release://')"
+            test -n "$tag"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+              --pattern "pl_road_signs_svg.zip" --dir "$RUNNER_TEMP"
+            test -s "$RUNNER_TEMP/pl_road_signs_svg.zip"
+            cp "$RUNNER_TEMP/pl_road_signs_svg.zip" "$output"
+          else
+            export SOURCE_URL="$source_spec"
+            python - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          parsed = urlparse(os.environ["SOURCE_URL"])
+          host = (parsed.hostname or "").lower()
+          allowed = host == "github.com" or host == "raw.githubusercontent.com" or host.endswith(".githubusercontent.com")
+          if parsed.scheme != "https" or not allowed or parsed.username or parsed.password:
+              raise SystemExit("source URL must be an HTTPS URL hosted on GitHub or githubusercontent.com")
+          PY
+            curl --fail --show-error --location --retry 3 --max-time 300 \
+              "$source_spec" --output "$output"
+          fi
+          test -s "$output"
+          size="$(stat -c %s "$output")"
+          if [ "$size" -gt 104857600 ]; then
+            echo "Source ZIP exceeds the 100 MiB safety limit."
+            exit 1
+          fi
+          unzip -t "$output"
+
+      - name: Select conversion mode
+        id: mode
+        env:
+          MODE_INPUT: ${{ inputs.mode }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mode="$MODE_INPUT"
+          if [ -z "$mode" ]; then
+            mode="$SOURCE_SPEC_MODE"
+          fi
+          if [ -z "$mode" ]; then
+            mode="pilot"
+          fi
+          case "$mode" in
+            pilot|full) ;;
+            *) echo "Mode must be pilot or full."; exit 1 ;;
+          esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+      - name: Convert selected SVG files
+        id: convert
+        env:
+          CONVERSION_MODE: ${{ steps.mode.outputs.mode }}
+        run: |
+          python tools/svg_to_vector_drawable.py \
+            --archive "$RUNNER_TEMP/road-sign-source.zip" \
+            --vdt "$VDT_BIN" \
+            --mode "$CONVERSION_MODE" \
+            --output-dir "$RUNNER_TEMP/road-sign-conversion"
+
+      - name: Package conversion output
+        id: package
+        if: always() && steps.convert.outcome != 'skipped'
+        env:
+          CONVERSION_MODE: ${{ steps.mode.outputs.mode }}
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr "road-sign-vector-drawables-$CONVERSION_MODE.zip" road-sign-conversion
+          mkdir -p "$GITHUB_WORKSPACE/conversion-artifact"
+          cp "road-sign-vector-drawables-$CONVERSION_MODE.zip" "$GITHUB_WORKSPACE/conversion-artifact/"
+
+      - name: Upload conversion artifact
+        if: always() && steps.package.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: road-sign-vector-drawables-${{ steps.mode.outputs.mode }}
+          path: conversion-artifact/road-sign-vector-drawables-${{ steps.mode.outputs.mode }}.zip
+          if-no-files-found: error
+          retention-days: 14
