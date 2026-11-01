@@ -1,0 +1,250 @@
+package pl.rowerowymistrz.app.domain.education
+
+/**
+ * Text-only, source-linked starter curriculum for the Polish bicycle-safety course.
+ * Official illustrations are intentionally not bundled until their current technical
+ * annex and reuse permissions have been checked.
+ */
+object RoadSignLearningCatalog {
+    private const val CHECKED_AT = "2026-11-01"
+
+    private val legalSource = ContentSource(
+        id = "pl-road-sign-regulation",
+        title = "Rozporządzenie w sprawie znaków i sygnałów drogowych — tekst jednolity Dz.U. 2019 poz. 2310, z późn. zm.",
+        publisher = "Dziennik Ustaw / ELI",
+        url = "https://eli.gov.pl/api/acts/DU/2019/2310/text.html",
+        checkedAt = CHECKED_AT
+    )
+    private val amendmentSource = ContentSource(
+        id = "pl-road-sign-amendment-2026-133",
+        title = "Rozporządzenie zmieniające w sprawie znaków i sygnałów drogowych, Dz.U. 2026 poz. 133",
+        publisher = "Dziennik Ustaw / ELI",
+        url = "https://eli.gov.pl/api/acts/DU/2026/133/text.pdf",
+        checkedAt = CHECKED_AT
+    )
+    private val technicalSource = ContentSource(
+        id = "pl-road-sign-technical-amendment-2026-132",
+        title = "Zmiana warunków technicznych znaków i sygnałów drogowych, Dz.U. 2026 poz. 132",
+        publisher = "Dziennik Ustaw / ELI",
+        url = "https://eli.gov.pl/api/acts/DU/2026/132/text.pdf",
+        checkedAt = CHECKED_AT
+    )
+
+    private val sources = listOf(legalSource, amendmentSource, technicalSource)
+    private val signSources = setOf(legalSource.id, amendmentSource.id, technicalSource.id)
+
+    private fun sign(
+        code: String,
+        name: String,
+        category: RoadSignCategory,
+        explanation: String,
+        action: String,
+        reference: String,
+        priority: SignLearningPriority = SignLearningPriority.CORE,
+        mistake: String = "Nie ignoruj znaku tylko dlatego, że jedziesz rowerem."
+    ) = RoadSign(
+        id = "pl.sign.${code.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')}",
+        code = code,
+        namePl = name,
+        category = category,
+        explanationPl = explanation,
+        sourceIds = signSources,
+        priority = priority,
+        cyclistActionPl = action,
+        commonMistakePl = mistake,
+        legalReference = reference,
+        reviewStatus = ContentReviewStatus.LEGAL_TEXT_REVIEWED
+    )
+
+    val signs: List<RoadSign> = listOf(
+        sign("A-5", "skrzyżowanie dróg", RoadSignCategory.WARNING,
+            "Przed tobą skrzyżowanie dróg.", "Zwolnij, obserwuj znaki i innych uczestników; ustal pierwszeństwo przed wjazdem.", "§ 5"),
+        sign("A-7", "ustąp pierwszeństwa", RoadSignCategory.WARNING,
+            "Na najbliższym skrzyżowaniu musisz ustąpić pierwszeństwa pojazdom na drodze z pierwszeństwem.", "Zwolnij i w razie potrzeby zatrzymaj się. Wjedź dopiero, gdy możesz zrobić to bezpiecznie.", "§ 5",
+            mistake = "Trójkąt A-7 nie oznacza automatycznie STOP — zatrzymujesz się, gdy wymaga tego sytuacja."),
+        sign("A-8", "skrzyżowanie o ruchu okrężnym", RoadSignCategory.WARNING,
+            "Zbliżasz się do skrzyżowania, na którym ruch odbywa się wokół wyspy lub placu.", "Zwolnij i odczytaj znaki określające pierwszeństwo; obserwuj pojazdy już jadące po rondzie.", "§ 5"),
+        sign("A-9", "przejazd kolejowy z zaporami", RoadSignCategory.WARNING,
+            "Przed tobą przejazd kolejowy z zaporami lub półzaporami.", "Zwolnij. Nie wjeżdżaj, gdy zapory są opuszczane, opuszczone lub podnoszone.", "§ 6"),
+        sign("A-10", "przejazd kolejowy bez zapór", RoadSignCategory.WARNING,
+            "Przed tobą przejazd kolejowy bez zapór i półzapór.", "Zwolnij, zatrzymaj się w razie potrzeby i upewnij się, że nie nadjeżdża pociąg.", "§ 6"),
+        sign("A-16", "przejście dla pieszych", RoadSignCategory.WARNING,
+            "Zbliżasz się do przejścia dla pieszych.", "Zwolnij i obserwuj pieszych; nie jedź przez przejście jak przez przejazd rowerowy.", "§ 8"),
+        sign("A-17", "dzieci", RoadSignCategory.WARNING,
+            "W pobliżu mogą znajdować się dzieci.", "Zwolnij i bądź gotowy do zatrzymania.", "§ 8"),
+        sign("A-21", "tramwaj", RoadSignCategory.WARNING,
+            "Przed tobą tory tramwajowe lub przejazd przez torowisko.", "Zwolnij, sprawdź oba kierunki i nie wjeżdżaj na torowisko, jeśli nie możesz go opuścić.", "§ 10"),
+        sign("A-24", "rowerzyści", RoadSignCategory.WARNING,
+            "W tym miejscu rowerzyści wjeżdżają na jezdnię lub ją przecinają.", "Zachowaj ostrożność i obserwuj innych rowerzystów oraz pojazdy.", "§ 10"),
+        sign("A-29", "sygnały świetlne", RoadSignCategory.WARNING,
+            "Zbliżasz się do miejsca, w którym ruchem kieruje sygnalizacja świetlna.", "Obserwuj sygnalizator i stosuj się do jego sygnałów.", "§ 11"),
+        sign("A-30", "inne niebezpieczeństwo", RoadSignCategory.WARNING,
+            "Występuje inne zagrożenie, którego rodzaj może być wyjaśniony tabliczką.", "Odczytaj tabliczkę, zwolnij i dostosuj jazdę do zagrożenia.", "§ 11"),
+        sign("B-1", "zakaz ruchu w obu kierunkach", RoadSignCategory.PROHIBITION,
+            "Nie wolno wjeżdżać ani poruszać się tą drogą w żadnym kierunku, z uwzględnieniem wyjątków wskazanych przepisami lub tabliczką.", "Nie wjeżdżaj za znak; poszukaj dozwolonej trasy.", "§ 15–16"),
+        sign("B-2", "zakaz wjazdu", RoadSignCategory.PROHIBITION,
+            "Nie wolno wjechać na drogę od strony, z której ustawiono znak.", "Nie wjeżdżaj z tej strony; poszukaj legalnego wjazdu.", "§ 16"),
+        sign("B-9", "zakaz wjazdu rowerów", RoadSignCategory.PROHIBITION,
+            "Rowerom nie wolno poruszać się jezdnią i poboczem za tym znakiem.", "Nie wjeżdżaj rowerem; wybierz inną dozwoloną drogę.", "§ 18 ust. 10"),
+        sign("B-20", "stop", RoadSignCategory.PROHIBITION,
+            "Musisz całkowicie się zatrzymać i ustąpić pierwszeństwa.", "Zatrzymaj rower przed linią lub w miejscu zapewniającym widoczność; rusz dopiero, gdy jest bezpiecznie.", "§ 21",
+            mistake = "Samo zwolnienie nie wystarcza — znak STOP wymaga zatrzymania."),
+        sign("B-21", "zakaz skręcania w lewo", RoadSignCategory.PROHIBITION,
+            "Nie wolno skręcić w lewo; znak zakazuje także zawracania.", "Wybierz dozwolony kierunek jazdy.", "§ 22"),
+        sign("B-22", "zakaz skręcania w prawo", RoadSignCategory.PROHIBITION,
+            "Nie wolno skręcić w prawo.", "Jedź w dozwolonym kierunku i nie omijaj zakazu chodnikiem.", "§ 22"),
+        sign("C-12", "ruch okrężny", RoadSignCategory.ORDER,
+            "Nakazuje jazdę wokół wyspy lub placu w kierunku wskazanym strzałkami.", "Poruszaj się zgodnie z kierunkiem strzałek i stosuj się do znaków pierwszeństwa.", "§ 36"),
+        sign("C-13", "droga dla rowerów", RoadSignCategory.ORDER,
+            "Oznacza drogę przeznaczoną dla rowerzystów; trzeba z niej korzystać, jeśli jest wyznaczona dla twojego kierunku jazdy.", "Jedź wyznaczoną drogą dla rowerów zgodnie z jej przebiegiem.", "§ 37",
+            mistake = "To nie jest tylko sugestia trasy — znak oznacza drogę przeznaczoną dla rowerów."),
+        sign("C-13a", "koniec drogi dla rowerów", RoadSignCategory.ORDER,
+            "Oznacza koniec drogi dla rowerów.", "Przygotuj się do dalszej jazdy zgodnie z oznakowaniem i przepisami.", "§ 37"),
+        sign("C-16", "droga dla pieszych", RoadSignCategory.ORDER,
+            "Oznacza drogę przeznaczoną dla pieszych.", "Nie traktuj jej jak drogi dla rowerów; zsiądź i prowadź rower, chyba że inne oznakowanie dopuszcza ruch rowerów.", "§ 39"),
+        sign("C-16a", "koniec drogi dla pieszych", RoadSignCategory.ORDER,
+            "Oznacza koniec drogi przeznaczonej dla pieszych.", "Sprawdź dalsze oznakowanie i wybierz właściwe miejsce do jazdy.", "§ 39"),
+        sign("C-13/C-16 poziomy", "droga dla pieszych i rowerów — ruch wspólny", RoadSignCategory.ORDER,
+            "Symbole oddzielone poziomą kreską oznaczają wspólną przestrzeń pieszych i rowerzystów.", "Korzystaj z całej szerokości, zachowując szczególną ostrożność i pierwszeństwo bezpieczeństwa pieszych.", "§ 40 ust. 1",
+            mistake = "Pozioma kreska oznacza wspólną przestrzeń, a nie dwa osobne pasy."),
+        sign("C-13/C-16 pionowy", "droga dla rowerów i droga dla pieszych — rozdzielone", RoadSignCategory.ORDER,
+            "Symbole oddzielone pionową kreską oznaczają osobne części drogi dla rowerów i pieszych.", "Jedź po stronie przeznaczonej dla rowerów, wskazanej na znaku.", "§ 40 ust. 2",
+            mistake = "Pionowa kreska oznacza rozdzielenie przestrzeni — nie jedź po stronie pieszych."),
+        sign("D-1", "droga z pierwszeństwem", RoadSignCategory.INFORMATION,
+            "Oznacza początek lub kontynuację drogi z pierwszeństwem.", "Na skrzyżowaniu uwzględnij przebieg drogi z pierwszeństwem i pozostałe znaki.", "§ 43"),
+        sign("D-2", "koniec drogi z pierwszeństwem", RoadSignCategory.INFORMATION,
+            "Oznacza koniec drogi z pierwszeństwem.", "Przed kolejnym skrzyżowaniem ponownie ustal zasady pierwszeństwa.", "§ 43"),
+        sign("D-3", "droga jednokierunkowa", RoadSignCategory.INFORMATION,
+            "Na tej drodze lub jezdni ruch odbywa się w jednym kierunku.", "Nie jedź pod prąd; wyjątek dla rowerów musi wynikać z odpowiedniego oznakowania.", "§ 44"),
+        sign("D-4a", "droga bez przejazdu", RoadSignCategory.INFORMATION,
+            "Droga kończy się bez przejazdu dla ruchu przelotowego.", "Jeśli nie ma dodatkowych informacji o przejeździe dla rowerów, nie zakładaj, że możesz przejechać dalej.", "§ 45"),
+        sign("D-4b", "wjazd na drogę bez przejazdu", RoadSignCategory.INFORMATION,
+            "Informuje o drodze bez przejazdu, do której wjazd znajduje się w kierunku wskazanym na znaku.", "Zwróć uwagę na przebieg drogi i ewentualne dodatkowe oznaczenia.", "§ 45"),
+        sign("D-6", "przejście dla pieszych", RoadSignCategory.INFORMATION,
+            "Oznacza miejsce przeznaczone do przechodzenia pieszych przez jezdnię.", "Przed przejściem dla pieszych przeprowadź rower; przejazd rowerowy oznaczono osobnym znakiem.", "§ 47",
+            mistake = "D-6 to przejście dla pieszych, nie przejazd rowerowy."),
+        sign("D-6a", "przejazd dla rowerzystów", RoadSignCategory.INFORMATION,
+            "Oznacza miejsce przeznaczone do przejeżdżania rowerzystów w poprzek drogi.", "Przejeżdżaj po oznaczonym przejeździe, obserwując sytuację i sygnały.", "§ 47"),
+        sign("D-6b", "przejście dla pieszych i przejazd dla rowerzystów", RoadSignCategory.INFORMATION,
+            "Oznacza obok siebie przejście dla pieszych i przejazd rowerowy.", "Wybierz właściwą część: piesi przechodzą, rowerzyści przejeżdżają.", "§ 47"),
+        sign("D-40", "strefa zamieszkania", RoadSignCategory.INFORMATION,
+            "Oznacza wjazd do strefy zamieszkania.", "Jedź szczególnie ostrożnie i pamiętaj o szczególnych zasadach tej strefy.", "§ 58"),
+        sign("D-41", "koniec strefy zamieszkania", RoadSignCategory.INFORMATION,
+            "Oznacza wyjazd ze strefy zamieszkania.", "Od tego miejsca stosuj zasady obowiązujące poza strefą zamieszkania.", "§ 58"),
+        sign("D-42", "obszar zabudowany", RoadSignCategory.INFORMATION,
+            "Oznacza wjazd na obszar zabudowany.", "Zwracaj uwagę na większy ruch pieszych, skrzyżowania i ograniczenia prędkości.", "§ 58"),
+        sign("D-43", "koniec obszaru zabudowanego", RoadSignCategory.INFORMATION,
+            "Oznacza wyjazd z obszaru zabudowanego.", "Nie zakładaj, że droga stała się bezpieczniejsza — obserwuj oznakowanie i ruch.", "§ 58"),
+        sign("G-3", "krzyż św. Andrzeja przed przejazdem jednotorowym", RoadSignCategory.RAILWAY_CROSSING,
+            "Oznacza miejsce zatrzymania przed przejazdem kolejowym bez zapór lub półzapór z jednym torem.", "Zatrzymaj się, gdy wymaga tego sytuacja; upewnij się, że przejazd jest bezpieczny.", "§ 78"),
+        sign("G-4", "krzyż św. Andrzeja przed przejazdem wielotorowym", RoadSignCategory.RAILWAY_CROSSING,
+            "Oznacza miejsce zatrzymania przed przejazdem kolejowym bez zapór lub półzapór z więcej niż jednym torem.", "Sprawdź oba kierunki i wszystkie tory; nie wjeżdżaj, dopóki przejazd nie jest bezpieczny.", "§ 78"),
+        sign("R-1", "szlak rowerowy lokalny", RoadSignCategory.BICYCLE_ROUTE,
+            "Oznacza przebieg lokalnego szlaku rowerowego.", "Podążaj za oznaczeniem szlaku, ale nadal stosuj się do znaków i zasad ruchu.", "§ 83"),
+        sign("R-1a", "początek lub koniec szlaku rowerowego lokalnego", RoadSignCategory.BICYCLE_ROUTE,
+            "Informuje o początku albo końcu lokalnego szlaku rowerowego.", "Sprawdź, czy zaczynasz, czy kończysz trasę i obserwuj dalsze oznaczenia.", "§ 83"),
+        sign("R-1b", "zmiana kierunku szlaku rowerowego lokalnego", RoadSignCategory.BICYCLE_ROUTE,
+            "Wskazuje zmianę kierunku lokalnego szlaku rowerowego.", "Zmień kierunek zgodnie ze strzałką, upewniając się, że manewr jest bezpieczny.", "§ 83"),
+        sign("R-3", "tablica szlaku rowerowego lokalnego", RoadSignCategory.BICYCLE_ROUTE,
+            "Podaje odległości do głównych miejscowości na lokalnym szlaku rowerowym.", "Odczytaj kierunek i odległości; nie traktuj tablicy jako znaku pierwszeństwa.", "§ 83"),
+        sign("R-4", "informacja o szlaku rowerowym", RoadSignCategory.BICYCLE_ROUTE,
+            "Wskazuje rodzaj szlaku rowerowego; symbol lub numer identyfikuje trasę.", "Rozpoznaj oznaczenie trasy i zwracaj uwagę na tabliczki o utrudnieniach.", "§ 83"),
+        sign("R-4a", "informacja o rzeczywistym przebiegu szlaku rowerowego", RoadSignCategory.BICYCLE_ROUTE,
+            "Pokazuje przebieg szlaku na schemacie układu dróg.", "Porównaj schemat ze skrzyżowaniem i wybierz właściwą odnogę.", "§ 83"),
+        sign("R-4b", "zmiana kierunku szlaku rowerowego", RoadSignCategory.BICYCLE_ROUTE,
+            "Wskazuje zmianę kierunku oznaczonego szlaku rowerowego.", "Skręć zgodnie z przebiegiem szlaku, ale dopiero po upewnieniu się, że manewr jest bezpieczny.", "§ 83"),
+        sign("R-4c", "drogowskaz tablicowy szlaku rowerowego", RoadSignCategory.BICYCLE_ROUTE,
+            "Kieruje na szlak rowerowy wskazany na tablicy.", "Odczytaj cel i kierunek przed podjęciem manewru.", "§ 83"),
+        sign("R-4d", "drogowskaz szlaku rowerowego w kształcie strzały podający odległość", RoadSignCategory.BICYCLE_ROUTE,
+            "Pokazuje kierunek szlaku i odległość do celu.", "Podążaj za strzałką, nie tracąc uwagi na sytuację na drodze.", "§ 83"),
+        sign("R-4e", "tablica przeddrogowskazowa szlaku rowerowego", RoadSignCategory.BICYCLE_ROUTE,
+            "Zapowiada przebieg i kierunek szlaku rowerowego przed skrzyżowaniem.", "Zaplanuj kierunek wcześniej i wykonaj manewr zgodnie z zasadami ruchu.", "§ 83"),
+        sign("T-1", "tabliczka wskazująca odległość", RoadSignCategory.SUPPLEMENTARY,
+            "Podaje odległość od znaku do miejsca, którego dotyczy ostrzeżenie lub informacja.", "Odczytaj ją razem ze znakiem głównym — sama tabliczka nie określa całej zasady.", "§ 3 ust. 4"),
+        sign("T-6a", "tabliczka wskazująca rzeczywisty przebieg drogi z pierwszeństwem", RoadSignCategory.SUPPLEMENTARY,
+            "Pokazuje przebieg drogi z pierwszeństwem na skrzyżowaniu.", "Odczytaj grubszy przebieg drogi i ustal, jak skręca droga z pierwszeństwem.", "§ 2 ust. 5; § 43"),
+        sign("T-7", "tabliczka wskazująca układ torów i drogi na przejeździe kolejowym", RoadSignCategory.SUPPLEMENTARY,
+            "Pokazuje układ torów i drogi na przejeździe kolejowym.", "Przed przejazdem zachowaj szczególną ostrożność; tabliczka nie daje pierwszeństwa.", "§ 6"),
+        sign("T-27", "tabliczka wskazująca przejście szczególnie uczęszczane przez dzieci", RoadSignCategory.SUPPLEMENTARY,
+            "Informuje, że z przejścia często korzystają dzieci.", "Zwolnij i uważnie obserwuj otoczenie.", "§ 47"),
+        sign("E-1c", "tablica przeddrogowskazowa na drodze ekspresowej", RoadSignCategory.DIRECTION,
+            "Zapowiada wyjazd z drogi ekspresowej.", "Zaplanuj trasę odpowiednio wcześnie i nie wykonuj gwałtownych manewrów.", "§ 62 ust. 2a",
+            priority = SignLearningPriority.SPECIALIST),
+        sign("F-23", "środkowy pas wielofunkcyjny", RoadSignCategory.SUPPLEMENTARY,
+            "Informuje o odcinku z pasem środkowym służącym pojazdom włączającym się do ruchu i zjeżdżającym z drogi; na tym odcinku obowiązuje zakaz wyprzedzania.", "Nie jedź pasem środkowym jak zwykłym pasem ruchu; obserwuj oznakowanie i ruch.", "§ 77a",
+            priority = SignLearningPriority.EXTENDED),
+        sign("F-24", "zły kierunek", RoadSignCategory.SUPPLEMENTARY,
+            "Informuje, że wybrano nieprawidłowy kierunek jazdy.", "Nie kontynuuj jazdy pod prąd; zatrzymaj się w bezpiecznym miejscu i skoryguj trasę zgodnie z przepisami.", "§ 77b",
+            priority = SignLearningPriority.EXTENDED)
+    )
+
+    private val signsById = signs.associateBy { it.id }
+
+    private fun question(
+        id: String,
+        lessonId: String,
+        prompt: String,
+        options: List<Pair<String, String>>,
+        correct: String,
+        explanation: String,
+        signIds: Set<String>
+    ) = TrainingQuestion(
+        id = id,
+        lessonId = lessonId,
+        type = QuestionType.SINGLE_CHOICE,
+        promptPl = prompt,
+        options = options.map { AnswerOption(it.first, it.second) },
+        correctOptionIds = setOf(correct),
+        explanationPl = explanation,
+        relatedSignIds = signIds
+    )
+
+    val lessons: List<Lesson> = listOf(
+        Lesson(
+            id = "lesson.signs.warning-and-priority",
+            area = LearningArea.ROAD_SIGNS,
+            titlePl = "Ostrzeżenia i pierwszeństwo",
+            summaryPl = "Rozpoznawaj skrzyżowania, przejścia i miejsca wymagające szczególnej ostrożności.",
+            order = 1,
+            sections = listOf(
+                LessonSection("lesson.signs.warning.section-1", "Znaki ostrzegawcze", "Trójkątne znaki ostrzegawcze zapowiadają możliwe niebezpieczeństwo. Nie wskazują automatycznie, kto ma pierwszeństwo.", relatedSignIds = setOf("pl.sign.a_5", "pl.sign.a_7", "pl.sign.a_8", "pl.sign.a_17", "pl.sign.a_24")),
+                LessonSection("lesson.signs.warning.section-2", "Przejścia i przejazdy", "Przejście dla pieszych i przejazd dla rowerzystów to różne miejsca. Rozpoznaj właściwy znak i zachowaj ostrożność.", relatedSignIds = setOf("pl.sign.a_16", "pl.sign.d_6", "pl.sign.d_6a", "pl.sign.d_6b")),
+                LessonSection("lesson.signs.warning.section-3", "STOP i ustąp pierwszeństwa", "STOP wymaga zatrzymania. Przy A-7 trzeba ustąpić pierwszeństwa, a zatrzymanie zależy od sytuacji.", relatedSignIds = setOf("pl.sign.a_7", "pl.sign.b_20", "pl.sign.d_1", "pl.sign.d_2"))
+            )
+        ),
+        Lesson(
+            id = "lesson.signs.cycle-infrastructure",
+            area = LearningArea.ROAD_SIGNS,
+            titlePl = "Drogi i szlaki rowerowe",
+            summaryPl = "Odróżniaj drogę dla rowerów, drogę dla pieszych, przejazd rowerowy i oznaczenia szlaków.",
+            order = 2,
+            sections = listOf(
+                LessonSection("lesson.signs.cycle.section-1", "Droga dla rowerów", "Znak C-13 oznacza drogę przeznaczoną dla rowerów. C-13a oznacza jej koniec.", relatedSignIds = setOf("pl.sign.c_13", "pl.sign.c_13a")),
+                LessonSection("lesson.signs.cycle.section-2", "Droga wspólna i rozdzielona", "Pozioma kreska oznacza wspólną przestrzeń, pionowa — osobne części dla pieszych i rowerów.", relatedSignIds = setOf("pl.sign.c_13_c_16_poziomy", "pl.sign.c_13_c_16_pionowy", "pl.sign.c_16")),
+                LessonSection("lesson.signs.cycle.section-3", "Szlaki rowerowe", "Znaki R pomagają odnaleźć trasę. Nie zastępują znaków regulujących pierwszeństwo i sposób jazdy.", relatedSignIds = setOf("pl.sign.r_1", "pl.sign.r_1a", "pl.sign.r_1b", "pl.sign.r_3", "pl.sign.r_4"))
+            )
+        )
+    )
+
+    val questions: List<TrainingQuestion> = listOf(
+        question("q.sign.a7", "lesson.signs.warning-and-priority", "Co oznacza znak A-7?", listOf("a" to "Muszę ustąpić pierwszeństwa", "b" to "Muszę zawsze zatrzymać rower", "c" to "Droga jest jednokierunkowa"), "a", "A-7 nakazuje ustąpić pierwszeństwa. Zatrzymujesz się, jeśli wymaga tego sytuacja.", setOf("pl.sign.a_7")),
+        question("q.sign.stop", "lesson.signs.warning-and-priority", "Co musisz zrobić przed znakiem B-20 STOP?", listOf("a" to "Tylko zwolnić", "b" to "Zatrzymać się i ustąpić pierwszeństwa", "c" to "Zadzwonić dzwonkiem"), "b", "STOP wymaga całkowitego zatrzymania i ustąpienia pierwszeństwa.", setOf("pl.sign.b_20")),
+        question("q.sign.crossing", "lesson.signs.warning-and-priority", "Który znak oznacza przejazd dla rowerzystów?", listOf("a" to "D-6", "b" to "D-6a", "c" to "A-16"), "b", "D-6a oznacza miejsce przeznaczone do przejeżdżania rowerzystów w poprzek drogi.", setOf("pl.sign.d_6", "pl.sign.d_6a", "pl.sign.a_16")),
+        question("q.sign.pedestrian", "lesson.signs.warning-and-priority", "Co oznacza znak D-6?", listOf("a" to "Przejście dla pieszych", "b" to "Przejazd rowerowy", "c" to "Droga dla rowerów"), "a", "D-6 oznacza przejście dla pieszych. Nie jest to przejazd rowerowy.", setOf("pl.sign.d_6")),
+        question("q.sign.c13", "lesson.signs.cycle-infrastructure", "Co oznacza znak C-13?", listOf("a" to "Droga dla pieszych", "b" to "Droga dla rowerów", "c" to "Koniec drogi"), "b", "C-13 oznacza drogę dla rowerów; jeśli jest wyznaczona dla twojego kierunku, trzeba z niej korzystać.", setOf("pl.sign.c_13")),
+        question("q.sign.cycle-mixed", "lesson.signs.cycle-infrastructure", "Co oznaczają symbole C-13 i C-16 oddzielone poziomą kreską?", listOf("a" to "Wspólną drogę pieszych i rowerów", "b" to "Dwa osobne pasy", "c" to "Zakaz ruchu rowerów"), "a", "Pozioma kreska oznacza wspólną przestrzeń dla pieszych i rowerów.", setOf("pl.sign.c_13_c_16_poziomy")),
+        question("q.sign.b9", "lesson.signs.cycle-infrastructure", "Czy można wjechać rowerem za znak B-9?", listOf("a" to "Tak, zawsze", "b" to "Nie, znak zakazuje ruchu rowerów", "c" to "Tylko chodnikiem"), "b", "B-9 oznacza zakaz ruchu rowerów na jezdni i poboczu.", setOf("pl.sign.b_9")),
+        question("q.sign.railway", "lesson.signs.warning-and-priority", "Co oznacza G-4?", listOf("a" to "Przejazd kolejowy wielotorowy", "b" to "Przejazd kolejowy z zaporami", "c" to "Przejście dla pieszych"), "a", "G-4 to krzyż św. Andrzeja przed przejazdem wielotorowym bez zapór lub półzapór.", setOf("pl.sign.g_4")),
+        question("q.sign.r1", "lesson.signs.cycle-infrastructure", "Czy znak R-1 zastępuje znaki pierwszeństwa?", listOf("a" to "Tak", "b" to "Nie, wskazuje przebieg lokalnego szlaku", "c" to "Tylko na skrzyżowaniach"), "b", "R-1 oznacza przebieg lokalnego szlaku rowerowego, ale nie znosi innych zasad ruchu.", setOf("pl.sign.r_1")),
+        question("q.sign.tram", "lesson.signs.warning-and-priority", "Co powinieneś zrobić, widząc A-21?", listOf("a" to "Przyspieszyć przed torami", "b" to "Zwolnić i sprawdzić, czy przejazd jest bezpieczny", "c" to "Zawsze skręcić w prawo"), "b", "A-21 ostrzega o torach tramwajowych lub przejeździe przez torowisko.", setOf("pl.sign.a_21"))
+    )
+
+    val catalog: EducationCatalog = EducationCatalog(
+        sources = sources,
+        signs = signs,
+        lessons = lessons,
+        questions = questions
+    )
+
+    fun signById(id: String): RoadSign? = signsById[id]
+}

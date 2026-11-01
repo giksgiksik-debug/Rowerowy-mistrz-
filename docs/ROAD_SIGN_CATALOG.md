@@ -139,12 +139,12 @@ Atlas rozszerzony obejmuje także D-7–D-10 (drogi ekspresowe i autostrady), D-
 ### E — Znaki kierunku i miejscowości
 
 Pełny indeks obejmuje:
-- E-1, E-1a, E-1b, E-1c — tablice przeddrogowskazowe;
-- E-2a–E-2f — drogowskazy tablicowe;
+- E-1, E-1a, E-1c — tablice przeddrogowskazowe; E-1b nie jest aktualnym kodem nowego wzoru (przepisy przejściowe traktują wcześniejszy znak jako E-1);
+- E-2a, E-2b, E-2d — drogowskazy tablicowe według aktualnego wykazu; wcześniejsze E-2c, E-2e i E-2f podlegają przepisom przejściowym i nie należy przedstawiać ich jako nowych aktualnych wzorów;
 - E-3–E-5 — drogowskazy strzałowe i do dzielnic;
 - E-6, E-6a, E-6b, E-6c — lotnisko, dworzec kolejowy, autobusowy i przystań promowa;
 - E-7–E-12a — drogowskazy do obiektów i szlaku rowerowego;
-- E-13–E-16 — tablice kierunkowe i numery dróg;
+- E-13–E-16 — tablice kierunkowe i numery dróg; E-14a należy traktować zgodnie z przepisami przejściowymi jako E-14;
 - E-17a, E-18a — miejscowość / koniec miejscowości;
 - E-19a — obwodnica;
 - E-20 i E-20a — tablice węzła drogowego / numer węzła;
@@ -155,7 +155,7 @@ P2: E-12a, E-17a/E-18a, podstawowe drogowskazy i numery dróg. Pozostałe znaki 
 
 ### F — Znaki uzupełniające
 
-Uwzględnić wszystkie kody F-1–F-22 i warianty z urzędowego wykazu. Uczyć odczytywania objazdów, zmian organizacji ruchu, przebiegu pasów, przejazdu na sąsiednią jezdnię oraz ograniczeń dotyczących określonego pasa. Nie należy traktować każdej konfiguracji tablicy jako nowego znaku — wiele tablic zawiera zmienne schematy.
+Uwzględnić F-1–F-22 oraz nowe znaki F-23 „środkowy pas wielofunkcyjny” i F-24 „zły kierunek”, dodane nowelizacją Dz.U. 2026 poz. 133. Uczyć odczytywania objazdów, zmian organizacji ruchu, przebiegu pasów, przejazdu na sąsiednią jezdnię oraz ograniczeń dotyczących określonego pasa. Nie należy traktować każdej konfiguracji tablicy jako nowego znaku — wiele tablic zawiera zmienne schematy.
 
 ### G — Dodatkowe znaki przed przejazdami kolejowymi
 
@@ -254,8 +254,24 @@ Nie wolno przedstawiać parafrazy jako cytatu z prawa, tworzyć przykładowych w
 
 ## 7. Prace wymagające dalszej weryfikacji
 
+- [x] Zweryfikować podstawowe znaczenia znaków rowerowych A/B/C/D/G/R/T w tekście jednolitym i nowelizacji Dz.U. 2026 poz. 133.
 - [ ] Przepisać wszystkie oficjalne nazwy i warianty A–G, R i T z aktualnego wykazu wzorów.
 - [ ] Porównać grafiki z aktualnym załącznikiem technicznym po zmianie Dz.U. 2026 poz. 132.
 - [ ] Zweryfikować wymagany zakres egzaminu karty rowerowej w aktualnych oficjalnych materiałach.
 - [ ] Dodać osobny indeks znaków poziomych i sygnałów świetlnych.
 - [ ] Zatwierdzić każde wyjaśnienie przed oznaczeniem READY.
+
+
+## 8. Korekty po nowelizacji z 2026 r. i status materiałów
+
+Nowelizacja Dz.U. 2026 poz. 133 weszła w życie po upływie 14 dni od ogłoszenia. Wprowadziła m.in. E-1c, zmieniła status i nazewnictwo części drogowskazów E oraz dodała F-23 i F-24. W katalogu nie wolno traktować historycznych kodów E-1b, E-2c, E-2e, E-2f i E-14a jako aktualnych nowych wzorów; trzeba uwzględnić przepisy przejściowe.
+
+Komunikat Ministerstwa Infrastruktury z 5 października 2026 r. opisuje propozycje reformy, w tym zmianę wieku i nowy jawny katalog pytań. Nie jest sam w sobie nowelizacją prawa. Do czasu wejścia w życie odpowiedniej ustawy aplikacja nie może prezentować proponowanych zmian jako obowiązujących przepisów.
+
+### Dane zaimplementowane w aplikacji
+
+RoadSignLearningCatalog.kt zawiera początkowy, tekstowy zestaw znaków rowerowych i przydatnych w ruchu miejskim, dwa uporządkowane lekcje oraz pytania treningowe. Rekordy mają stabilne ID, nazwę urzędową, kategorię, priorytet, wyjaśnienie dla dziecka, działanie rowerzysty, częsty błąd, odniesienie do paragrafu i źródła. Status LEGAL_TEXT_REVIEWED oznacza kontrolę tekstowego znaczenia, a nie zatwierdzenie grafiki ani pełną certyfikację programu.
+
+Nie dodawano oficjalnych ilustracji: przed ich publikacją trzeba zweryfikować aktualny wzór techniczny i warunki legalnego wykorzystania. Brak ilustracji jest świadomym stanem, a nie brakującym plikiem.
+
+Zakres zestawu danych — startowy P1 + kilka rozszerzeń: skrzyżowania, pierwszeństwo, STOP, przejścia/przejazdy, infrastruktura rowerowa, przejazdy kolejowe, lokalne szlaki, podstawowe tabliczki oraz nowe F/E z nowelizacji. To nie jest pełny indeks wszystkich znaków Polski.

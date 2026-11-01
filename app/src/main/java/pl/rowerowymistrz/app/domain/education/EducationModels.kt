@@ -37,6 +37,12 @@ enum class SignLearningPriority {
     SPECIALIST
 }
 
+enum class ContentReviewStatus {
+    DRAFT,
+    LEGAL_TEXT_REVIEWED,
+    READY
+}
+
 enum class QuestionType {
     SINGLE_CHOICE,
     MULTIPLE_CHOICE
@@ -68,6 +74,11 @@ data class RoadSign(
     val category: RoadSignCategory,
     val explanationPl: String,
     val sourceIds: Set<String>,
+    val priority: SignLearningPriority = SignLearningPriority.EXTENDED,
+    val cyclistActionPl: String = "Zachowaj ostrożność i zastosuj się do znaku.",
+    val commonMistakePl: String = "Nie zakładaj, że znak dotyczy tylko samochodów.",
+    val legalReference: String = "",
+    val reviewStatus: ContentReviewStatus = ContentReviewStatus.DRAFT,
     /** Optional drawable/asset key; this is not a filesystem path. */
     val imageAssetKey: String? = null
 ) {

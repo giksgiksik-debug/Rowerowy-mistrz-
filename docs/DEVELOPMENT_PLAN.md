@@ -21,14 +21,19 @@ This plan starts from an empty repository. Estimates are planning assumptions, n
 - [x] Model source title, publisher, HTTPS URL, and last-checked date for sourced content.
 - [x] Validate unique IDs, references, and question answer integrity.
 - [x] Define official sign families, learning priorities, and the bicycle-learning scope in `docs/ROAD_SIGN_CATALOG.md`.
-- [ ] Transcribe and verify every official sign variant and plate from the current legal annex before publishing content records.
+- [x] Verify core cyclist-relevant sign meanings against the consolidated regulation and the 2026 amendment; correct obsolete E/F codes.
+- [x] Add a source-linked text-only starter sign catalog, two lessons, and training questions.
+- [ ] Transcribe and verify every remaining official sign variant and plate from the current legal annex before claiming a complete national inventory.
 - [ ] Compare all sign illustrations against the current technical annex and confirm permitted asset use.
 - [ ] Verify the exact current karta rowerowa exam scope from official education materials.
-- [ ] Populate the app catalog only with reviewed Polish educational/legal content and complete editorial review.
+- [x] Populate the app with an initial Polish-language, source-linked sign curriculum; keep records in text-review status until graphic and curriculum review are complete.
+- [ ] Complete graphic assets, full legal inventory, and final editorial review before marking content READY.
 
 ## Stage 3 — Road-sign learning
-- [ ] Build reusable sign cards and short lessons.
-- [ ] Add recognition exercises and answer explanations.
+- [x] Prepare a source-linked starter catalog with 40+ sign records, two lesson sequences, and ten recognition questions.
+- [ ] Build reusable sign cards and short lessons in Compose.
+- [ ] Add recognition exercises and answer explanations to the UI.
+- [ ] Add sign illustrations after legal-artwork and reuse review.
 - [ ] Test scoring and question randomization deterministically.
 
 ## Stage 4 — Intersection scenarios
