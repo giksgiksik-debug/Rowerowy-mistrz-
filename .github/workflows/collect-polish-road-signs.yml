@@ -1,0 +1,184 @@
+name: Collect Polish road signs from Wikimedia Commons
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_historic:
+        description: Include historic road sign categories
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout project branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Collect SVG files and license metadata
+        env:
+          INCLUDE_HISTORIC: ${{ inputs.include_historic }}
+        run: |
+          python - <<'PY'
+          import csv, json, os, re, time, zipfile
+          from pathlib import Path
+          from collections import deque
+          from urllib.parse import quote
+          import requests
+
+          API = "https://commons.wikimedia.org/w/api.php"
+          ROOT = "Category:SVG road signs in Poland"
+          OUT = Path("road-signs-output")
+          SVG = OUT / "svg"
+          SVG.mkdir(parents=True, exist_ok=True)
+          INCLUDE_HISTORIC = os.getenv("INCLUDE_HISTORIC", "false").lower() == "true"
+          SESSION = requests.Session()
+          SESSION.headers.update({"User-Agent": "RowerowyMistrzRoadSignCollector/1.0 (GitHub Actions; educational project)"})
+
+          def api(params):
+              params = {"format": "json", "formatversion": 2, **params}
+              for attempt in range(5):
+                  try:
+                      response = SESSION.get(API, params=params, timeout=45)
+                      response.raise_for_status()
+                      data = response.json()
+                      if "error" in data:
+                          raise RuntimeError(data["error"])
+                      return data
+                  except Exception:
+                      if attempt == 4:
+                          raise
+                      time.sleep(2 ** attempt)
+
+          def safe_name(title):
+              name = title.split(":", 1)[-1]
+              name = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._")
+              return (name[:150] or "sign") + ".svg"
+
+          queue = deque([(ROOT, False)])
+          visited = set()
+          files = {}
+          while queue:
+              category, historic = queue.popleft()
+              if category in visited:
+                  continue
+              visited.add(category)
+              cont = {}
+              while True:
+                  params = {
+                      "action": "query",
+                      "list": "categorymembers",
+                      "cmtitle": category,
+                      "cmtype": "file|subcat",
+                      "cmlimit": "max",
+                      **cont
+                  }
+                  data = api(params)
+                  for item in data.get("query", {}).get("categorymembers", []):
+                      title = item["title"]
+                      if item.get("ns") == 14:
+                          is_hist = historic or "historic" in title.lower()
+                          if INCLUDE_HISTORIC or not is_hist:
+                              queue.append((title, is_hist))
+                      elif item.get("ns") == 6 and title.lower().endswith(".svg"):
+                          rec = files.setdefault(title, {"title": title, "historic": historic, "categories": []})
+                          rec["historic"] = rec["historic"] and historic
+                          if category not in rec["categories"]:
+                              rec["categories"].append(category)
+                  if "continue" not in data:
+                      break
+                  cont = data["continue"]
+
+          records = []
+          for index, (title, rec) in enumerate(sorted(files.items()), 1):
+              data = api({
+                  "action": "query",
+                  "titles": title,
+                  "prop": "imageinfo",
+                  "iiprop": "url|size|extmetadata",
+                  "iiurlwidth": 0
+              })
+              pages = data.get("query", {}).get("pages", [])
+              if not pages or "imageinfo" not in pages[0]:
+                  rec["download_status"] = "NO_IMAGEINFO"
+                  records.append(rec)
+                  continue
+              info = pages[0]["imageinfo"][0]
+              meta = info.get("extmetadata", {})
+              def meta_value(key):
+                  value = meta.get(key, {}).get("value", "")
+                  return re.sub(r"<[^>]+>", "", str(value)).strip()
+              filename = safe_name(title)
+              target = SVG / filename
+              status = "DOWNLOADED"
+              try:
+                  response = SESSION.get(info["url"], timeout=60)
+                  response.raise_for_status()
+                  if not response.content.lstrip().startswith(b"<?xml") and b"<svg" not in response.content[:2000]:
+                      raise ValueError("Downloaded content does not look like SVG")
+                  target.write_bytes(response.content)
+              except Exception as exc:
+                  status = "DOWNLOAD_FAILED: " + str(exc)[:250]
+              rec.update({
+                  "code": (re.search(r"\b([A-Z]{1,3}-?\d+[a-z]?)\b", title.split(":",1)[-1], re.I) or [None, None])[1],
+                  "filename": filename if status == "DOWNLOADED" else None,
+                  "download_status": status,
+                  "source_page": "https://commons.wikimedia.org/wiki/" + quote(title.replace(" ", "_"), safe=":/"),
+                  "source_file_url": info.get("descriptionurl"),
+                  "author": meta_value("Artist"),
+                  "license": meta_value("LicenseShortName"),
+                  "license_url": meta_value("LicenseUrl"),
+                  "usage_terms": meta_value("UsageTerms"),
+                  "credit": meta_value("Credit"),
+                  "width": info.get("width"),
+                  "height": info.get("height"),
+                  "size_bytes": info.get("size"),
+                  "timestamp": info.get("timestamp"),
+                  "regulatory_status": "NOT_VERIFIED_AGAINST_CURRENT_POLISH_REGULATION"
+              })
+              records.append(rec)
+              if index % 25 == 0:
+                  print(f"Processed {index}/{len(files)}")
+              time.sleep(0.1)
+
+          OUT.mkdir(exist_ok=True)
+          (OUT / "catalog.json").write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
+          fields = ["title","code","filename","download_status","historic","categories","source_page","source_file_url","author","license","license_url","usage_terms","credit","width","height","size_bytes","timestamp","regulatory_status"]
+          with (OUT / "catalog.csv").open("w", newline="", encoding="utf-8-sig") as f:
+              writer = csv.DictWriter(f, fieldnames=fields)
+              writer.writeheader()
+              for rec in records:
+                  writer.writerow({k: json.dumps(rec.get(k), ensure_ascii=False) if isinstance(rec.get(k), list) else rec.get(k, "") for k in fields})
+          summary = {
+              "source_category": ROOT,
+              "categories_scanned": len(visited),
+              "files_found": len(records),
+              "svg_downloaded": sum(r.get("download_status") == "DOWNLOADED" for r in records),
+              "download_failed": sum(str(r.get("download_status","")).startswith("DOWNLOAD_FAILED") for r in records),
+              "historic_included": INCLUDE_HISTORIC,
+              "important": "This is a Wikimedia source collection, not a verified complete list of current Polish legal road signs. Review each license and verify each sign against current Polish regulations before production use."
+          }
+          (OUT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(json.dumps(summary, ensure_ascii=False, indent=2))
+          with zipfile.ZipFile("polish-road-signs-commons.zip", "w", zipfile.ZIP_DEFLATED) as z:
+              for path in OUT.rglob("*"):
+                  if path.is_file():
+                      z.write(path, path.relative_to(OUT.parent))
+          PY
+
+      - name: Upload collected database
+        uses: actions/upload-artifact@v4
+        with:
+          name: polish-road-signs-commons
+          path: polish-road-signs-commons.zip
+          retention-days: 30
