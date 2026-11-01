@@ -104,10 +104,10 @@ object RoadSignLearningCatalog {
             "Oznacza drogę przeznaczoną dla pieszych.", "Nie traktuj jej jak drogi dla rowerów; zsiądź i prowadź rower, chyba że inne oznakowanie dopuszcza ruch rowerów.", "§ 39"),
         sign("C-16a", "koniec drogi dla pieszych", RoadSignCategory.ORDER,
             "Oznacza koniec drogi przeznaczonej dla pieszych.", "Sprawdź dalsze oznakowanie i wybierz właściwe miejsce do jazdy.", "§ 39"),
-        sign("C-13/C-16 poziomy", "droga dla pieszych i rowerów — ruch wspólny", RoadSignCategory.ORDER,
+        sign("C-13 + C-16 (układ poziomy)", "droga dla pieszych i rowerów — ruch wspólny", RoadSignCategory.ORDER,
             "Symbole oddzielone poziomą kreską oznaczają wspólną przestrzeń pieszych i rowerzystów.", "Korzystaj z całej szerokości, zachowując szczególną ostrożność i pierwszeństwo bezpieczeństwa pieszych.", "§ 40 ust. 1",
             mistake = "Pozioma kreska oznacza wspólną przestrzeń, a nie dwa osobne pasy."),
-        sign("C-13/C-16 pionowy", "droga dla rowerów i droga dla pieszych — rozdzielone", RoadSignCategory.ORDER,
+        sign("C-13 + C-16 (układ pionowy)", "droga dla rowerów i droga dla pieszych — rozdzielone", RoadSignCategory.ORDER,
             "Symbole oddzielone pionową kreską oznaczają osobne części drogi dla rowerów i pieszych.", "Jedź po stronie przeznaczonej dla rowerów, wskazanej na znaku.", "§ 40 ust. 2",
             mistake = "Pionowa kreska oznacza rozdzielenie przestrzeni — nie jedź po stronie pieszych."),
         sign("D-1", "droga z pierwszeństwem", RoadSignCategory.INFORMATION,
@@ -220,7 +220,7 @@ object RoadSignLearningCatalog {
             order = 2,
             sections = listOf(
                 LessonSection("lesson.signs.cycle.section-1", "Droga dla rowerów", "Znak C-13 oznacza drogę przeznaczoną dla rowerów. C-13a oznacza jej koniec.", relatedSignIds = setOf("pl.sign.c_13", "pl.sign.c_13a")),
-                LessonSection("lesson.signs.cycle.section-2", "Droga wspólna i rozdzielona", "Pozioma kreska oznacza wspólną przestrzeń, pionowa — osobne części dla pieszych i rowerów.", relatedSignIds = setOf("pl.sign.c_13_c_16_poziomy", "pl.sign.c_13_c_16_pionowy", "pl.sign.c_16")),
+                LessonSection("lesson.signs.cycle.section-2", "Droga wspólna i rozdzielona", "Pozioma kreska oznacza wspólną przestrzeń, pionowa — osobne części dla pieszych i rowerów.", relatedSignIds = setOf("pl.sign.c_13_c_16_uklad_poziomy", "pl.sign.c_13_c_16_uklad_pionowy", "pl.sign.c_16")),
                 LessonSection("lesson.signs.cycle.section-3", "Szlaki rowerowe", "Znaki R pomagają odnaleźć trasę. Nie zastępują znaków regulujących pierwszeństwo i sposób jazdy.", relatedSignIds = setOf("pl.sign.r_1", "pl.sign.r_1a", "pl.sign.r_1b", "pl.sign.r_3", "pl.sign.r_4"))
             )
         )
@@ -232,7 +232,7 @@ object RoadSignLearningCatalog {
         question("q.sign.crossing", "lesson.signs.warning-and-priority", "Który znak oznacza przejazd dla rowerzystów?", listOf("a" to "D-6", "b" to "D-6a", "c" to "A-16"), "b", "D-6a oznacza miejsce przeznaczone do przejeżdżania rowerzystów w poprzek drogi.", setOf("pl.sign.d_6", "pl.sign.d_6a", "pl.sign.a_16")),
         question("q.sign.pedestrian", "lesson.signs.warning-and-priority", "Co oznacza znak D-6?", listOf("a" to "Przejście dla pieszych", "b" to "Przejazd rowerowy", "c" to "Droga dla rowerów"), "a", "D-6 oznacza przejście dla pieszych. Nie jest to przejazd rowerowy.", setOf("pl.sign.d_6")),
         question("q.sign.c13", "lesson.signs.cycle-infrastructure", "Co oznacza znak C-13?", listOf("a" to "Droga dla pieszych", "b" to "Droga dla rowerów", "c" to "Koniec drogi"), "b", "C-13 oznacza drogę dla rowerów; jeśli jest wyznaczona dla twojego kierunku, trzeba z niej korzystać.", setOf("pl.sign.c_13")),
-        question("q.sign.cycle-mixed", "lesson.signs.cycle-infrastructure", "Co oznaczają symbole C-13 i C-16 oddzielone poziomą kreską?", listOf("a" to "Wspólną drogę pieszych i rowerów", "b" to "Dwa osobne pasy", "c" to "Zakaz ruchu rowerów"), "a", "Pozioma kreska oznacza wspólną przestrzeń dla pieszych i rowerów.", setOf("pl.sign.c_13_c_16_poziomy")),
+        question("q.sign.cycle-mixed", "lesson.signs.cycle-infrastructure", "Co oznaczają symbole C-13 i C-16 oddzielone poziomą kreską?", listOf("a" to "Wspólną drogę pieszych i rowerów", "b" to "Dwa osobne pasy", "c" to "Zakaz ruchu rowerów"), "a", "Pozioma kreska oznacza wspólną przestrzeń dla pieszych i rowerów.", setOf("pl.sign.c_13_c_16_uklad_poziomy")),
         question("q.sign.b9", "lesson.signs.cycle-infrastructure", "Czy można wjechać rowerem za znak B-9?", listOf("a" to "Tak, zawsze", "b" to "Nie, znak zakazuje ruchu rowerów", "c" to "Tylko chodnikiem"), "b", "B-9 oznacza zakaz ruchu rowerów na jezdni i poboczu.", setOf("pl.sign.b_9")),
         question("q.sign.railway", "lesson.signs.warning-and-priority", "Co oznacza G-4?", listOf("a" to "Przejazd kolejowy wielotorowy", "b" to "Przejazd kolejowy z zaporami", "c" to "Przejście dla pieszych"), "a", "G-4 to krzyż św. Andrzeja przed przejazdem wielotorowym bez zapór lub półzapór.", setOf("pl.sign.g_4")),
         question("q.sign.r1", "lesson.signs.cycle-infrastructure", "Czy znak R-1 zastępuje znaki pierwszeństwa?", listOf("a" to "Tak", "b" to "Nie, wskazuje przebieg lokalnego szlaku", "c" to "Tylko na skrzyżowaniach"), "b", "R-1 oznacza przebieg lokalnego szlaku rowerowego, ale nie znosi innych zasad ruchu.", setOf("pl.sign.r_1")),
