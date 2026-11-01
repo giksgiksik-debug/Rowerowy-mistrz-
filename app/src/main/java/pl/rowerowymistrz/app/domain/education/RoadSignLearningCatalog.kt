@@ -53,7 +53,8 @@ object RoadSignLearningCatalog {
         cyclistActionPl = action,
         commonMistakePl = mistake,
         legalReference = reference,
-        reviewStatus = ContentReviewStatus.LEGAL_TEXT_REVIEWED
+        reviewStatus = ContentReviewStatus.LEGAL_TEXT_REVIEWED,
+        imageAssetKey = RoadSignSvgAssets.pathFor(code)
     )
 
     val signs: List<RoadSign> = listOf(
