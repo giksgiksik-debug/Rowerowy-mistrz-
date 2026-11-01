@@ -27,7 +27,7 @@ recommended for this private source archive. Never put credentials in a URL.
 ## Workflow modes
 
 - pilot (default): converts five representative SVGs: simple, transform,
-  style, circular clipPath, and use.
+  style, single-path clipPath, and use.
 - full: converts every unique, well-formed SVG accepted by the converter.
 
 The manual workflow_dispatch trigger can select either mode after the workflow
@@ -59,7 +59,7 @@ strokes under non-uniform scale or skew, and complex/even-odd/multi-path clips.
 Dashed strokes are not representable by VectorDrawable and are rejected.
 
 For this corpus, the six SVGs with stroke-dasharray should be expected in the
-unsupported report during full mode. The pilot selects one circular clipPath
+unsupported report during full mode. The pilot selects one single-path clipPath
 and one use example; it does not attempt every file using those features.
 
 ## Important: conversion is not artwork approval

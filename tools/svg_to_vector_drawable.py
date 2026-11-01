@@ -97,12 +97,7 @@ def choose_pilot(items):
     required = ("simple", "transform", "style", "clipPath", "use")
     chosen, used = [], set()
     for feature in required:
-        def order(item):
-            path = item["source_path"].lower()
-            if feature == "clipPath" and path.endswith(("pl_road_sign_b_7.svg", "pl_road_sign_b_8.svg")):
-                return (0, path)
-            return (1, path)
-        for item in sorted(items, key=order):
+        for item in sorted(items, key=lambda candidate: candidate["source_path"].lower()):
             if item["sha256"] in used:
                 continue
             found = features(item["root"])
