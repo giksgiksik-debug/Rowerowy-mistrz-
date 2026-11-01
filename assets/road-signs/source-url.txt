@@ -1,2 +1,2 @@
 release:road-sign-svg-source-v1
-pilot
+full
