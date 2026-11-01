@@ -63,6 +63,7 @@ jobs:
           "$binary" --version
 
       - name: Obtain source ZIP
+        id: source
         env:
           SOURCE_URL_INPUT: ${{ inputs.source_url }}
           GH_TOKEN: ${{ github.token }}
@@ -70,10 +71,13 @@ jobs:
         run: |
           set -euo pipefail
           source_spec="$SOURCE_URL_INPUT"
+          mode_from_file=""
           if [ -z "$source_spec" ]; then
             test -f assets/road-signs/source-url.txt
             source_spec="$(head -n 1 assets/road-signs/source-url.txt | tr -d '\r')"
+            mode_from_file="$(sed -n '2p' assets/road-signs/source-url.txt | tr -d '\r')"
           fi
+          echo "SOURCE_SPEC_MODE=$mode_from_file" >> "$GITHUB_ENV"
           output="$RUNNER_TEMP/road-sign-source.zip"
           if [[ "$source_spec" == release:* ]]; then
             tag="$(printf '%s' "$source_spec" | sed 's/^release://')"
@@ -104,10 +108,30 @@ jobs:
           fi
           unzip -t "$output"
 
+      - name: Select conversion mode
+        id: mode
+        env:
+          MODE_INPUT: ${{ inputs.mode }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mode="$MODE_INPUT"
+          if [ -z "$mode" ]; then
+            mode="$SOURCE_SPEC_MODE"
+          fi
+          if [ -z "$mode" ]; then
+            mode="pilot"
+          fi
+          case "$mode" in
+            pilot|full) ;;
+            *) echo "Mode must be pilot or full."; exit 1 ;;
+          esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
       - name: Convert selected SVG files
         id: convert
         env:
-          CONVERSION_MODE: ${{ inputs.mode || 'pilot' }}
+          CONVERSION_MODE: ${{ steps.mode.outputs.mode }}
         run: |
           python tools/svg_to_vector_drawable.py \
             --archive "$RUNNER_TEMP/road-sign-source.zip" \
@@ -118,17 +142,19 @@ jobs:
       - name: Package conversion output
         id: package
         if: always() && steps.convert.outcome != 'skipped'
+        env:
+          CONVERSION_MODE: ${{ steps.mode.outputs.mode }}
         run: |
           cd "$RUNNER_TEMP"
-          zip -qr "road-sign-vector-drawables-${{ inputs.mode || 'pilot' }}.zip" road-sign-conversion
+          zip -qr "road-sign-vector-drawables-$CONVERSION_MODE.zip" road-sign-conversion
           mkdir -p "$GITHUB_WORKSPACE/conversion-artifact"
-          cp "road-sign-vector-drawables-${{ inputs.mode || 'pilot' }}.zip" "$GITHUB_WORKSPACE/conversion-artifact/"
+          cp "road-sign-vector-drawables-$CONVERSION_MODE.zip" "$GITHUB_WORKSPACE/conversion-artifact/"
 
       - name: Upload conversion artifact
         if: always() && steps.package.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: road-sign-vector-drawables-${{ inputs.mode || 'pilot' }}
-          path: conversion-artifact/road-sign-vector-drawables-${{ inputs.mode || 'pilot' }}.zip
+          name: road-sign-vector-drawables-${{ steps.mode.outputs.mode }}
+          path: conversion-artifact/road-sign-vector-drawables-${{ steps.mode.outputs.mode }}.zip
           if-no-files-found: error
           retention-days: 14

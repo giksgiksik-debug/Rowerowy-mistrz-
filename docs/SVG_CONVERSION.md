@@ -1,25 +1,25 @@
 # SVG to Android VectorDrawable conversion
 
-This workflow converts the road-sign SVG ZIP into Android VectorDrawable XML.
-It is separate from Android APK builds and does not modify application code
-or commit generated XML assets.
+This workflow converts a ZIP of source road-sign SVGs into Android VectorDrawable
+XML. It is separate from Android APK builds and never modifies application code
+or commits generated XML assets.
 
 ## Source archive setup
 
-The repository is private, so the recommended route is to keep the source ZIP
-private too:
+The repository is private, so the recommended route keeps the source ZIP private:
 
-1. In this repository, create a GitHub Release with tag
+1. Open the repository's Releases page and create a release with tag
    road-sign-svg-source-v1.
 2. Attach the ZIP using the exact asset name pl_road_signs_svg.zip.
 3. Publish the release.
-4. Add a one-line file at assets/road-signs/source-url.txt containing:
-   release:road-sign-svg-source-v1
-5. Commit and push only that text file to project-foundation.
+4. Add assets/road-signs/source-url.txt on branch project-foundation.
+   Its first line must be: release:road-sign-svg-source-v1
+5. Optionally add a second line: pilot or full. If omitted, pilot is used.
+6. Commit and push only that text file to project-foundation.
 
-The push starts the conversion workflow automatically. The ZIP stays in the
-private release; it is not committed to the repository. The workflow downloads
-it with the repository-scoped GitHub token.
+The push starts the conversion workflow automatically. The ZIP remains attached
+to the private release; it is not committed to the repository. The workflow
+downloads it using the repository-scoped GitHub token.
 
 A public HTTPS ZIP URL is also accepted through workflow_dispatch, but is not
 recommended for this private source archive. Never put credentials in a URL.
@@ -30,9 +30,10 @@ recommended for this private source archive. Never put credentials in a URL.
   style, circular clipPath, and use.
 - full: converts every unique, well-formed SVG accepted by the converter.
 
-The workflow can also be started manually with a public source_url after the
-workflow is available in the repository's default branch. The push trigger on
-project-foundation is available immediately and uses source-url.txt.
+The manual workflow_dispatch trigger can select either mode after the workflow
+is available on the repository's default branch. The push trigger on
+project-foundation works immediately and reads the mode from the second line
+of source-url.txt.
 
 ## Conversion rules
 
