@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,10 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import pl.rowerowymistrz.app.domain.education.ContentReviewStatus
-import pl.rowerowymistrz.app.domain.education.Lesson
 import pl.rowerowymistrz.app.domain.education.RoadSign
-import pl.rowerowymistrz.app.domain.education.RoadSignCategory
 import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
 import pl.rowerowymistrz.app.domain.education.SignLearningPriority
 import pl.rowerowymistrz.app.domain.education.TrainingQuestion
@@ -173,7 +169,8 @@ fun RoadSignLearningScreen(onBack: () -> Unit) {
             }
             LearningPage.QUIZ -> {
                 if (currentQuestion == null) {
-                    page = LearningPage.QUIZ_RESULT
+                    Text("W tym zestawie nie ma pytań.")
+                    OutlinedButton(onClick = { page = LearningPage.HOME }) { Text("Wróć do modułu") }
                 } else {
                     QuizContent(
                         question = currentQuestion,
