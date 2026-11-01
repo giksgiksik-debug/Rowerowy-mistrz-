@@ -1,11 +1,16 @@
 name: Convert road-sign SVG to Android VectorDrawable
 
 on:
+  push:
+    branches:
+      - project-foundation
+    paths:
+      - assets/road-signs/source-url.txt
   workflow_dispatch:
     inputs:
       source_url:
-        description: "HTTPS URL to a ZIP containing the source SVG files (GitHub/raw GitHub URL)"
-        required: true
+        description: "Optional public HTTPS URL to a ZIP; leave blank to read source-url.txt"
+        required: false
         type: string
       mode:
         description: "pilot = five control signs; full = all unique SVGs"
@@ -57,36 +62,52 @@ jobs:
           echo "VDT_BIN=$binary" >> "$GITHUB_ENV"
           "$binary" --version
 
-      - name: Validate and download source ZIP
+      - name: Obtain source ZIP
         env:
-          SOURCE_URL: ${{ inputs.source_url }}
+          SOURCE_URL_INPUT: ${{ inputs.source_url }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          python - <<'PY'
+          source_spec="$SOURCE_URL_INPUT"
+          if [ -z "$source_spec" ]; then
+            test -f assets/road-signs/source-url.txt
+            source_spec="$(head -n 1 assets/road-signs/source-url.txt | tr -d '\r')"
+          fi
+          output="$RUNNER_TEMP/road-sign-source.zip"
+          if [[ "$source_spec" == release:* ]]; then
+            tag="$(printf '%s' "$source_spec" | sed 's/^release://')"
+            test -n "$tag"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+              --pattern "pl_road_signs_svg.zip" --dir "$RUNNER_TEMP"
+            test -s "$RUNNER_TEMP/pl_road_signs_svg.zip"
+            cp "$RUNNER_TEMP/pl_road_signs_svg.zip" "$output"
+          else
+            export SOURCE_URL="$source_spec"
+            python - <<'PY'
           import os
           from urllib.parse import urlparse
-          url = os.environ["SOURCE_URL"].strip()
-          parsed = urlparse(url)
+          parsed = urlparse(os.environ["SOURCE_URL"])
           host = (parsed.hostname or "").lower()
           allowed = host == "github.com" or host == "raw.githubusercontent.com" or host.endswith(".githubusercontent.com")
           if parsed.scheme != "https" or not allowed or parsed.username or parsed.password:
-              raise SystemExit("source_url must be an HTTPS URL hosted on GitHub or githubusercontent.com")
+              raise SystemExit("source URL must be an HTTPS URL hosted on GitHub or githubusercontent.com")
           PY
-          curl --fail --show-error --location --retry 3 --max-time 300 \
-            "$SOURCE_URL" --output "$RUNNER_TEMP/road-sign-source.zip"
-          test -s "$RUNNER_TEMP/road-sign-source.zip"
-          size="$(stat -c %s "$RUNNER_TEMP/road-sign-source.zip")"
+            curl --fail --show-error --location --retry 3 --max-time 300 \
+              "$source_spec" --output "$output"
+          fi
+          test -s "$output"
+          size="$(stat -c %s "$output")"
           if [ "$size" -gt 104857600 ]; then
             echo "Source ZIP exceeds the 100 MiB safety limit."
             exit 1
           fi
-          unzip -t "$RUNNER_TEMP/road-sign-source.zip"
+          unzip -t "$output"
 
       - name: Convert selected SVG files
         id: convert
         env:
-          CONVERSION_MODE: ${{ inputs.mode }}
+          CONVERSION_MODE: ${{ inputs.mode || 'pilot' }}
         run: |
           python tools/svg_to_vector_drawable.py \
             --archive "$RUNNER_TEMP/road-sign-source.zip" \
@@ -99,15 +120,15 @@ jobs:
         if: always() && steps.convert.outcome != 'skipped'
         run: |
           cd "$RUNNER_TEMP"
-          zip -qr "road-sign-vector-drawables-${{ inputs.mode }}.zip" road-sign-conversion
+          zip -qr "road-sign-vector-drawables-${{ inputs.mode || 'pilot' }}.zip" road-sign-conversion
           mkdir -p "$GITHUB_WORKSPACE/conversion-artifact"
-          cp "road-sign-vector-drawables-${{ inputs.mode }}.zip" "$GITHUB_WORKSPACE/conversion-artifact/"
+          cp "road-sign-vector-drawables-${{ inputs.mode || 'pilot' }}.zip" "$GITHUB_WORKSPACE/conversion-artifact/"
 
       - name: Upload conversion artifact
         if: always() && steps.package.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: road-sign-vector-drawables-${{ inputs.mode }}
-          path: conversion-artifact/road-sign-vector-drawables-${{ inputs.mode }}.zip
+          name: road-sign-vector-drawables-${{ inputs.mode || 'pilot' }}
+          path: conversion-artifact/road-sign-vector-drawables-${{ inputs.mode || 'pilot' }}.zip
           if-no-files-found: error
           retention-days: 14

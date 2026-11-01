@@ -6,7 +6,19 @@ on:
       - main
       - project-foundation
       - "feature/**"
+    paths-ignore:
+      - ".github/workflows/android-ci.yml"
+      - ".github/workflows/convert-road-signs-svg.yml"
+      - "tools/**"
+      - "docs/SVG_CONVERSION.md"
+      - "assets/road-signs/source-url.txt"
   pull_request:
+    paths-ignore:
+      - ".github/workflows/android-ci.yml"
+      - ".github/workflows/convert-road-signs-svg.yml"
+      - "tools/**"
+      - "docs/SVG_CONVERSION.md"
+      - "assets/road-signs/source-url.txt"
   workflow_dispatch:
 
 permissions:

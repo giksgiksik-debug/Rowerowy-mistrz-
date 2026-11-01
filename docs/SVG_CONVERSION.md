@@ -1,42 +1,53 @@
 # SVG to Android VectorDrawable conversion
 
-This workflow converts a ZIP of source SVG road-sign drawings into Android
-VectorDrawable XML. It is independent of the Android APK build and never
-modifies application source files or commits generated assets.
+This workflow converts the road-sign SVG ZIP into Android VectorDrawable XML.
+It is separate from Android APK builds and does not modify application code
+or commit generated XML assets.
 
-## Workflow
+## Source archive setup
 
-Run **Actions → Convert road-sign SVG to Android VectorDrawable → Run workflow**.
+The repository is private, so the recommended route is to keep the source ZIP
+private too:
 
-Inputs:
+1. In this repository, create a GitHub Release with tag
+   road-sign-svg-source-v1.
+2. Attach the ZIP using the exact asset name pl_road_signs_svg.zip.
+3. Publish the release.
+4. Add a one-line file at assets/road-signs/source-url.txt containing:
+   release:road-sign-svg-source-v1
+5. Commit and push only that text file to project-foundation.
 
-- source_url: HTTPS URL to a ZIP hosted on github.com, raw.githubusercontent.com,
-  or a githubusercontent.com host. The URL must be publicly downloadable.
-- mode: pilot (default) converts five representative files; full converts
-  every unique, well-formed SVG.
+The push starts the conversion workflow automatically. The ZIP stays in the
+private release; it is not committed to the repository. The workflow downloads
+it with the repository-scoped GitHub token.
 
-The workflow is manual-only. It does not run on push or pull request.
+A public HTTPS ZIP URL is also accepted through workflow_dispatch, but is not
+recommended for this private source archive. Never put credentials in a URL.
 
-## Getting the ZIP online
+## Workflow modes
 
-The ZIP currently stored in Termux is not accessible to GitHub Actions. Upload
-it as a GitHub Release asset or place it in a repository and use its public
-download URL. Do not put access tokens or private credentials in the URL.
+- pilot (default): converts five representative SVGs: simple, transform,
+  style, circular clipPath, and use.
+- full: converts every unique, well-formed SVG accepted by the converter.
+
+The workflow can also be started manually with a public source_url after the
+workflow is available in the repository's default branch. The push trigger on
+project-foundation is available immediately and uses source-url.txt.
 
 ## Conversion rules
 
 - Converter: vdtoolkit v0.5.0, pinned to the Linux x86_64 release and verified
-  against the published SHA-256 digest.
-- Only vdt check exit code 0 is converted. Approximate conversion is disabled.
-- Unsupported features and malformed inputs are recorded in
-  reports/conversion_report.csv; they are not approximated.
+  against its published SHA-256 digest.
+- Only files accepted by vdt check are converted. Approximate conversion is
+  disabled.
+- Unsupported features and malformed SVGs are recorded in
+  reports/conversion_report.csv; they are never approximated silently.
 - Exact-byte duplicates are identified by SHA-256 and converted once.
-- ZIP path traversal and symbolic-link entries are rejected.
+- ZIP path traversal, symbolic links, archives with over 5000 entries, and
+  archives expanding beyond 200 MiB are rejected.
 - Android resource names are normalized and made unique.
-- Every emitted XML is parsed and checked for a vector root, the required
-  Android size/viewport attributes, and at least one path.
-- The pilot artifact includes original SVGs alongside converted XML for
-  visual comparison. The full artifact includes converted XML and reports.
+- Every generated XML is parsed and checked for a vector root, Android
+  width/height/viewport attributes, and at least one path.
 
 ## Known converter boundaries
 
@@ -47,14 +58,12 @@ strokes under non-uniform scale or skew, and complex/even-odd/multi-path clips.
 Dashed strokes are not representable by VectorDrawable and are rejected.
 
 For this corpus, the six SVGs with stroke-dasharray should be expected in the
-unsupported report during full mode unless their dash styling is semantically
-irrelevant and removed from the source by a separate, reviewed edit. The pilot
-selects one representative circular clipPath and one use example; it does
-not attempt to include every file using those features.
+unsupported report during full mode. The pilot selects one circular clipPath
+and one use example; it does not attempt every file using those features.
 
 ## Important: conversion is not artwork approval
 
-Successful conversion proves only that the SVG can be represented by
+Successful conversion proves only that an SVG can be represented by
 VectorDrawable under the converter's compatibility rules. It does not prove
 that a sign matches the current Polish legal drawing or that reuse rights are
 verified. Do not mark entries READY or wire the entire output into the app
@@ -64,7 +73,7 @@ docs/ROAD_SIGN_GRAPHIC_LIBRARY.md.
 ## Artifact contents
 
 - android_xml/: generated VectorDrawable XML files.
-- source_svg/: source SVGs selected for conversion (pilot package only).
-- reports/conversion_report.csv: one row per source/duplicate/error/status.
+- source_svg/: original SVGs selected for pilot comparison only.
+- reports/conversion_report.csv: one row per source, duplicate, error, or result.
 - reports/conversion_summary.json: machine-readable counts.
-- README.txt: summary and review notes.
+- README.txt: conversion summary and review notes.
