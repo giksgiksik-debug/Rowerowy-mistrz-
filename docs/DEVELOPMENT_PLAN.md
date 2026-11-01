@@ -31,8 +31,9 @@ This plan starts from an empty repository. Estimates are planning assumptions, n
 
 ## Stage 3 — Road-sign learning
 - [x] Prepare a source-linked starter catalog with 40+ sign records, two lesson sequences, and ten recognition questions.
-- [ ] Build reusable sign cards and short lessons in Compose.
-- [ ] Add recognition exercises and answer explanations to the UI.
+- [x] Build reusable sign cards, lesson navigation, sign detail views, and category filters in Compose.
+- [x] Add a single-choice recognition quiz with answer feedback, explanations, score, and retry.
+- [ ] Add reviewed official sign illustrations and improve accessibility/content search.
 - [ ] Add sign illustrations after legal-artwork and reuse review.
 - [ ] Test scoring and question randomization deterministically.
 

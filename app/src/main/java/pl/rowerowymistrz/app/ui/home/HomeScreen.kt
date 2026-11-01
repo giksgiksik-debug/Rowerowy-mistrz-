@@ -432,6 +432,11 @@ fun ModuleScreen(
     module: StudyModule,
     onBack: () -> Unit
 ) {
+    if (module == StudyModule.ROAD_SIGNS) {
+        RoadSignLearningScreen(onBack = onBack)
+        return
+    }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
