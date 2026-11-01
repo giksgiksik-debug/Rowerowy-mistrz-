@@ -25,9 +25,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install collector dependency
-        run: python -m pip install --disable-pip-version-check requests
-
       - name: Collect SVG files and license metadata
         env:
           INCLUDE_HISTORIC: ${{ inputs.include_historic }}
@@ -46,28 +43,22 @@ jobs:
           SVG.mkdir(parents=True, exist_ok=True)
           INCLUDE_HISTORIC = os.getenv("INCLUDE_HISTORIC", "false").lower() == "true"
           SESSION = requests.Session()
-          SESSION.headers.update({"User-Agent": "RowerowyMistrzRoadSignCollector/1.1 (GitHub Actions; educational project)"})
-
-          def request_with_retry(url, params=None, timeout=60):
-              for attempt in range(8):
-                  response = SESSION.get(url, params=params, timeout=timeout)
-                  if response.status_code == 429 or response.status_code in (500, 502, 503, 504):
-                      retry_after = response.headers.get("Retry-After")
-                      wait = min(int(retry_after), 120) if retry_after and retry_after.isdigit() else min(5 * (2 ** attempt), 120)
-                      print(f"HTTP {response.status_code}; waiting {wait}s before retry")
-                      time.sleep(wait)
-                      continue
-                  response.raise_for_status()
-                  return response
-              raise RuntimeError(f"Request failed after retries: {url}")
+          SESSION.headers.update({"User-Agent": "RowerowyMistrzRoadSignCollector/1.0 (GitHub Actions; educational project)"})
 
           def api(params):
               params = {"format": "json", "formatversion": 2, **params}
-              data = request_with_retry(API, params=params, timeout=60).json()
-              if "error" in data:
-                  raise RuntimeError(data["error"])
-              time.sleep(0.25)
-              return data
+              for attempt in range(5):
+                  try:
+                      response = SESSION.get(API, params=params, timeout=45)
+                      response.raise_for_status()
+                      data = response.json()
+                      if "error" in data:
+                          raise RuntimeError(data["error"])
+                      return data
+                  except Exception:
+                      if attempt == 4:
+                          raise
+                      time.sleep(2 ** attempt)
 
           def safe_name(title):
               name = title.split(":", 1)[-1]
@@ -108,63 +99,57 @@ jobs:
                       break
                   cont = data["continue"]
 
-          print(f"Found {len(files)} unique SVG files across {len(visited)} categories")
           records = []
-          titles = sorted(files)
-          # Request image metadata in batches instead of one API call per file.
-          for offset in range(0, len(titles), 25):
-              batch = titles[offset:offset + 25]
+          for index, (title, rec) in enumerate(sorted(files.items()), 1):
               data = api({
                   "action": "query",
-                  "titles": "|".join(batch),
+                  "titles": title,
                   "prop": "imageinfo",
-                  "iiprop": "url|size|extmetadata"
+                  "iiprop": "url|size|extmetadata",
+                  "iiurlwidth": 0
               })
               pages = data.get("query", {}).get("pages", [])
-              page_by_title = {page["title"]: page for page in pages}
-              for title in batch:
-                  rec = files[title]
-                  page = page_by_title.get(title, {})
-                  if "imageinfo" not in page:
-                      rec["download_status"] = "NO_IMAGEINFO"
-                      records.append(rec)
-                      continue
-                  info = page["imageinfo"][0]
-                  meta = info.get("extmetadata", {})
-                  def meta_value(key):
-                      value = meta.get(key, {}).get("value", "")
-                      return re.sub(r"<[^>]+>", "", str(value)).strip()
-                  filename = safe_name(title)
-                  target = SVG / filename
-                  status = "DOWNLOADED"
-                  try:
-                      response = request_with_retry(info["url"], timeout=90)
-                      if not response.content.lstrip().startswith(b"<?xml") and b"<svg" not in response.content[:2000]:
-                          raise ValueError("Downloaded content does not look like SVG")
-                      target.write_bytes(response.content)
-                  except Exception as exc:
-                      status = "DOWNLOAD_FAILED: " + str(exc)[:250]
-                  rec.update({
-                      "code": (re.search(r"\\b([A-Z]{1,3}-?\\d+[a-z]?)\\b", title.split(":",1)[-1], re.I) or [None, None])[1],
-                      "filename": filename if status == "DOWNLOADED" else None,
-                      "download_status": status,
-                      "source_page": "https://commons.wikimedia.org/wiki/" + quote(title.replace(" ", "_"), safe=":/"),
-                      "source_file_url": info.get("descriptionurl"),
-                      "author": meta_value("Artist"),
-                      "license": meta_value("LicenseShortName"),
-                      "license_url": meta_value("LicenseUrl"),
-                      "usage_terms": meta_value("UsageTerms"),
-                      "credit": meta_value("Credit"),
-                      "width": info.get("width"),
-                      "height": info.get("height"),
-                      "size_bytes": info.get("size"),
-                      "timestamp": info.get("timestamp"),
-                      "regulatory_status": "NOT_VERIFIED_AGAINST_CURRENT_POLISH_REGULATION"
-                  })
+              if not pages or "imageinfo" not in pages[0]:
+                  rec["download_status"] = "NO_IMAGEINFO"
                   records.append(rec)
-                  if len(records) % 25 == 0:
-                      print(f"Processed {len(records)}/{len(files)}")
-                  time.sleep(0.5)
+                  continue
+              info = pages[0]["imageinfo"][0]
+              meta = info.get("extmetadata", {})
+              def meta_value(key):
+                  value = meta.get(key, {}).get("value", "")
+                  return re.sub(r"<[^>]+>", "", str(value)).strip()
+              filename = safe_name(title)
+              target = SVG / filename
+              status = "DOWNLOADED"
+              try:
+                  response = SESSION.get(info["url"], timeout=60)
+                  response.raise_for_status()
+                  if not response.content.lstrip().startswith(b"<?xml") and b"<svg" not in response.content[:2000]:
+                      raise ValueError("Downloaded content does not look like SVG")
+                  target.write_bytes(response.content)
+              except Exception as exc:
+                  status = "DOWNLOAD_FAILED: " + str(exc)[:250]
+              rec.update({
+                  "code": (re.search(r"\b([A-Z]{1,3}-?\d+[a-z]?)\b", title.split(":",1)[-1], re.I) or [None, None])[1],
+                  "filename": filename if status == "DOWNLOADED" else None,
+                  "download_status": status,
+                  "source_page": "https://commons.wikimedia.org/wiki/" + quote(title.replace(" ", "_"), safe=":/"),
+                  "source_file_url": info.get("descriptionurl"),
+                  "author": meta_value("Artist"),
+                  "license": meta_value("LicenseShortName"),
+                  "license_url": meta_value("LicenseUrl"),
+                  "usage_terms": meta_value("UsageTerms"),
+                  "credit": meta_value("Credit"),
+                  "width": info.get("width"),
+                  "height": info.get("height"),
+                  "size_bytes": info.get("size"),
+                  "timestamp": info.get("timestamp"),
+                  "regulatory_status": "NOT_VERIFIED_AGAINST_CURRENT_POLISH_REGULATION"
+              })
+              records.append(rec)
+              if index % 25 == 0:
+                  print(f"Processed {index}/{len(files)}")
+              time.sleep(0.1)
 
           OUT.mkdir(exist_ok=True)
           (OUT / "catalog.json").write_text(json.dumps(records, ensure_ascii=False, indent=2), encoding="utf-8")
