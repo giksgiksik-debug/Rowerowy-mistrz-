@@ -3,8 +3,8 @@ package pl.rowerowymistrz.app.domain.education
 /**
  * Verified filename-to-catalog mapping for the imported SVG source files.
  *
- * Filename mapping for the visually reviewed SVG catalogue. Composite C-13/C-16
- * layouts use the two corresponding source illustrations from the mandatory-signs set.
+ * Maps catalog sign codes to SVG assets. Visual identity was checked using the generated
+ * contact sheet; legal correctness and publication readiness remain separate reviews.
  */
 object RoadSignSvgAssets {
     private val pathsByCode = mapOf(
