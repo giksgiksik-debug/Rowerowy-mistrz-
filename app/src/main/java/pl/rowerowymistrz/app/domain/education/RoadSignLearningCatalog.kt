@@ -1,9 +1,8 @@
 package pl.rowerowymistrz.app.domain.education
 
 /**
- * Text-only, source-linked starter curriculum for the Polish bicycle-safety course.
- * Official illustrations are intentionally not bundled until their current technical
- * annex and reuse permissions have been checked.
+ * Source-linked starter curriculum for the Polish bicycle-safety course.
+ * Sign illustrations are loaded from the reviewed SVG assets mapped by sign code.
  */
 object RoadSignLearningCatalog {
     private const val CHECKED_AT = "2026-11-01"
@@ -237,7 +236,8 @@ object RoadSignLearningCatalog {
         question("q.sign.b9", "lesson.signs.cycle-infrastructure", "Czy można wjechać rowerem za znak B-9?", listOf("a" to "Tak, zawsze", "b" to "Nie, znak zakazuje ruchu rowerów", "c" to "Tylko chodnikiem"), "b", "B-9 oznacza zakaz ruchu rowerów na jezdni i poboczu.", setOf("pl.sign.b_9")),
         question("q.sign.railway", "lesson.signs.warning-and-priority", "Co oznacza G-4?", listOf("a" to "Przejazd kolejowy wielotorowy", "b" to "Przejazd kolejowy z zaporami", "c" to "Przejście dla pieszych"), "a", "G-4 to krzyż św. Andrzeja przed przejazdem wielotorowym bez zapór lub półzapór.", setOf("pl.sign.g_4")),
         question("q.sign.r1", "lesson.signs.cycle-infrastructure", "Czy znak R-1 zastępuje znaki pierwszeństwa?", listOf("a" to "Tak", "b" to "Nie, wskazuje przebieg lokalnego szlaku", "c" to "Tylko na skrzyżowaniach"), "b", "R-1 oznacza przebieg lokalnego szlaku rowerowego, ale nie znosi innych zasad ruchu.", setOf("pl.sign.r_1")),
-        question("q.sign.tram", "lesson.signs.warning-and-priority", "Co powinieneś zrobić, widząc A-21?", listOf("a" to "Przyspieszyć przed torami", "b" to "Zwolnić i sprawdzić, czy przejazd jest bezpieczny", "c" to "Zawsze skręcić w prawo"), "b", "A-21 ostrzega o torach tramwajowych lub przejeździe przez torowisko.", setOf("pl.sign.a_21"))
+        question("q.sign.tram", "lesson.signs.warning-and-priority", "Co powinieneś zrobić, widząc A-21?", listOf("a" to "Przyspieszyć przed torami", "b" to "Zwolnić i sprawdzić, czy przejazd jest bezpieczny", "c" to "Zawsze skręcić w prawo"), "b", "A-21 ostrzega o torach tramwajowych lub przejeździe przez torowisko.", setOf("pl.sign.a_21")),
+        question("q.sign.b21", "lesson.signs.warning-and-priority", "Co zabrania znak B-21?", listOf("a" to "Skrętu w lewo i zawracania", "b" to "Wyłącznie zawracania", "c" to "Skrętu w prawo"), "a", "B-21 zakazuje skręcania w lewo i zawracania.", setOf("pl.sign.b_21"))
     )
 
     val catalog: EducationCatalog = EducationCatalog(
