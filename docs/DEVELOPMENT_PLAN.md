@@ -6,20 +6,21 @@ This plan starts from an empty repository. Estimates are planning assumptions, n
 - [x] Create isolated project-foundation branch.
 - [x] Add Android project scaffold and GitHub Actions debug build.
 - [x] Establish coding instructions, specification, and quality gates.
-- [ ] Confirm the first build in CI before expanding features.
+- [x] Confirm the first build in CI and verify the debug APK artifact.
 
 ## Stage 1 — First vertical slice
 - [x] Implement the Polish home dashboard.
-- [x] Add lightweight navigation into module introductions and back.
-- [ ] Verify layout on small screens and large font settings.
+- [x] Add module introductions and consistent in-app/system Back navigation.
+- [ ] Verify layout on a small phone and with large system font settings (device check still required).
 - [x] Add unit tests for the learning-module catalog.
-- [ ] Confirm the debug APK artifact is produced by a successful CI run.
+- [x] Confirm the first debug APK artifact was produced by a successful CI run.
 
 ## Stage 2 — Lesson/domain model
-- [ ] Define stable IDs and data models for signs, rules, lessons, and questions.
-- [ ] Separate educational content from Compose UI.
-- [ ] Attach authoritative source URL and last-checked date to rule-based content.
-- [ ] Review Polish legal claims before showing them as facts to learners.
+- [x] Define stable IDs and data models for signs, rules, lessons, sections, sources, and questions.
+- [x] Separate educational content models from Compose UI.
+- [x] Model source title, publisher, HTTPS URL, and last-checked date for sourced content.
+- [x] Validate unique IDs, references, and question answer integrity.
+- [ ] Populate the catalog only with verified Polish educational/legal content and complete editorial review.
 
 ## Stage 3 — Road-sign learning
 - [ ] Build reusable sign cards and short lessons.

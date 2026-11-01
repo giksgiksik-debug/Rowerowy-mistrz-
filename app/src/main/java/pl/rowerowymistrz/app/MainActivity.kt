@@ -2,6 +2,7 @@ package pl.rowerowymistrz.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
@@ -23,6 +24,10 @@ class MainActivity : ComponentActivity() {
                 var selectedModuleId by rememberSaveable { mutableStateOf<String?>(null) }
                 val selectedModule = StudyModule.entries.firstOrNull {
                     it.id == selectedModuleId
+                }
+
+                BackHandler(enabled = selectedModule != null) {
+                    selectedModuleId = null
                 }
 
                 if (selectedModule == null) {

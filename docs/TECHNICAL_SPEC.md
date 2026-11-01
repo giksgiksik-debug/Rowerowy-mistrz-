@@ -1,6 +1,6 @@
-# Rowerowy Mistrz — Technical Specification (foundation v2.0)
+# Rowerowy Mistrz — Technical Specification (foundation v2.1)
 
-**Status:** implementation foundation; curriculum, legal content, and full visual system require staged validation.  
+**Status:** implementation foundation; curriculum and legal content require staged validation.  
 **Platform:** Android phones and tablets.  
 **Audience:** children aged 9–12 preparing for the Polish karta rowerowa.
 
@@ -19,9 +19,9 @@ Not in the first vertical slice: online accounts, social features, ads, cloud sy
 
 ## 3. Technical baseline
 - Kotlin, Jetpack Compose, Material 3.
-- minSdk = 26, compileSdk = 36, targetSdk = 36.
+- minSdk = 26; compileSdk = 36; targetSdk = 36.
 - UI state separated from domain rules and persistence.
-- Room for structured lessons/questions/progress; DataStore for simple settings.
+- Room for structured lessons/questions/progress; DataStore for simple settings when persistence is introduced.
 - Keep content definitions independent of composable UI so facts can be reviewed and tests can cover rule logic.
 - Build and test through GitHub Actions; APK delivered as a workflow artifact.
 
@@ -36,20 +36,34 @@ The home screen should provide:
 
 Do not display invented completion percentages. Until progress persistence exists, label progress as a prototype or show zero without implying that a user profile has been stored.
 
-## 5. Learning content and validation
+System Back and the in-app back action must both return from a module introduction to the home screen.
+
+## 5. Educational domain model
+The domain layer lives outside Compose UI and defines stable, language-independent IDs for:
+- road signs and their categories;
+- road rules with an explicit classification: legal requirement, safety recommendation, or learning guidance;
+- lessons, ordered lesson sections, and links to relevant rules/signs;
+- single-choice and multiple-choice training questions, answer options, correct option IDs, and explanations;
+- source records with title, publisher, HTTPS URL, and ISO-8601 date when the source was last checked.
+
+The in-memory catalog validates unique IDs and all cross-references. It rejects questions with missing/duplicate options or invalid correct-answer sets. It contains no sample legal claims: verified content must be added only after editorial review.
+
+Translated Polish labels and learner-facing copy are display content, never primary identifiers. Content records must retain source references so legal statements can be audited and refreshed. Persistence and Room entities are intentionally deferred to the local-storage stage.
+
+## 6. Learning content and validation
 - Use authoritative and current Polish legal sources for rules, and retain source URL plus last-checked date with each rule/question.
 - The learning content must distinguish a statutory requirement from a safety recommendation.
 - Explain why an answer is correct; avoid answer-only drills when explanations are useful.
 - Sample screens are illustrative until legal review is complete.
 - Any test must be called a training simulation and must not claim to reproduce an official exam's exact question set, structure, or scoring unless independently verified.
 
-## 6. Legal accuracy / child safety
-- Verify current Polish age-specific bicycle rules, equipment requirements, and signage from authoritative sources before shipping.
-- The helmet requirement for cyclists under 16 is recorded in the project brief as effective from 3 June 2026; verify this and all related implementation details against the published legal act and current official guidance before making it a quiz rule.
+## 7. Legal accuracy / child safety
+- Verify current Polish age-specific bicycle rules, equipment requirements, and signage from authoritative sources before encoding them as learner-facing facts.
+- The helmet requirement for cyclists under 16 was identified in the project brief as effective from 3 June 2026; verify the published legal act and current official guidance before using it in a lesson or question.
 - Do not collect personal information from children unless it is essential and an appropriate privacy/legal review is completed.
 - No account, advertising SDK, analytics, or network transmission is required for the initial MVP.
 
-## 7. UI and accessibility
+## 8. UI and accessibility
 - Use a predictable spacing and typography system.
 - Design for both portrait phones and wider tablet layouts.
 - Avoid conveying meaning through color alone.
@@ -57,7 +71,7 @@ Do not display invented completion percentages. Until progress persistence exist
 - Keep animation lightweight, synchronized with Compose lifecycle, and avoid unnecessary per-frame recomposition.
 - Respect system font scaling and insets.
 
-## 8. Quality gates
+## 9. Quality gates
 A feature is ready only when:
 1. Acceptance criteria are defined.
 2. UI and domain logic are separated enough to test.
@@ -66,7 +80,7 @@ A feature is ready only when:
 5. No unreviewed errors or warnings are hidden behind a claimed success.
 6. Content sources, privacy implications, and accessibility have been reviewed.
 
-## 9. Acceptance criteria for the first vertical slice
+## 10. Acceptance criteria for the first vertical slice
 - A fresh checkout builds a debug APK in GitHub Actions.
 - App launches into the home screen without a crash.
 - Primary home actions open a coherent module introduction and return correctly.
