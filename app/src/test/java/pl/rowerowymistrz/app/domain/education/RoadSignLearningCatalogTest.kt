@@ -37,6 +37,14 @@ class RoadSignLearningCatalogTest {
     }
 
     @Test
+    fun importedSvgArtworkIsMappedOnlyWhenItsVariantIsConfirmed() {
+        val signs = RoadSignLearningCatalog.catalog.signs
+        assertEquals(54, signs.count { it.imageAssetKey != null })
+        assertNotNull(signs.first { it.code == "C-13 + C-16 (uklad poziomy)" }.imageAssetKey)
+        assertTrue(signs.first { it.code == "C-13 + C-16 (uklad pionowy)" }.imageAssetKey == null)
+    }
+
+    @Test
     fun repealedR2IsNotIncluded() {
         assertTrue(RowerowyMistrzSignLookup.byCode("R-2") == null)
     }
