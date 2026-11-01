@@ -31,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,12 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
-import android.graphics.drawable.PictureDrawable
-import android.view.View
-import android.widget.ImageView
-import com.caverock.androidsvg.SVG
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.rowerowymistrz.app.domain.education.RoadSign
@@ -242,18 +235,13 @@ private fun SignListCard(sign: RoadSign, onClick: () -> Unit) {
         shape = RoundedCornerShape(16.dp)
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (sign.imageAssetKey != null) {
-                RoadSignSvgImage(
-                    assetPath = sign.imageAssetKey,
-                    contentDescription = sign.code,
-                    modifier = Modifier.size(64.dp)
-                )
-            } else {
-                Surface(color = LearningPaleGreen, shape = RoundedCornerShape(12.dp)) {
-                    Text(sign.code, color = LearningGreen, modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp), fontWeight = FontWeight.ExtraBold)
-                }
-            }
+            RoadSignSvg(
+                assetKey = sign.imageAssetKey,
+                contentDescription = sign.code,
+                modifier = Modifier.size(64.dp)
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(sign.code, color = LearningGreen, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelLarge)
                 Text(sign.namePl, color = LearningInk, fontWeight = FontWeight.SemiBold)
                 Text(if (sign.priority == SignLearningPriority.CORE) "Podstawowy" else "Rozszerzony", color = LearningMuted, style = MaterialTheme.typography.labelSmall)
             }
@@ -267,16 +255,11 @@ private fun SignDetail(sign: RoadSign) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(color = Color.White, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (sign.imageAssetKey != null) {
-                    RoadSignSvgImage(
-                        assetPath = sign.imageAssetKey,
-                        contentDescription = sign.code,
-                        modifier = Modifier.fillMaxWidth().height(190.dp)
-                    )
-                } else {
-                    Text(sign.code, color = LearningGreen, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-                    Text("Grafika tego układu nie została jeszcze przypisana — wymaga osobnej kontroli.", color = LearningMuted, style = MaterialTheme.typography.bodySmall)
-                }
+                RoadSignSvg(
+                    assetKey = sign.imageAssetKey,
+                    contentDescription = sign.code,
+                    modifier = Modifier.fillMaxWidth().height(190.dp)
+                )
                 Text(sign.code, color = LearningGreen, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                 Text(sign.namePl, color = LearningInk, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
@@ -289,46 +272,6 @@ private fun SignDetail(sign: RoadSign) {
     }
 }
 
-
-@Composable
-private fun RoadSignSvgImage(
-    assetPath: String,
-    contentDescription: String,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val drawable = remember(assetPath) {
-        runCatching {
-            PictureDrawable(SVG.getFromAsset(context.assets, assetPath).renderToPicture())
-        }.getOrNull()
-    }
-
-    if (drawable != null) {
-        AndroidView(
-            modifier = modifier,
-            factory = { viewContext ->
-                ImageView(viewContext).apply {
-                    setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    this.contentDescription = contentDescription
-                    adjustViewBounds = true
-                    setImageDrawable(drawable)
-                }
-            },
-            update = { imageView ->
-                imageView.contentDescription = contentDescription
-                if (imageView.drawable !== drawable) imageView.setImageDrawable(drawable)
-            }
-        )
-    } else {
-        Text(
-            text = "Grafika niedostępna",
-            color = LearningMuted,
-            style = MaterialTheme.typography.labelSmall,
-            modifier = modifier
-        )
-    }
-}
 
 @Composable
 private fun LearningInfoBlock(title: String, body: String) {
