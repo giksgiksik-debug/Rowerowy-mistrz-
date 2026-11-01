@@ -1,0 +1,104 @@
+name: Import Polish road-sign SVG assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: road-sign-svg-import-project-foundation
+  cancel-in-progress: false
+
+jobs:
+  import:
+    name: Download, validate and import source SVGs
+    if: github.ref == 'refs/heads/project-foundation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout project-foundation
+        uses: actions/checkout@v4
+        with:
+          ref: project-foundation
+          fetch-depth: 0
+
+      - name: Download source archives from Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/road-sign-zips"
+          gh release download road-sign-svg-source-v1 --repo "$GITHUB_REPOSITORY" \
+            --pattern "pl_road_signs_svg.zip" --dir "$RUNNER_TEMP/road-sign-zips"
+          gh release download road-signs-extra-v1 --repo "$GITHUB_REPOSITORY" \
+            --pattern "znaki_ready.zip" --dir "$RUNNER_TEMP/road-sign-zips"
+          test -s "$RUNNER_TEMP/road-sign-zips/pl_road_signs_svg.zip"
+          test -s "$RUNNER_TEMP/road-sign-zips/znaki_ready.zip"
+          unzip -t "$RUNNER_TEMP/road-sign-zips/pl_road_signs_svg.zip"
+          unzip -t "$RUNNER_TEMP/road-sign-zips/znaki_ready.zip"
+
+      - name: Validate and copy SVG files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from xml.etree import ElementTree as ET
+          import shutil
+
+          root = Path.cwd()
+          temp = Path("$RUNNER_TEMP")
+          destination = root / "app/src/main/assets/road_signs"
+          if destination.exists():
+              shutil.rmtree(destination)
+          source_out = destination / "source"
+          extra_out = destination / "additional"
+          source_out.mkdir(parents=True)
+          extra_out.mkdir(parents=True)
+
+          archives = [
+              (temp / "road-sign-zips/pl_road_signs_svg.zip", source_out),
+              (temp / "road-sign-zips/znaki_ready.zip", extra_out),
+          ]
+          total = 0
+          for archive, output in archives:
+              with ZipFile(archive) as zf:
+                  for info in zf.infolist():
+                      if info.is_dir() or not info.filename.lower().endswith(".svg"):
+                          continue
+                      path = Path(info.filename)
+                      if path.is_absolute() or ".." in path.parts:
+                          raise SystemExit(f"Unsafe archive path: {info.filename}")
+                      data = zf.read(info)
+                      try:
+                          node = ET.fromstring(data)
+                      except ET.ParseError as exc:
+                          raise SystemExit(f"Invalid SVG XML {info.filename}: {exc}")
+                      if node.tag.split("}")[-1].lower() != "svg":
+                          raise SystemExit(f"Root element is not <svg>: {info.filename}")
+                      target = output / path
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(data)
+                      total += 1
+
+          if total < 300:
+              raise SystemExit(f"Unexpectedly low SVG count: {total}")
+          print(f"Imported and XML-validated {total} SVG files.")
+          PY
+
+      - name: Commit imported assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/road_signs
+          if git diff --cached --quiet; then
+            echo "No asset changes to commit."
+            exit 0
+          fi
+          git commit -m "assets: import validated Polish road-sign SVGs"
+          git push origin project-foundation
