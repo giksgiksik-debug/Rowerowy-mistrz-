@@ -46,11 +46,12 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
+          import os
           from xml.etree import ElementTree as ET
           import shutil
 
           root = Path.cwd()
-          temp = Path("$RUNNER_TEMP")
+          temp = Path(os.environ["RUNNER_TEMP"])
           destination = root / "app/src/main/assets/road_signs"
           if destination.exists():
               shutil.rmtree(destination)
