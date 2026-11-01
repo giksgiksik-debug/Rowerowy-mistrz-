@@ -1,0 +1,113 @@
+name: Convert road-sign SVG to Android VectorDrawable
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: "HTTPS URL to a ZIP containing the source SVG files (GitHub/raw GitHub URL)"
+        required: true
+        type: string
+      mode:
+        description: "pilot = five control signs; full = all unique SVGs"
+        required: true
+        default: "pilot"
+        type: choice
+        options:
+          - pilot
+          - full
+
+permissions:
+  contents: read
+
+concurrency:
+  group: road-sign-svg-conversion-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    name: Convert SVG assets (no APK build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run converter preparation tests
+        run: python -m unittest discover -s tools/tests -v
+
+      - name: Download and verify vdtoolkit v0.5.0
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/vdtoolkit.tar.gz"
+          url="https://github.com/c5inco/vdtoolkit/releases/download/v0.5.0/vdtoolkit-v0.5.0-x86_64-unknown-linux-gnu.tar.gz"
+          expected="9362989d68eb2b7f73e31cdc3729d13233b6b45075800a291d4b8164393ff820"
+          curl --fail --show-error --location --retry 3 "$url" --output "$archive"
+          echo "$expected  $archive" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/vdtoolkit"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/vdtoolkit"
+          binary="$(find "$RUNNER_TEMP/vdtoolkit" -type f -name vdt -print -quit)"
+          test -n "$binary"
+          chmod +x "$binary"
+          echo "VDT_BIN=$binary" >> "$GITHUB_ENV"
+          "$binary" --version
+
+      - name: Validate and download source ZIP
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          url = os.environ["SOURCE_URL"].strip()
+          parsed = urlparse(url)
+          host = (parsed.hostname or "").lower()
+          allowed = host == "github.com" or host == "raw.githubusercontent.com" or host.endswith(".githubusercontent.com")
+          if parsed.scheme != "https" or not allowed or parsed.username or parsed.password:
+              raise SystemExit("source_url must be an HTTPS URL hosted on GitHub or githubusercontent.com")
+          PY
+          curl --fail --show-error --location --retry 3 --max-time 300 \
+            "$SOURCE_URL" --output "$RUNNER_TEMP/road-sign-source.zip"
+          test -s "$RUNNER_TEMP/road-sign-source.zip"
+          size="$(stat -c %s "$RUNNER_TEMP/road-sign-source.zip")"
+          if [ "$size" -gt 104857600 ]; then
+            echo "Source ZIP exceeds the 100 MiB safety limit."
+            exit 1
+          fi
+          unzip -t "$RUNNER_TEMP/road-sign-source.zip"
+
+      - name: Convert selected SVG files
+        id: convert
+        env:
+          CONVERSION_MODE: ${{ inputs.mode }}
+        run: |
+          python tools/svg_to_vector_drawable.py \
+            --archive "$RUNNER_TEMP/road-sign-source.zip" \
+            --vdt "$VDT_BIN" \
+            --mode "$CONVERSION_MODE" \
+            --output-dir "$RUNNER_TEMP/road-sign-conversion"
+
+      - name: Package conversion output
+        id: package
+        if: always() && steps.convert.outcome != 'skipped'
+        run: |
+          cd "$RUNNER_TEMP"
+          zip -qr "road-sign-vector-drawables-${{ inputs.mode }}.zip" road-sign-conversion
+          mkdir -p "$GITHUB_WORKSPACE/conversion-artifact"
+          cp "road-sign-vector-drawables-${{ inputs.mode }}.zip" "$GITHUB_WORKSPACE/conversion-artifact/"
+
+      - name: Upload conversion artifact
+        if: always() && steps.package.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: road-sign-vector-drawables-${{ inputs.mode }}
+          path: conversion-artifact/road-sign-vector-drawables-${{ inputs.mode }}.zip
+          if-no-files-found: error
+          retention-days: 14
