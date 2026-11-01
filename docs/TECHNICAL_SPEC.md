@@ -50,20 +50,27 @@ The in-memory catalog validates unique IDs and all cross-references. It rejects 
 
 Translated Polish labels and learner-facing copy are display content, never primary identifiers. Content records must retain source references so legal statements can be audited and refreshed. Persistence and Room entities are intentionally deferred to the local-storage stage.
 
-## 6. Learning content and validation
+## 6. Road-sign catalogue
+- The authoritative working inventory and teaching priorities are maintained in `docs/ROAD_SIGN_CATALOG.md`.
+- Keep official legal families A, B, C, D, E, F, G, R and supplementary plates T distinct; AT/BT and W are specialist reference material.
+- Road markings, traffic lights, signals by authorized persons, and road-safety devices must be separate learning catalogues, not mixed into vertical road signs.
+- Catalogue records must carry stable IDs, official Polish code/name, learning priority, child-friendly explanation, cyclist action, legal citation, checked date, and editorial status.
+- The catalogue is based on the Polish road-sign regulation as amended, including Dz.U. 2026 poz. 133, effective 19 February 2026, and the technical-sign regulation including Dz.U. 2026 poz. 132.
+
+## 7. Learning content and validation
 - Use authoritative and current Polish legal sources for rules, and retain source URL plus last-checked date with each rule/question.
 - The learning content must distinguish a statutory requirement from a safety recommendation.
 - Explain why an answer is correct; avoid answer-only drills when explanations are useful.
 - Sample screens are illustrative until legal review is complete.
 - Any test must be called a training simulation and must not claim to reproduce an official exam's exact question set, structure, or scoring unless independently verified.
 
-## 7. Legal accuracy / child safety
+## 8. Legal accuracy / child safety
 - Verify current Polish age-specific bicycle rules, equipment requirements, and signage from authoritative sources before encoding them as learner-facing facts.
 - The helmet requirement for cyclists under 16 was identified in the project brief as effective from 3 June 2026; verify the published legal act and current official guidance before using it in a lesson or question.
 - Do not collect personal information from children unless it is essential and an appropriate privacy/legal review is completed.
 - No account, advertising SDK, analytics, or network transmission is required for the initial MVP.
 
-## 8. UI and accessibility
+## 9. UI and accessibility
 - Use a predictable spacing and typography system.
 - Design for both portrait phones and wider tablet layouts.
 - Avoid conveying meaning through color alone.
@@ -71,7 +78,7 @@ Translated Polish labels and learner-facing copy are display content, never prim
 - Keep animation lightweight, synchronized with Compose lifecycle, and avoid unnecessary per-frame recomposition.
 - Respect system font scaling and insets.
 
-## 9. Quality gates
+## 10. Quality gates
 A feature is ready only when:
 1. Acceptance criteria are defined.
 2. UI and domain logic are separated enough to test.
@@ -80,7 +87,7 @@ A feature is ready only when:
 5. No unreviewed errors or warnings are hidden behind a claimed success.
 6. Content sources, privacy implications, and accessibility have been reviewed.
 
-## 10. Acceptance criteria for the first vertical slice
+## 11. Acceptance criteria for the first vertical slice
 - A fresh checkout builds a debug APK in GitHub Actions.
 - App launches into the home screen without a crash.
 - Primary home actions open a coherent module introduction and return correctly.

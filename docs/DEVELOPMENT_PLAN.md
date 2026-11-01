@@ -20,7 +20,11 @@ This plan starts from an empty repository. Estimates are planning assumptions, n
 - [x] Separate educational content models from Compose UI.
 - [x] Model source title, publisher, HTTPS URL, and last-checked date for sourced content.
 - [x] Validate unique IDs, references, and question answer integrity.
-- [ ] Populate the catalog only with verified Polish educational/legal content and complete editorial review.
+- [x] Define official sign families, learning priorities, and the bicycle-learning scope in `docs/ROAD_SIGN_CATALOG.md`.
+- [ ] Transcribe and verify every official sign variant and plate from the current legal annex before publishing content records.
+- [ ] Compare all sign illustrations against the current technical annex and confirm permitted asset use.
+- [ ] Verify the exact current karta rowerowa exam scope from official education materials.
+- [ ] Populate the app catalog only with reviewed Polish educational/legal content and complete editorial review.
 
 ## Stage 3 — Road-sign learning
 - [ ] Build reusable sign cards and short lessons.

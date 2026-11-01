@@ -24,7 +24,17 @@ enum class RoadSignCategory {
     ORDER,
     INFORMATION,
     DIRECTION,
-    SUPPLEMENTARY
+    SUPPLEMENTARY,
+    RAILWAY_CROSSING,
+    BICYCLE_ROUTE,
+    TRAM_SPECIAL,
+    MILITARY_SPECIAL
+}
+
+enum class SignLearningPriority {
+    CORE,
+    EXTENDED,
+    SPECIALIST
 }
 
 enum class QuestionType {
