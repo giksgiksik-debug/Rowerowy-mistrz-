@@ -1,0 +1,154 @@
+name: Import missing G-P-S road-sign SVGs
+
+on:
+  push:
+    branches:
+      - project-foundation
+    paths:
+      - .github/workflows/import-missing-gps-signs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: missing-gps-road-sign-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout project-foundation
+        uses: actions/checkout@v4
+        with:
+          ref: project-foundation
+          fetch-depth: 0
+
+      - name: Retrieve the two uploaded archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin 1d443e9f6f7759a943dd26ec1be7faf006782868
+          git show 1d443e9f6f7759a943dd26ec1be7faf006782868:app/src/main/assets/road_signs/znaki_G_P_S_complete_11.zip > "$RUNNER_TEMP/complete_11.zip"
+          git show 1d443e9f6f7759a943dd26ec1be7faf006782868:app/src/main/assets/road_signs/znaki_G_P_S_wikimedia_ok.zip > "$RUNNER_TEMP/wikimedia_ok.zip"
+          test -s "$RUNNER_TEMP/complete_11.zip"
+          test -s "$RUNNER_TEMP/wikimedia_ok.zip"
+          unzip -t "$RUNNER_TEMP/complete_11.zip"
+          unzip -t "$RUNNER_TEMP/wikimedia_ok.zip"
+
+      - name: Validate, compare and import SVGs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from xml.etree import ElementTree as ET
+          import hashlib, json, os
+
+          temp = Path(os.environ["RUNNER_TEMP"])
+          root = Path.cwd()
+          archives = {
+              "complete_11": temp / "complete_11.zip",
+              "wikimedia_ok": temp / "wikimedia_ok.zip",
+          }
+          expected_complete = {
+              "G-1a.svg", "G-1b.svg", "G-1c.svg",
+              "P-10.svg", "P-11.svg", "P-13.svg", "P-14.svg", "P-23.svg",
+              "S-1.svg", "S-2.svg", "S-6.svg",
+          }
+          expected_wikimedia = expected_complete - {"P-14.svg"}
+          contents = {}
+          for label, archive in archives.items():
+              with ZipFile(archive) as zf:
+                  names = [n for n in zf.namelist() if n.lower().endswith(".svg") and not n.endswith("/")]
+                  if len(names) != len(set(names)):
+                      raise SystemExit(f"{label}: duplicate SVG paths in archive")
+                  expected = expected_complete if label == "complete_11" else expected_wikimedia
+                  actual = {Path(n).name for n in names}
+                  if actual != expected:
+                      raise SystemExit(f"{label}: unexpected SVG set; missing={sorted(expected-actual)}, extra={sorted(actual-expected)}")
+                  files = {}
+                  for name in names:
+                      data = zf.read(name)
+                      try:
+                          node = ET.fromstring(data)
+                      except ET.ParseError as exc:
+                          raise SystemExit(f"{label}/{name}: invalid XML: {exc}")
+                      if node.tag.split("}")[-1].lower() != "svg":
+                          raise SystemExit(f"{label}/{name}: root element is not SVG")
+                      files[Path(name).name] = data
+                  contents[label] = files
+
+          comparison = {}
+          for name in sorted(expected_wikimedia):
+              a = hashlib.sha256(contents["complete_11"][name]).hexdigest()
+              b = hashlib.sha256(contents["wikimedia_ok"][name]).hexdigest()
+              comparison[name] = "IDENTICAL" if a == b else "DIFFERENT"
+
+          folders = {
+              "G-1a.svg": "railway",
+              "G-1b.svg": "railway",
+              "G-1c.svg": "railway",
+              "P-10.svg": "road_markings",
+              "P-11.svg": "road_markings",
+              "P-13.svg": "road_markings",
+              "P-14.svg": "road_markings",
+              "P-23.svg": "road_markings",
+              "S-1.svg": "signals",
+              "S-2.svg": "signals",
+              "S-6.svg": "signals",
+          }
+          imported = []
+          for name in sorted(expected_complete):
+              target = root / "app/src/main/assets/road_signs/source" / folders[name] / name
+              data = contents["complete_11"][name]
+              if target.exists():
+                  if target.read_bytes() != data:
+                      raise SystemExit(f"Refusing to overwrite different existing asset: {target}")
+                  status = "already_present"
+              else:
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(data)
+                  status = "added"
+              imported.append({"file": name, "category": folders[name], "status": status,
+                               "sha256": hashlib.sha256(data).hexdigest()})
+
+          report = [
+              "# G-P-S road-sign SVG import report",
+              "",
+              "Source archives were uploaded in commit `1d443e9f6f7759a943dd26ec1be7faf006782868`.",
+              "",
+              "- `znaki_G_P_S_complete_11.zip`: 11 SVG files; used as the import source.",
+              "- `znaki_G_P_S_wikimedia_ok.zip`: 10 SVG files; used as a cross-check.",
+              "- All imported files passed XML parsing and SVG-root validation.",
+              "- Existing assets are never overwritten with different content.",
+              "",
+              "## Archive cross-check",
+              "",
+              "| File | Comparison |",
+              "|---|---|",
+          ]
+          report += [f"| {name} | {status} |" for name, status in comparison.items()]
+          report += ["", "## Imported assets", "", "| File | Category | Result | SHA-256 |", "|---|---|---|---|"]
+          report += [f"| {x['file']} | {x['category']} | {x['status']} | `{x['sha256']}` |" for x in imported]
+          report += ["", "These are source SVG assets, not automatically approved learning-catalog entries. Catalog mapping and legal/artwork review remain separate steps.", ""]
+          (root / "docs/ROAD_SIGN_GPS_IMPORT_REPORT.md").write_text("\n".join(report), encoding="utf-8")
+          print(json.dumps({"imported": imported, "archive_comparison": comparison}, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Commit imported source assets and audit report
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/road_signs/source/railway app/src/main/assets/road_signs/source/road_markings app/src/main/assets/road_signs/source/signals docs/ROAD_SIGN_GPS_IMPORT_REPORT.md
+          if git diff --cached --quiet; then
+            echo "No changes to import."
+            exit 0
+          fi
+          git commit -m "assets: import missing G-P-S road sign SVGs"
+          git push origin project-foundation
