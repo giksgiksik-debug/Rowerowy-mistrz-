@@ -30,6 +30,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install collector dependency
+        run: python -m pip install requests
+
       - name: Collect SVG files and license metadata
         env:
           INCLUDE_HISTORIC: ${{ inputs.include_historic }}
