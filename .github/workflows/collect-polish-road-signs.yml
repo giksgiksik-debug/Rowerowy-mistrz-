@@ -1,6 +1,11 @@
 name: Collect Polish road signs from Wikimedia Commons
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/collect-polish-road-signs.yml
   workflow_dispatch:
     inputs:
       include_historic:
