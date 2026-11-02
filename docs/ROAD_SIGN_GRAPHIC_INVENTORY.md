@@ -43,3 +43,15 @@ This is a statement about the current conversion artifact only. It does not esta
 - Legal annex review, source-SVG comparison, reuse-rights review and app rendering review remain **NOT_CHECKED**.
 
 A downloadable row-level CSV inventory was generated for this audit. It is an audit deliverable, not yet committed as a repository data file.
+
+## Additional source SVGs imported (2026-11-02)
+
+The two uploaded archives were inspected and compared. The `complete_11` archive contains 11 SVG files; the `wikimedia_ok` archive contains the same 10 files except P-14. The 10 shared files are byte-identical. All 11 files passed XML parsing and SVG-root validation.
+
+| Family | Codes | Repository path |
+|---|---|---|
+| Railway-crossing signs | G-1a, G-1b, G-1c | `app/src/main/assets/road_signs/source/railway/` |
+| Road markings | P-10, P-11, P-13, P-14, P-23 | `app/src/main/assets/road_signs/source/road_markings/` |
+| Traffic signals | S-1, S-2, S-6 | `app/src/main/assets/road_signs/source/signals/` |
+
+These are source-archive additions. They have not been added to the 55-entry cyclist-learning starter catalog, mapped to production VectorDrawable resources, or marked legally/artwork reviewed. See [ROAD_SIGN_GPS_IMPORT_REPORT.md](ROAD_SIGN_GPS_IMPORT_REPORT.md) for file-level SHA-256 values and the archive comparison.
