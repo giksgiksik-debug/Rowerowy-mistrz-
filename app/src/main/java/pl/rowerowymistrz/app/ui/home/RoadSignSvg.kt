@@ -11,6 +11,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -61,7 +62,8 @@ internal fun RoadSignSvg(
     Canvas(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White)
+            .background(Color(0xFFF0F3EF))
+            .border(1.dp, Color(0xFFD6DED8), RoundedCornerShape(12.dp))
             .semantics { this.contentDescription = contentDescription }
     ) {
         drawIntoCanvas { composeCanvas ->
