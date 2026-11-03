@@ -135,7 +135,17 @@ fun RoadSignLearningScreen(onBack: () -> Unit) {
                                     Text(section.bodyPl, color = LearningMuted)
                                     section.relatedSignIds.mapNotNull { id -> catalog.signs.firstOrNull { it.id == id } }.forEach { sign ->
                                         OutlinedButton(onClick = { selectedSignId = sign.id; signReturnPage = LearningPage.LESSON; page = LearningPage.SIGN }) {
-                                            Text("${sign.code}  •  ${sign.namePl}")
+                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                RoadSignSvg(
+                                                    assetKey = sign.imageAssetKey,
+                                                    contentDescription = sign.code,
+                                                    modifier = Modifier.size(48.dp)
+                                                )
+                                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(sign.code, color = LearningGreen, fontWeight = FontWeight.Bold)
+                                                    Text(sign.namePl, color = LearningInk, style = MaterialTheme.typography.bodySmall)
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -266,7 +276,7 @@ private fun SignDetail(sign: RoadSign) {
                 RoadSignSvg(
                     assetKey = sign.imageAssetKey,
                     contentDescription = sign.code,
-                    modifier = Modifier.fillMaxWidth().height(190.dp)
+                    modifier = Modifier.size(156.dp)
                 )
                 Text(sign.code, color = LearningGreen, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
                 Text(sign.namePl, color = LearningInk, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -308,7 +318,7 @@ private fun QuizContent(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Pytanie ${index + 1} z $total", color = LearningMuted, fontWeight = FontWeight.SemiBold)
         Text(question.promptPl, color = LearningInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        if (relatedSigns.isNotEmpty()) {
+        if (submitted && relatedSigns.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 relatedSigns.forEach { sign ->
                     Card(
