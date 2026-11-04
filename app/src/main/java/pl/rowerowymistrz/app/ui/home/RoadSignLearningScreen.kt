@@ -187,7 +187,6 @@ fun RoadSignLearningScreen(onBack: () -> Unit) {
                     QuizContent(
                         question = currentQuestion,
                         relatedSigns = currentQuestion.relatedSignIds.mapNotNull { id -> catalog.signs.firstOrNull { it.id == id } },
-                        allSigns = catalog.signs,
                         onOpenSign = { sign ->
                             selectedSignId = sign.id
                             signReturnPage = LearningPage.QUIZ
@@ -305,7 +304,6 @@ private fun LearningInfoBlock(title: String, body: String) {
 private fun QuizContent(
     question: TrainingQuestion,
     relatedSigns: List<RoadSign>,
-    allSigns: List<RoadSign>,
     onOpenSign: (RoadSign) -> Unit,
     index: Int,
     total: Int,
@@ -318,7 +316,7 @@ private fun QuizContent(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Pytanie ${index + 1} z $total", color = LearningMuted, fontWeight = FontWeight.SemiBold)
         Text(question.promptPl, color = LearningInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        if (submitted && relatedSigns.isNotEmpty()) {
+        if (relatedSigns.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 relatedSigns.forEach { sign ->
                     Card(
@@ -364,24 +362,7 @@ private fun QuizContent(
                     Text(if (chosen) "●" else "○", color = LearningGreen, fontWeight = FontWeight.Bold)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(option.textPl, color = LearningInk)
-                        val optionSigns = allSigns.filter { sign ->
-                            Regex("(?<![A-Za-z0-9])${Regex.escape(sign.code)}(?![A-Za-z0-9])", RegexOption.IGNORE_CASE)
-                                .containsMatchIn(option.textPl)
-                        }
-                        optionSigns.forEach { sign ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().clickable { onOpenSign(sign) },
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                RoadSignSvg(
-                                    assetKey = sign.imageAssetKey,
-                                    contentDescription = sign.code,
-                                    modifier = Modifier.size(58.dp)
-                                )
-                                Text("${sign.code} • Wyjaśnienie", color = LearningGreen, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
+
                     }
                 }
             }
