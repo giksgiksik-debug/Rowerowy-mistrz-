@@ -69,7 +69,11 @@ internal fun RoadSignSvg(
         drawIntoCanvas { composeCanvas ->
             val canvas = composeCanvas.nativeCanvas
             val saveCount = canvas.save()
-            val scale = min(size.width / picture.width, size.height / picture.height)
+            // Keep a visible neutral frame around the complete sign; SVGs must not touch the edges.
+            val inset = 0.12f
+            val availableWidth = size.width * (1f - inset * 2f)
+            val availableHeight = size.height * (1f - inset * 2f)
+            val scale = min(availableWidth / picture.width, availableHeight / picture.height)
             val left = (size.width - picture.width * scale) / 2f
             val top = (size.height - picture.height * scale) / 2f
             canvas.translate(left, top)
