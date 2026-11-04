@@ -320,7 +320,11 @@ private fun QuizContent(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 relatedSigns.forEach { sign ->
                     Card(
-                        modifier = Modifier.fillMaxWidth().clickable { onOpenSign(sign) },
+                        modifier = if (submitted) {
+                            Modifier.fillMaxWidth().clickable { onOpenSign(sign) }
+                        } else {
+                            Modifier.fillMaxWidth()
+                        },
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                         shape = RoundedCornerShape(16.dp)
                     ) {
@@ -336,8 +340,10 @@ private fun QuizContent(
                             )
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(sign.code, color = LearningGreen, fontWeight = FontWeight.ExtraBold)
-                                Text(sign.namePl, color = LearningInk, style = MaterialTheme.typography.bodySmall)
-                                Text("Zobacz wyjaśnienie →", color = LearningGreen, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                if (submitted) {
+                                    Text(sign.namePl, color = LearningInk, style = MaterialTheme.typography.bodySmall)
+                                    Text("Zobacz wyjaśnienie →", color = LearningGreen, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
