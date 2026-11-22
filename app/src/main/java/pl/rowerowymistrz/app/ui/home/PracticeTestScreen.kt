@@ -121,6 +121,8 @@ fun PracticeTestScreen(onBack: () -> Unit) {
                     submitted = false
                     score = 0
                     finished = false
+                    wrongIds = ""
+                    showReview = false
                 } else onBack()
             }) {
                 Text(if (inSession) "← Zakończ" else "← Wróć")
@@ -186,6 +188,8 @@ fun PracticeTestScreen(onBack: () -> Unit) {
                 submitted = false
                 score = 0
                 finished = false
+                wrongIds = ""
+                showReview = false
             }, modifier = Modifier.fillMaxWidth()) {
                 Text("Wróć")
             }
@@ -196,6 +200,8 @@ fun PracticeTestScreen(onBack: () -> Unit) {
                 submitted = false
                 score = 0
                 finished = false
+                wrongIds = ""
+                showReview = false
             }, modifier = Modifier.fillMaxWidth()) {
                 Text("Nowy test")
             }
