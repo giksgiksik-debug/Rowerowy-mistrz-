@@ -21,6 +21,15 @@ class IntersectionLearningCatalogTest {
         }
     }
 
+
+    @Test
+    fun scenarioSignCodesResolveToIllustrationsWhenProvided() {
+        IntersectionLearningCatalog.scenarios.flatMap { it.signCodes }.distinct().forEach { code ->
+            assertTrue(RoadSignSvgAssets.pathFor(code)?.endsWith(".svg") == true)
+        }
+        assertTrue(IntersectionLearningCatalog.scenarios.any { it.signCodes.isEmpty() })
+    }
+
     @Test
     fun firstIntersectionSetCoversRightHandRuleLeftTurnAndPedestrianCrossing() {
         val scenarios = IntersectionLearningCatalog.scenarios
