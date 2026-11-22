@@ -226,7 +226,7 @@ object RoadSignLearningCatalog {
         )
     )
 
-    val questions: List<TrainingQuestion> = listOf(
+    private val authoredQuestions: List<TrainingQuestion> = listOf(
         question("q.sign.a7", "lesson.signs.warning-and-priority", "Co oznacza znak A-7?", listOf("a" to "Muszę ustąpić pierwszeństwa", "b" to "Muszę zawsze zatrzymać rower", "c" to "Droga jest jednokierunkowa"), "a", "A-7 nakazuje ustąpić pierwszeństwa. Zatrzymujesz się, jeśli wymaga tego sytuacja.", setOf("pl.sign.a_7")),
         question("q.sign.stop", "lesson.signs.warning-and-priority", "Co musisz zrobić przed znakiem B-20 STOP?", listOf("a" to "Tylko zwolnić", "b" to "Zatrzymać się i ustąpić pierwszeństwa", "c" to "Zadzwonić dzwonkiem"), "b", "STOP wymaga całkowitego zatrzymania i ustąpienia pierwszeństwa.", setOf("pl.sign.b_20")),
         question("q.sign.crossing", "lesson.signs.warning-and-priority", "Który znak oznacza przejazd dla rowerzystów?", listOf("a" to "D-6", "b" to "D-6a", "c" to "A-16"), "b", "D-6a oznacza miejsce przeznaczone do przejeżdżania rowerzystów w poprzek drogi.", setOf("pl.sign.d_6", "pl.sign.d_6a", "pl.sign.a_16")),
@@ -239,6 +239,46 @@ object RoadSignLearningCatalog {
         question("q.sign.tram", "lesson.signs.warning-and-priority", "Co powinieneś zrobić, widząc A-21?", listOf("a" to "Przyspieszyć przed torami", "b" to "Zwolnić i sprawdzić, czy przejazd jest bezpieczny", "c" to "Zawsze skręcić w prawo"), "b", "A-21 ostrzega o torach tramwajowych lub przejeździe przez torowisko.", setOf("pl.sign.a_21")),
         question("q.sign.b21", "lesson.signs.warning-and-priority", "Co zabrania znak B-21?", listOf("a" to "Skrętu w lewo i zawracania", "b" to "Wyłącznie zawracania", "c" to "Skrętu w prawo"), "a", "B-21 zakazuje skręcania w lewo i zawracania.", setOf("pl.sign.b_21"))
     )
+
+    private fun signCoverageQuestions(): List<TrainingQuestion> {
+        val alreadyCovered = authoredQuestions.flatMap { it.relatedSignIds }.toSet()
+        return signs.filterNot { it.id in alreadyCovered }.mapIndexed { index, sign ->
+            val sameCategory = signs.filter {
+                it.id != sign.id && it.category == sign.category && it.namePl != sign.namePl
+            }
+            val distractorPool = (sameCategory + signs.filter {
+                it.id != sign.id && it.category != sign.category && it.namePl != sign.namePl
+            }).distinctBy { it.namePl }
+            val distractors = distractorPool.take(2)
+            require(distractors.size == 2) { "Not enough distinct distractors for ${sign.code}" }
+
+            val rawOptions = listOf("correct" to sign.namePl) +
+                distractors.mapIndexed { optionIndex, distractor ->
+                    "wrong_${optionIndex + 1}" to distractor.namePl
+                }
+            val rotation = index % rawOptions.size
+            val options = rawOptions.drop(rotation) + rawOptions.take(rotation)
+            val lessonId = if (
+                sign.category == RoadSignCategory.BICYCLE_ROUTE ||
+                sign.category == RoadSignCategory.ORDER ||
+                sign.category == RoadSignCategory.SUPPLEMENTARY
+            ) "lesson.signs.cycle-infrastructure" else "lesson.signs.warning-and-priority"
+
+            TrainingQuestion(
+                id = "q.sign.coverage.${sign.id.substringAfterLast('.')}",
+                lessonId = lessonId,
+                type = QuestionType.SINGLE_CHOICE,
+                promptPl = "Co oznacza znak ${sign.code}?",
+                options = options.map { AnswerOption(it.first, it.second) },
+                correctOptionIds = setOf("correct"),
+                explanationPl = "${sign.code} — ${sign.namePl}. ${sign.explanationPl} Działanie rowerzysty: ${sign.cyclistActionPl}",
+                relatedSignIds = setOf(sign.id)
+            )
+        }
+    }
+
+    /** At least one recognition question is generated for every catalog sign. */
+    val questions: List<TrainingQuestion> = authoredQuestions + signCoverageQuestions()
 
     val catalog: EducationCatalog = EducationCatalog(
         sources = sources,
