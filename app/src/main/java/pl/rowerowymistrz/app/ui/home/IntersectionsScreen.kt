@@ -1,0 +1,266 @@
+package pl.rowerowymistrz.app.ui.home
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import pl.rowerowymistrz.app.domain.education.IntersectionApproach
+import pl.rowerowymistrz.app.domain.education.IntersectionParticipant
+import pl.rowerowymistrz.app.domain.education.IntersectionScenario
+import pl.rowerowymistrz.app.domain.education.IntersectionLearningCatalog
+
+private val IntersectionBg = Color(0xFFF5F7F1)
+private val IntersectionInk = Color(0xFF1D2B27)
+private val IntersectionMuted = Color(0xFF64716A)
+private val IntersectionGreen = Color(0xFF205C46)
+private val IntersectionPaleGreen = Color(0xFFE2F0E6)
+private val RoadColor = Color(0xFF66716D)
+
+@Composable
+fun IntersectionsScreen(onBack: () -> Unit) {
+    var selectedScenarioId by rememberSaveable { mutableStateOf("") }
+    var selectedAnswerId by rememberSaveable { mutableStateOf("") }
+    var submitted by rememberSaveable { mutableStateOf(false) }
+    val scenarios = IntersectionLearningCatalog.scenarios
+    val selectedScenario = scenarios.firstOrNull { it.id == selectedScenarioId }
+
+    BackHandler(enabled = selectedScenario != null) {
+        selectedScenarioId = ""
+        selectedAnswerId = ""
+        submitted = false
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(IntersectionBg)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = {
+                if (selectedScenario != null) {
+                    selectedScenarioId = ""
+                    selectedAnswerId = ""
+                    submitted = false
+                } else onBack()
+            }) {
+                Text(if (selectedScenario == null) "← Wróć" else "← Scenariusze")
+            }
+            Column(Modifier.weight(1f)) {
+                Text("ROWEROWY MISTRZ", color = IntersectionMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("Skrzyżowania", color = IntersectionInk, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+
+        if (selectedScenario == null) {
+            Text("Ćwicz pierwszeństwo przejazdu", color = IntersectionInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(
+                "Wybierz sytuację drogową. Najpierw przeanalizuj uczestników i ich kierunki, a następnie wskaż prawidłowe zachowanie.",
+                color = IntersectionMuted
+            )
+            Surface(color = IntersectionPaleGreen, shape = RoundedCornerShape(14.dp)) {
+                Text(
+                    "Zestaw 1 • ${scenarios.size} scenariusze • reguły oparte na Prawie o ruchu drogowym",
+                    modifier = Modifier.padding(12.dp),
+                    color = IntersectionGreen,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            scenarios.forEachIndexed { index, scenario ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        selectedScenarioId = scenario.id
+                        selectedAnswerId = ""
+                        submitted = false
+                    },
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(color = IntersectionPaleGreen, shape = RoundedCornerShape(13.dp)) {
+                            Text("${index + 1}", modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp), color = IntersectionGreen, fontWeight = FontWeight.Bold)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(scenario.titlePl, color = IntersectionInk, fontWeight = FontWeight.Bold)
+                            Text(scenario.descriptionPl, color = IntersectionMuted, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text("›", color = IntersectionGreen, fontSize = 24.sp)
+                    }
+                }
+            }
+            Text("Materiał treningowy. Przepisy i wyjaśnienia są podane przy każdym zadaniu.", color = IntersectionMuted, style = MaterialTheme.typography.bodySmall)
+        } else {
+            ScenarioDetail(
+                scenario = selectedScenario,
+                selectedAnswerId = selectedAnswerId,
+                submitted = submitted,
+                onSelectAnswer = { if (!submitted) selectedAnswerId = it },
+                onSubmit = { if (selectedAnswerId.isNotBlank()) submitted = true }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScenarioDetail(
+    scenario: IntersectionScenario,
+    selectedAnswerId: String,
+    submitted: Boolean,
+    onSelectAnswer: (String) -> Unit,
+    onSubmit: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(scenario.titlePl, color = IntersectionInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(scenario.descriptionPl, color = IntersectionMuted)
+        IntersectionDiagram(scenario.cyclist, scenario.otherParticipants)
+        Text(scenario.questionPl, color = IntersectionInk, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+
+        scenario.answers.forEach { answer ->
+            val chosen = selectedAnswerId == answer.id
+            val correct = answer.id == scenario.correctAnswerId
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable(enabled = !submitted) { onSelectAnswer(answer.id) },
+                colors = CardDefaults.cardColors(
+                    containerColor = when {
+                        submitted && correct -> IntersectionPaleGreen
+                        chosen -> Color(0xFFFFF1C9)
+                        else -> Color.White
+                    }
+                ),
+                shape = RoundedCornerShape(15.dp)
+            ) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(if (chosen) "●" else "○", color = IntersectionGreen, fontWeight = FontWeight.Bold)
+                    Text(answer.textPl, color = IntersectionInk)
+                }
+            }
+        }
+
+        if (!submitted) {
+            Button(onClick = onSubmit, enabled = selectedAnswerId.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+                Text("Sprawdź odpowiedź")
+            }
+        } else {
+            val isCorrect = selectedAnswerId == scenario.correctAnswerId
+            Surface(color = if (isCorrect) IntersectionPaleGreen else Color(0xFFFFF1C9), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(if (isCorrect) "Dobrze!" else "Warto zapamiętać", color = IntersectionGreen, fontWeight = FontWeight.Bold)
+                    Text(scenario.explanationPl, color = IntersectionInk)
+                    Text(scenario.legalReference, color = IntersectionGreen, fontWeight = FontWeight.SemiBold)
+                    Text("Źródło: ${scenario.sourceUrl}", color = IntersectionMuted, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IntersectionDiagram(
+    cyclist: IntersectionParticipant,
+    others: List<IntersectionParticipant>
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(236.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color(0xFFE7EEE8))
+    ) {
+        Box(
+            Modifier
+                .align(Alignment.Center)
+                .width(112.dp)
+                .fillMaxHeight()
+                .background(RoadColor)
+        )
+        Box(
+            Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .height(112.dp)
+                .background(RoadColor)
+        )
+        Surface(
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
+            color = IntersectionPaleGreen,
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(cyclist.icon, fontSize = 24.sp)
+                Text("TY", color = IntersectionGreen, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+        others.forEach { participant ->
+            ParticipantMarker(participant)
+        }
+        Text(
+            "Schemat poglądowy",
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp),
+            color = Color.White,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun ParticipantMarker(participant: IntersectionParticipant) {
+    val alignment = when (participant.approach) {
+        IntersectionApproach.NORTH -> Alignment.TopCenter
+        IntersectionApproach.EAST -> Alignment.CenterEnd
+        IntersectionApproach.SOUTH -> Alignment.BottomCenter
+        IntersectionApproach.WEST -> Alignment.CenterStart
+    }
+    Surface(
+        modifier = Modifier.alignMarker(alignment),
+        color = Color.White,
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(participant.icon, fontSize = 22.sp)
+            Text(participant.label.substringBefore(" —"), color = IntersectionInk, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+private fun Modifier.alignMarker(alignment: Alignment): Modifier = this.then(
+    Modifier
+)
