@@ -42,7 +42,7 @@ class RoadSignLearningCatalogTest {
         assertEquals(55, signs.count { it.imageAssetKey != null })
         assertEquals(
             setOf(
-                "road_signs/source/mandatory/pl_road_sign_c_13_16a.svg",
+                "road_signs/source/mandatory/pl_road_sign_c_13_16.svg",
                 "road_signs/source/mandatory/pl_road_sign_c_13_16b.svg"
             ),
             signs.filter { it.code.startsWith("C-13 + C-16") }
@@ -52,6 +52,33 @@ class RoadSignLearningCatalogTest {
             signs.filter { it.imageAssetKey != null }
                 .all { it.imageAssetKey!!.startsWith("road_signs/") && it.imageAssetKey.endsWith(".svg") }
         )
+    }
+
+
+    @Test
+    fun everyCatalogSignHasAtLeastOneRecognitionQuestion() {
+        val catalog = RoadSignLearningCatalog.catalog
+        val coveredSignIds = catalog.questions.flatMap { it.relatedSignIds }.toSet()
+
+        assertEquals(
+            catalog.signs.map { it.id }.toSet(),
+            coveredSignIds
+        )
+    }
+
+    @Test
+    fun everyGeneratedSignQuestionHasThreeDistinctOptionsAndOneCorrectAnswer() {
+        val catalog = RoadSignLearningCatalog.catalog
+        val signIds = catalog.signs.map { it.id }.toSet()
+        val coverageQuestions = catalog.questions.filter { it.id.startsWith("q.sign.coverage.") }
+
+        assertTrue(coverageQuestions.isNotEmpty())
+        coverageQuestions.forEach { question ->
+            assertEquals(3, question.options.size)
+            assertEquals(3, question.options.map { it.textPl }.distinct().size)
+            assertEquals(1, question.correctOptionIds.size)
+            assertTrue(signIds.containsAll(question.relatedSignIds))
+        }
     }
 
     @Test
