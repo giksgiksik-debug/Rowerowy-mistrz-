@@ -18,9 +18,9 @@ enum class StudyModule(
         title = "Znaki drogowe",
         subtitle = "Poznaj znaki, które pomagają bezpiecznie poruszać się po drodze.",
         emoji = "🛑",
-        status = "KATALOG + TESTY • 55 ZNAKÓW",
+        status = "10 LEKCJI • 55 ZNAKÓW • TESTY",
         topics = listOf(
-            ModuleTopic("Poznaj znaki", "Krótkie lekcje z ilustracjami i prostymi objaśnieniami."),
+            ModuleTopic("Program tematyczny", "10 lekcji: znaki, pierwszeństwo, sygnalizacja, skręcanie, przejazdy i bezpieczeństwo."),
             ModuleTopic("Ćwicz rozpoznawanie", "Pytania treningowe obejmują każdy znak z aktualnego katalogu."),
             ModuleTopic("Powtórz najważniejsze", "Wróć do tematów, które warto utrwalić.")
         )
@@ -30,7 +30,7 @@ enum class StudyModule(
         title = "Skrzyżowania",
         subtitle = "Ćwicz uważną obserwację i podejmowanie decyzji w ruchu drogowym.",
         emoji = "🚦",
-        status = "TRENING • 3 SCENARIUSZE",
+        status = "SCHEMATY • KOLOROWE TRASY • ZNAKI",
         topics = listOf(
             ModuleTopic("Obserwuj sytuację", "Analizuj położenie rowerzysty, samochodów i pieszych na skrzyżowaniu."),
             ModuleTopic("Ustal kolejność", "Ćwicz zasadę prawej ręki oraz pierwszeństwo przy skręcie."),
@@ -42,11 +42,11 @@ enum class StudyModule(
         title = "Test próbny",
         subtitle = "Sprawdź wiedzę w treningowej symulacji, bez presji i ocen.",
         emoji = "🧠",
-        status = "TEST TRENINGOWY • 20 PYTAŃ",
+        status = "TRYB EGZAMINACYJNY • 20 PYTAŃ",
         topics = listOf(
-            ModuleTopic("Pytania z wyjaśnieniami", "W jednym teście łączą się pytania o znaki i skrzyżowania."),
-            ModuleTopic("Losowy zestaw", "Każda sesja losuje nową próbkę z całej dostępnej puli pytań."),
-            ModuleTopic("Ważna informacja", "To jest materiał treningowy, a nie oficjalny formularz egzaminu.")
+            ModuleTopic("Bez podpowiedzi", "Po każdej odpowiedzi przechodzisz od razu do kolejnego pytania."),
+            ModuleTopic("Wynik na końcu", "Zobaczysz liczbę poprawnych odpowiedzi i błędów po zakończeniu testu."),
+            ModuleTopic("Omówienie błędów", "Po zakończeniu możesz otworzyć wyjaśnienia tylko tych pytań, w których popełniono błąd.")
         )
     )
 }
