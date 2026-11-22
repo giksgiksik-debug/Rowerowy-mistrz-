@@ -78,7 +78,6 @@ object IntersectionLearningCatalog {
             explanationPl = "Na skrzyżowaniu równorzędnym ustępujesz pojazdowi nadjeżdżającemu z prawej strony. Samochód znajduje się po twojej prawej, więc przepuszczasz go przed wjazdem.",
             legalReference = "Prawo o ruchu drogowym, art. 25 ust. 1",
             sourceUrl = ROAD_TRAFFIC_LAW_SOURCE,
-            signCodes = listOf("D-1", "D-2")
         ),
         IntersectionScenario(
             id = "intersection.left-turn.yields-oncoming",
@@ -107,7 +106,8 @@ object IntersectionLearningCatalog {
             correctAnswerId = "yield",
             explanationPl = "Kierujący skręcający w lewo ustępuje pojazdowi z przeciwka jadącemu na wprost. Poczekaj, aż przejazd będzie bezpieczny.",
             legalReference = "Prawo o ruchu drogowym, art. 25 ust. 1",
-            sourceUrl = ROAD_TRAFFIC_LAW_SOURCE
+            sourceUrl = ROAD_TRAFFIC_LAW_SOURCE,
+            signCodes = listOf("D-1", "D-2")
         ),
         IntersectionScenario(
             id = "intersection.right-turn.pedestrian-crossing",
