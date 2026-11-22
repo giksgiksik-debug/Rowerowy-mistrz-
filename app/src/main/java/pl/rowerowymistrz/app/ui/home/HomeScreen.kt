@@ -432,9 +432,19 @@ fun ModuleScreen(
     module: StudyModule,
     onBack: () -> Unit
 ) {
-    if (module == StudyModule.ROAD_SIGNS) {
-        RoadSignLearningScreen(onBack = onBack)
-        return
+    when (module) {
+        StudyModule.ROAD_SIGNS -> {
+            RoadSignLearningScreen(onBack = onBack)
+            return
+        }
+        StudyModule.INTERSECTIONS -> {
+            IntersectionsScreen(onBack = onBack)
+            return
+        }
+        StudyModule.PRACTICE_TEST -> {
+            PracticeTestScreen(onBack = onBack)
+            return
+        }
     }
 
     BoxWithConstraints(
