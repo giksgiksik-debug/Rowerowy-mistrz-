@@ -53,7 +53,7 @@ private data class PracticeTestItem(
     val options: List<AnswerOption>,
     val correctOptionId: String,
     val explanation: String,
-    val sign: RoadSign? = null,
+    val signs: List<RoadSign> = emptyList(),
     val intersection: IntersectionScenario? = null
 )
 
@@ -62,14 +62,14 @@ fun PracticeTestScreen(onBack: () -> Unit) {
     val catalog = RoadSignLearningCatalog.catalog
     val items = remember(catalog.questions) {
         val signItems = catalog.questions.mapNotNull { question ->
-            val sign = question.relatedSignIds.firstOrNull()?.let { id -> catalog.signs.firstOrNull { it.id == id } }
+            val relatedSigns = question.relatedSignIds.mapNotNull { id -> catalog.signs.firstOrNull { it.id == id } }
             PracticeTestItem(
                 id = question.id,
                 prompt = question.promptPl,
                 options = question.options,
                 correctOptionId = question.correctOptionIds.first(),
                 explanation = question.explanationPl,
-                sign = sign
+                signs = relatedSigns
             )
         }
         val intersectionItems = IntersectionLearningCatalog.scenarios.map { scenario ->
@@ -181,11 +181,12 @@ fun PracticeTestScreen(onBack: () -> Unit) {
             Text("Pytanie ${questionIndex + 1} z ${session.size}", color = PracticeMuted, fontWeight = FontWeight.SemiBold)
             Text(current.prompt, color = PracticeInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
 
-            current.sign?.let { sign ->
+            if (current.signs.isNotEmpty()) {
                 Surface(color = Color.White, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        RoadSignSvg(sign.imageAssetKey, sign.code, Modifier.size(84.dp))
-                        Text(sign.code, color = PracticeGreen, fontWeight = FontWeight.ExtraBold)
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        current.signs.forEach { sign ->
+                            RoadSignSvg(sign.imageAssetKey, sign.code, Modifier.size(if (current.signs.size > 1) 64.dp else 84.dp))
+                        }
                     }
                 }
             }
