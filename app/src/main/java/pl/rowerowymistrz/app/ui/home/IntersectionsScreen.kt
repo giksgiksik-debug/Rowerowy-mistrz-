@@ -223,13 +223,19 @@ private fun IntersectionDiagram(
         others.forEach { participant ->
             ParticipantMarker(participant)
         }
-        Text(
-            "Schemat poglądowy",
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp),
-            color = Color.White,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold
-        )
+        Surface(
+            modifier = Modifier.align(Alignment.TopEnd).padding(7.dp),
+            color = Color(0xCC1D2B27),
+            shape = RoundedCornerShape(8.dp)
+        ) {
+            Text(
+                "Schemat poglądowy",
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                color = Color.White,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }
 
@@ -251,6 +257,16 @@ private fun BoxScope.ParticipantMarker(
     ) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(participant.icon, fontSize = 22.sp)
+            Text(
+                when (participant.maneuver) {
+                    pl.rowerowymistrz.app.domain.education.IntersectionManeuver.STRAIGHT -> "↑"
+                    pl.rowerowymistrz.app.domain.education.IntersectionManeuver.LEFT -> "↰"
+                    pl.rowerowymistrz.app.domain.education.IntersectionManeuver.RIGHT -> "↱"
+                },
+                color = IntersectionGreen,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
             Text(
                 if (isCyclist) "TY" else participant.label.substringBefore(" —"),
                 color = if (isCyclist) IntersectionGreen else IntersectionInk,
