@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -218,16 +219,7 @@ private fun IntersectionDiagram(
                 .height(112.dp)
                 .background(RoadColor)
         )
-        Surface(
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
-            color = IntersectionPaleGreen,
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Column(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(cyclist.icon, fontSize = 24.sp)
-                Text("TY", color = IntersectionGreen, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
-            }
-        }
+        ParticipantMarker(cyclist, isCyclist = true)
         others.forEach { participant ->
             ParticipantMarker(participant)
         }
@@ -242,7 +234,10 @@ private fun IntersectionDiagram(
 }
 
 @Composable
-private fun ParticipantMarker(participant: IntersectionParticipant) {
+private fun BoxScope.ParticipantMarker(
+    participant: IntersectionParticipant,
+    isCyclist: Boolean = false
+) {
     val alignment = when (participant.approach) {
         IntersectionApproach.NORTH -> Alignment.TopCenter
         IntersectionApproach.EAST -> Alignment.CenterEnd
@@ -250,17 +245,18 @@ private fun ParticipantMarker(participant: IntersectionParticipant) {
         IntersectionApproach.WEST -> Alignment.CenterStart
     }
     Surface(
-        modifier = Modifier.alignMarker(alignment),
-        color = Color.White,
+        modifier = Modifier.align(alignment).padding(8.dp),
+        color = if (isCyclist) IntersectionPaleGreen else Color.White,
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(participant.icon, fontSize = 22.sp)
-            Text(participant.label.substringBefore(" —"), color = IntersectionInk, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(
+                if (isCyclist) "TY" else participant.label.substringBefore(" —"),
+                color = if (isCyclist) IntersectionGreen else IntersectionInk,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
-
-private fun Modifier.alignMarker(alignment: Alignment): Modifier = this.then(
-    Modifier
-)
