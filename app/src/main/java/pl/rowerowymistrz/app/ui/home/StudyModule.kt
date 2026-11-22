@@ -46,7 +46,7 @@ enum class StudyModule(
         topics = listOf(
             ModuleTopic("Pytania z wyjaśnieniami", "W jednym teście łączą się pytania o znaki i skrzyżowania."),
             ModuleTopic("Losowy zestaw", "Każda sesja losuje nową próbkę z całej dostępnej puli pytań."),
-            ModuleTopic("Ważna informacja", "To będzie materiał treningowy, a nie oficjalny formularz egzaminu.")
+            ModuleTopic("Ważna informacja", "To jest materiał treningowy, a nie oficjalny formularz egzaminu.")
         )
     )
 }
