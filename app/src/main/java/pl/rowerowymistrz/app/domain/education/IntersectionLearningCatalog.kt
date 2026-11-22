@@ -31,7 +31,8 @@ data class IntersectionScenario(
     val correctAnswerId: String,
     val explanationPl: String,
     val legalReference: String,
-    val sourceUrl: String
+    val sourceUrl: String,
+    val signCodes: List<String> = emptyList()
 ) {
     init {
         require(id.isNotBlank() && titlePl.isNotBlank() && descriptionPl.isNotBlank())
@@ -76,7 +77,8 @@ object IntersectionLearningCatalog {
             correctAnswerId = "car",
             explanationPl = "Na skrzyżowaniu równorzędnym ustępujesz pojazdowi nadjeżdżającemu z prawej strony. Samochód znajduje się po twojej prawej, więc przepuszczasz go przed wjazdem.",
             legalReference = "Prawo o ruchu drogowym, art. 25 ust. 1",
-            sourceUrl = ROAD_TRAFFIC_LAW_SOURCE
+            sourceUrl = ROAD_TRAFFIC_LAW_SOURCE,
+            signCodes = listOf("D-1", "D-2")
         ),
         IntersectionScenario(
             id = "intersection.left-turn.yields-oncoming",
@@ -134,7 +136,8 @@ object IntersectionLearningCatalog {
             correctAnswerId = "no",
             explanationPl = "Kierujący pojazdem skręcający w drogę poprzeczną ustępuje pierwszeństwa pieszemu przechodzącemu przez jezdnię drogi, w którą wjeżdża. Poczekaj, aż pieszy bezpiecznie przejdzie.",
             legalReference = "Prawo o ruchu drogowym, art. 26 ust. 2",
-            sourceUrl = ROAD_TRAFFIC_LAW_SOURCE
+            sourceUrl = ROAD_TRAFFIC_LAW_SOURCE,
+            signCodes = listOf("D-6", "D-6a")
         )
     )
 }
