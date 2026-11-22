@@ -91,6 +91,8 @@ fun PracticeTestScreen(onBack: () -> Unit) {
     var submitted by rememberSaveable { mutableStateOf(false) }
     var score by rememberSaveable { mutableIntStateOf(0) }
     var finished by rememberSaveable { mutableStateOf(false) }
+    var wrongIds by rememberSaveable { mutableStateOf("") }
+    var showReview by rememberSaveable { mutableStateOf(false) }
     val session = sessionIds.split("|").filter { it.isNotBlank() }.mapNotNull { id -> items.firstOrNull { it.id == id } }
     val current = session.getOrNull(questionIndex)
     val inSession = sessionIds.isNotBlank()
@@ -102,6 +104,8 @@ fun PracticeTestScreen(onBack: () -> Unit) {
         submitted = false
         score = 0
         finished = false
+        wrongIds = ""
+        showReview = false
     }
 
     Column(
@@ -130,7 +134,7 @@ fun PracticeTestScreen(onBack: () -> Unit) {
         if (!inSession) {
             Text("Sprawdź wiedzę z całego kursu", color = PracticeInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
-                "Test łączy pytania o znaki drogowe i sytuacje na skrzyżowaniach. Przy każdym zadaniu po odpowiedzi otrzymasz wyjaśnienie.",
+                "Test łączy pytania o znaki drogowe i sytuacje na skrzyżowaniach. Bez podpowiedzi w trakcie — wynik i omówienie błędów dopiero na końcu.",
                 color = PracticeMuted
             )
             Surface(color = PracticePaleGreen, shape = RoundedCornerShape(16.dp)) {
@@ -147,6 +151,8 @@ fun PracticeTestScreen(onBack: () -> Unit) {
                     submitted = false
                     score = 0
                     finished = false
+                    wrongIds = ""
+                    showReview = false
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -155,8 +161,24 @@ fun PracticeTestScreen(onBack: () -> Unit) {
             Text("To test treningowy, a nie oficjalny arkusz egzaminacyjny. Format i próg zaliczenia mogą zależeć od trybu egzaminu.", color = PracticeMuted, style = MaterialTheme.typography.bodySmall)
         } else if (finished || current == null) {
             Text("Test zakończony", color = PracticeInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Twój wynik: $score / ${session.size}", color = PracticeGreen, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-            Text("Przejrzyj materiał i spróbuj ponownie. Każda nowa sesja losuje inny zestaw pytań.", color = PracticeMuted)
+            Text("Poprawne odpowiedzi: $score", color = PracticeGreen, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Błędy: ${session.size - score}", color = PracticeInk, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Wynik: $score / ${session.size}", color = PracticeMuted)
+            OutlinedButton(onClick = { showReview = !showReview }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (showReview) "Ukryj omówienie błędów" else "Omów błędne odpowiedzi (${wrongIds.split("|").count { it.isNotBlank() }})")
+            }
+            if (showReview) {
+                session.filter { it.id in wrongIds.split("|") }.forEach { failed ->
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(failed.prompt, color = PracticeInk, fontWeight = FontWeight.Bold)
+                            Text("Prawidłowa odpowiedź: ${failed.options.firstOrNull { it.id == failed.correctOptionId }?.textPl.orEmpty()}", color = PracticeGreen, fontWeight = FontWeight.SemiBold)
+                            Text(failed.explanation, color = PracticeMuted)
+                        }
+                    }
+                }
+            }
+            Text("Każda nowa sesja losuje inny zestaw pytań.", color = PracticeMuted)
             Button(onClick = {
                 sessionIds = ""
                 questionIndex = 0
@@ -204,12 +226,10 @@ fun PracticeTestScreen(onBack: () -> Unit) {
 
             current.options.forEach { option ->
                 val chosen = option.id == selectedOptionId
-                val correct = option.id == current.correctOptionId
                 Card(
                     modifier = Modifier.fillMaxWidth().clickable(enabled = !submitted) { selectedOptionId = option.id },
                     colors = CardDefaults.cardColors(
                         containerColor = when {
-                            submitted && correct -> PracticePaleGreen
                             chosen -> Color(0xFFFFF1C9)
                             else -> Color.White
                         }
@@ -226,7 +246,7 @@ fun PracticeTestScreen(onBack: () -> Unit) {
             if (!submitted) {
                 Button(
                     onClick = {
-                        if (selectedOptionId == current.correctOptionId) score++
+                        if (selectedOptionId == current.correctOptionId) score++ else wrongIds = (wrongIds + "|" + current.id).trimStart('|')
                         submitted = true
                     },
                     enabled = selectedOptionId.isNotBlank(),
@@ -235,12 +255,6 @@ fun PracticeTestScreen(onBack: () -> Unit) {
                     Text("Sprawdź odpowiedź")
                 }
             } else {
-                Surface(color = PracticePaleGreen, shape = RoundedCornerShape(16.dp)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(if (selectedOptionId == current.correctOptionId) "Dobrze!" else "Warto zapamiętać", color = PracticeGreen, fontWeight = FontWeight.Bold)
-                        Text(current.explanation, color = PracticeInk)
-                    }
-                }
                 Button(onClick = {
                     if (questionIndex + 1 < session.size) {
                         questionIndex++
@@ -250,7 +264,7 @@ fun PracticeTestScreen(onBack: () -> Unit) {
                         finished = true
                     }
                 }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (questionIndex + 1 == session.size) "Zobacz wynik" else "Następne pytanie")
+                    Text(if (questionIndex + 1 == session.size) "Zakończ test" else "Następne pytanie")
                 }
             }
         }
