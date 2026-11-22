@@ -30,7 +30,7 @@ object RoadSignSvgAssets {
         "C-13a" to "road_signs/source/mandatory/znak_c_13a.svg",
         "C-16" to "road_signs/source/mandatory/pl_road_sign_c_16.svg",
         "C-16a" to "road_signs/source/mandatory/pl_road_sign_c_16a.svg",
-        "C-13 + C-16 (uklad poziomy)" to "road_signs/source/mandatory/pl_road_sign_c_13_16a.svg",
+        "C-13 + C-16 (uklad poziomy)" to "road_signs/source/mandatory/pl_road_sign_c_13_16.svg",
         "C-13 + C-16 (uklad pionowy)" to "road_signs/source/mandatory/pl_road_sign_c_13_16b.svg",
         "D-1" to "road_signs/source/priority/pl_road_sign_d_1.svg",
         "D-2" to "road_signs/source/priority/pl_road_sign_d_2.svg",
