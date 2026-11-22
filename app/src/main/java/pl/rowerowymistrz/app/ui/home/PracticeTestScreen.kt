@@ -62,7 +62,7 @@ fun PracticeTestScreen(onBack: () -> Unit) {
     val catalog = RoadSignLearningCatalog.catalog
     val items = remember(catalog.questions) {
         val signItems = catalog.questions.mapNotNull { question ->
-            val sign = question.relatedSignIds.firstOrNull()?.let(catalog.signsById::get)
+            val sign = question.relatedSignIds.firstOrNull()?.let { id -> catalog.signs.firstOrNull { it.id == id } }
             PracticeTestItem(
                 id = question.id,
                 prompt = question.promptPl,
