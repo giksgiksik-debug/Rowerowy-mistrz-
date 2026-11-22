@@ -18,10 +18,10 @@ enum class StudyModule(
         title = "Znaki drogowe",
         subtitle = "Poznaj znaki, które pomagają bezpiecznie poruszać się po drodze.",
         emoji = "🛑",
-        status = "PIERWSZY MODUŁ",
+        status = "KATALOG + TESTY • 55 ZNAKÓW",
         topics = listOf(
             ModuleTopic("Poznaj znaki", "Krótkie lekcje z ilustracjami i prostymi objaśnieniami."),
-            ModuleTopic("Ćwicz rozpoznawanie", "Dopasuj znak do jego znaczenia i sprawdź odpowiedź."),
+            ModuleTopic("Ćwicz rozpoznawanie", "Pytania treningowe obejmują każdy znak z aktualnego katalogu."),
             ModuleTopic("Powtórz najważniejsze", "Wróć do tematów, które warto utrwalić.")
         )
     ),
@@ -30,11 +30,11 @@ enum class StudyModule(
         title = "Skrzyżowania",
         subtitle = "Ćwicz uważną obserwację i podejmowanie decyzji w ruchu drogowym.",
         emoji = "🚦",
-        status = "W PRZYGOTOWANIU",
+        status = "TRENING • 3 SCENARIUSZE",
         topics = listOf(
-            ModuleTopic("Obserwuj sytuację", "Ucz się analizować znaki, sygnały i uczestników ruchu."),
-            ModuleTopic("Ustal kolejność", "Interaktywne scenariusze będą wyjaśniać kolejne kroki."),
-            ModuleTopic("Sprawdź wyjaśnienie", "Każda odpowiedź powinna zawierać uzasadnienie.")
+            ModuleTopic("Obserwuj sytuację", "Analizuj położenie rowerzysty, samochodów i pieszych na skrzyżowaniu."),
+            ModuleTopic("Ustal kolejność", "Ćwicz zasadę prawej ręki oraz pierwszeństwo przy skręcie."),
+            ModuleTopic("Sprawdź wyjaśnienie", "Po odpowiedzi zobaczysz uzasadnienie i podstawę prawną.")
         )
     ),
     PRACTICE_TEST(
@@ -42,10 +42,10 @@ enum class StudyModule(
         title = "Test próbny",
         subtitle = "Sprawdź wiedzę w treningowej symulacji, bez presji i ocen.",
         emoji = "🧠",
-        status = "SYMULACJA TRENINGOWA",
+        status = "TEST TRENINGOWY • 20 PYTAŃ",
         topics = listOf(
-            ModuleTopic("Pytania z wyjaśnieniami", "Po odpowiedzi zobaczysz, czego się nauczyć."),
-            ModuleTopic("Przejrzyj pomyłki", "Powtórka pomoże wrócić do trudniejszych tematów."),
+            ModuleTopic("Pytania z wyjaśnieniami", "W одном тесте mieszają się pytania o znaki i skrzyżowania."),
+            ModuleTopic("Losowy zestaw", "Każda sesja losuje nową próbkę z całej dostępnej puli pytań."),
             ModuleTopic("Ważna informacja", "To będzie materiał treningowy, a nie oficjalny formularz egzaminu.")
         )
     )
