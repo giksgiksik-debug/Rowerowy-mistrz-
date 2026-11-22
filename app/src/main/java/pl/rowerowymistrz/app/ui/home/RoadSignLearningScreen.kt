@@ -316,6 +316,7 @@ private fun QuizContent(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Pytanie ${index + 1} z $total", color = LearningMuted, fontWeight = FontWeight.SemiBold)
         Text(question.promptPl, color = LearningInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        // Before submission, show only the sign image and code; reveal its name and explanation afterward.
         if (relatedSigns.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 relatedSigns.forEach { sign ->
