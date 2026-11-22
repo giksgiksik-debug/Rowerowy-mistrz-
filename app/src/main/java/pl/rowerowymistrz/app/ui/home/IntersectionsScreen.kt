@@ -3,6 +3,7 @@ package pl.rowerowymistrz.app.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -34,12 +35,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.rowerowymistrz.app.domain.education.IntersectionApproach
 import pl.rowerowymistrz.app.domain.education.IntersectionParticipant
 import pl.rowerowymistrz.app.domain.education.IntersectionScenario
+import pl.rowerowymistrz.app.domain.education.IntersectionManeuver
+import pl.rowerowymistrz.app.domain.education.RoadSignSvgAssets
 import pl.rowerowymistrz.app.domain.education.IntersectionLearningCatalog
 
 private val IntersectionBg = Color(0xFFF5F7F1)
@@ -152,7 +158,19 @@ private fun ScenarioDetail(
         Text(scenario.titlePl, color = IntersectionInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(scenario.descriptionPl, color = IntersectionMuted)
         IntersectionDiagram(scenario.cyclist, scenario.otherParticipants)
-        Text(scenario.questionPl, color = IntersectionInk, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        if (scenario.signCodes.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                scenario.signCodes.forEach { code ->
+                    Surface(color = Color.White, shape = RoundedCornerShape(12.dp)) {
+                        Column(Modifier.padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            RoadSignSvg(RoadSignSvgAssets.pathFor(code), code, Modifier.size(54.dp))
+                            Text(code, color = IntersectionInk, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+        Text("Co zrobić w tej sytuacji?", color = IntersectionInk, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 
         scenario.answers.forEach { answer ->
             val chosen = selectedAnswerId == answer.id
@@ -219,10 +237,63 @@ private fun IntersectionDiagram(
                 .height(112.dp)
                 .background(RoadColor)
         )
-        ParticipantMarker(cyclist, isCyclist = true)
-        others.forEach { participant ->
-            ParticipantMarker(participant)
+        val participants = listOf(cyclist) + others
+        Canvas(Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val colors = listOf(Color(0xFFFFC857), Color(0xFF45B7D1), Color(0xFFE76F51), Color(0xFF9B72CF))
+            participants.forEachIndexed { index, participant ->
+                val color = colors[index % colors.size]
+                val start = when (participant.approach) {
+                    IntersectionApproach.NORTH -> Offset(center.x, 0f)
+                    IntersectionApproach.EAST -> Offset(size.width, center.y)
+                    IntersectionApproach.SOUTH -> Offset(center.x, size.height)
+                    IntersectionApproach.WEST -> Offset(0f, center.y)
+                }
+                val exit = when (participant.approach) {
+                    IntersectionApproach.NORTH -> when (participant.maneuver) {
+                        IntersectionManeuver.STRAIGHT -> Offset(center.x, size.height)
+                        IntersectionManeuver.LEFT -> Offset(0f, center.y)
+                        IntersectionManeuver.RIGHT -> Offset(size.width, center.y)
+                    }
+                    IntersectionApproach.SOUTH -> when (participant.maneuver) {
+                        IntersectionManeuver.STRAIGHT -> Offset(center.x, 0f)
+                        IntersectionManeuver.LEFT -> Offset(size.width, center.y)
+                        IntersectionManeuver.RIGHT -> Offset(0f, center.y)
+                    }
+                    IntersectionApproach.EAST -> when (participant.maneuver) {
+                        IntersectionManeuver.STRAIGHT -> Offset(0f, center.y)
+                        IntersectionManeuver.LEFT -> Offset(center.x, 0f)
+                        IntersectionManeuver.RIGHT -> Offset(center.x, size.height)
+                    }
+                    IntersectionApproach.WEST -> when (participant.maneuver) {
+                        IntersectionManeuver.STRAIGHT -> Offset(size.width, center.y)
+                        IntersectionManeuver.LEFT -> Offset(center.x, size.height)
+                        IntersectionManeuver.RIGHT -> Offset(center.x, 0f)
+                    }
+                }
+                drawLine(color, start, center, strokeWidth = 9f, cap = StrokeCap.Round)
+                drawLine(color, center, exit, strokeWidth = 9f, cap = StrokeCap.Round)
+                val dx = exit.x - center.x
+                val dy = exit.y - center.y
+                val length = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
+                val ux = dx / length
+                val uy = dy / length
+                val tip = exit
+                val base = Offset(tip.x - ux * 20f, tip.y - uy * 20f)
+                val wing = 11f
+                val left = Offset(base.x - uy * wing, base.y + ux * wing)
+                val right = Offset(base.x + uy * wing, base.y - ux * wing)
+                val head = Path().apply {
+                    moveTo(tip.x, tip.y)
+                    lineTo(left.x, left.y)
+                    moveTo(tip.x, tip.y)
+                    lineTo(right.x, right.y)
+                }
+                drawPath(head, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7f, cap = StrokeCap.Round))
+            }
         }
+        ParticipantMarker(cyclist, isCyclist = true)
+        others.forEach { participant -> ParticipantMarker(participant) }
         Surface(
             modifier = Modifier.align(Alignment.TopEnd).padding(7.dp),
             color = Color(0xCC1D2B27),
