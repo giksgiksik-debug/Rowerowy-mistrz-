@@ -224,8 +224,82 @@ object RoadSignLearningCatalog {
                 LessonSection("lesson.signs.cycle.section-3", "Szlaki rowerowe", "Znaki R pomagają odnaleźć trasę. Nie zastępują znaków regulujących pierwszeństwo i sposób jazdy.", relatedSignIds = setOf("pl.sign.r_1", "pl.sign.r_1a", "pl.sign.r_1b", "pl.sign.r_3", "pl.sign.r_4"))
             )
         )
-    )
 
+        ,
+        Lesson(
+            id = "lesson.signals.traffic-lights", area = LearningArea.ROAD_SIGNS,
+            titlePl = "Sygnalizacja świetlna", summaryPl = "Poznaj sygnały świetlne i zasady bezpiecznego oczekiwania.", order = 3,
+            sections = listOf(
+                LessonSection("lesson.signals.section-1", "Kolory sygnałów", "Czerwone światło oznacza zakaz wjazdu za sygnalizator. Zielone zezwala na jazdę, ale nie zwalnia z obserwacji sytuacji.", relatedSignIds = setOf("pl.sign.a_29")),
+                LessonSection("lesson.signals.section-2", "Sygnały dla rowerzystów", "Zwracaj uwagę na sygnalizatory przeznaczone dla rowerzystów. Sygnał dla innego pasa lub kierunku może cię nie dotyczyć.", relatedSignIds = setOf("pl.sign.a_29", "pl.sign.d_6a")),
+                LessonSection("lesson.signals.section-3", "Bezpieczne ruszanie", "Przed ruszeniem sprawdź, czy skrzyżowanie jest wolne i czy inni uczestnicy nie kończą manewru.")
+            )
+        ),
+        Lesson(
+            id = "lesson.priority.rules", area = LearningArea.ROAD_SIGNS,
+            titlePl = "Pierwszeństwo przejazdu", summaryPl = "Odczytuj znaki pierwszeństwa i rozpoznawaj skrzyżowania równorzędne.", order = 4,
+            sections = listOf(
+                LessonSection("lesson.priority.section-1", "Droga z pierwszeństwem", "D-1 wskazuje drogę z pierwszeństwem, a D-2 informuje o jej końcu. Sprawdzaj również tabliczki pokazujące przebieg drogi.", relatedSignIds = setOf("pl.sign.d_1", "pl.sign.d_2", "pl.sign.t_6a")),
+                LessonSection("lesson.priority.section-2", "Ustąp i STOP", "A-7 nakazuje ustąpić pierwszeństwa. B-20 wymaga całkowitego zatrzymania przed dalszą jazdą.", relatedSignIds = setOf("pl.sign.a_7", "pl.sign.b_20")),
+                LessonSection("lesson.priority.section-3", "Zasada prawej strony", "Na skrzyżowaniu równorzędnym stosuje się zasadę prawej strony. Obserwuj również pojazdy skręcające i nie wjeżdżaj bez upewnienia się, że możesz przejechać bezpiecznie.")
+            )
+        ),
+        Lesson(
+            id = "lesson.turns.and-signals", area = LearningArea.ROAD_SIGNS,
+            titlePl = "Skręcanie i sygnalizowanie", summaryPl = "Przygotuj się do manewru i odpowiednio wcześnie sygnalizuj zamiar.", order = 5,
+            sections = listOf(
+                LessonSection("lesson.turns.section-1", "Obserwacja przed manewrem", "Sprawdź sytuację za sobą i obok siebie. Upewnij się, że możesz zmienić kierunek bez zagrożenia."),
+                LessonSection("lesson.turns.section-2", "Sygnalizowanie zamiaru", "Zamiar skrętu lub zmiany pasa sygnalizuj wyraźnie i odpowiednio wcześnie. Sygnał nie daje pierwszeństwa."),
+                LessonSection("lesson.turns.section-3", "Skręt w lewo", "Oceń ruch z przeciwka, położenie innych uczestników i oznakowanie. Nie przecinaj toru jazdy pojazdu, któremu musisz ustąpić.")
+            )
+        ),
+        Lesson(
+            id = "lesson.crossings.and-pedestrians", area = LearningArea.ROAD_SIGNS,
+            titlePl = "Przejścia dla pieszych i przejazdy rowerowe", summaryPl = "Rozróżniaj przejście, przejazd rowerowy i przestrzeń wspólną.", order = 6,
+            sections = listOf(
+                LessonSection("lesson.crossings.section-1", "Przejście dla pieszych", "Przejście jest przeznaczone dla pieszych. Nie traktuj go jak przejazdu rowerowego.", relatedSignIds = setOf("pl.sign.a_16", "pl.sign.d_6")),
+                LessonSection("lesson.crossings.section-2", "Przejazd rowerowy", "Przejazd rowerowy jest oznaczony odrębnymi znakami. Przed wjazdem obserwuj drogę i sygnalizację.", relatedSignIds = setOf("pl.sign.d_6a", "pl.sign.d_6b")),
+                LessonSection("lesson.crossings.section-3", "Skręt pojazdu a rowerzysta", "Kierujący pojazdem skręcający w drogę poprzeczną ma obowiązek ustąpić rowerzyście jadącemu na wprost po części drogi, którą zamierza opuścić.")
+            )
+        ),
+        Lesson(
+            id = "lesson.railway-safety", area = LearningArea.ROAD_SIGNS,
+            titlePl = "Przejazdy kolejowe i tramwaje", summaryPl = "Rozpoznawaj zagrożenia na torach i zasady bezpiecznego przejazdu.", order = 7,
+            sections = listOf(
+                LessonSection("lesson.railway.section-1", "Ostrzeżenie o przejeździe", "A-9 i A-10 ostrzegają o przejeździe kolejowym. Zwolnij i upewnij się, że przejazd jest wolny.", relatedSignIds = setOf("pl.sign.a_9", "pl.sign.a_10")),
+                LessonSection("lesson.railway.section-2", "Krzyż św. Andrzeja", "G-3 i G-4 wskazują przejazd jedno- lub wielotorowy. Sprawdź wszystkie tory.", relatedSignIds = setOf("pl.sign.g_3", "pl.sign.g_4")),
+                LessonSection("lesson.railway.section-3", "Torowisko tramwajowe", "Przy torowisku zachowaj szczególną ostrożność. Tory mogą być śliskie, a tramwaj ma ograniczoną możliwość nagłego zatrzymania.", relatedSignIds = setOf("pl.sign.a_21"))
+            )
+        ),
+        Lesson(
+            id = "lesson.prohibitions.and-restrictions", area = LearningArea.ROAD_SIGNS,
+            titlePl = "Zakazy i ograniczenia", summaryPl = "Rozpoznawaj zakazy wjazdu, kierunku jazdy i ograniczenia dla rowerów.", order = 8,
+            sections = listOf(
+                LessonSection("lesson.prohibitions.section-1", "Zakaz wjazdu i ruchu", "B-1 i B-2 oznaczają zakazy, których nie wolno ignorować ani omijać przez chodnik.", relatedSignIds = setOf("pl.sign.b_1", "pl.sign.b_2")),
+                LessonSection("lesson.prohibitions.section-2", "Zakazy dotyczące rowerów", "B-9 zakazuje wjazdu rowerów. Wybierz trasę zgodną z oznakowaniem.", relatedSignIds = setOf("pl.sign.b_9")),
+                LessonSection("lesson.prohibitions.section-3", "Zakazy skrętu", "B-21 i B-22 zakazują określonych kierunków jazdy. Zaplanuj manewr wcześniej.", relatedSignIds = setOf("pl.sign.b_21", "pl.sign.b_22"))
+            )
+        ),
+        Lesson(
+            id = "lesson.safe-riding-and-visibility", area = LearningArea.ROAD_SIGNS,
+            titlePl = "Widoczność i bezpieczna jazda", summaryPl = "Zadbaj o widoczność, przewidywanie zagrożeń i sprawność roweru.", order = 9,
+            sections = listOf(
+                LessonSection("lesson.safe-riding.section-1", "Bądź widoczny", "Używaj sprawnego oświetlenia po zmroku i w warunkach ograniczonej widoczności. Elementy odblaskowe pomagają innym wcześniej zauważyć rowerzystę."),
+                LessonSection("lesson.safe-riding.section-2", "Przewiduj zagrożenia", "Obserwuj otoczenie, zachowuj odstęp od zaparkowanych samochodów i bądź przygotowany na nagłe otwarcie drzwi."),
+                LessonSection("lesson.safe-riding.section-3", "Kontrola roweru", "Przed jazdą sprawdź hamulce, ogumienie, kierownicę, łańcuch i oświetlenie.")
+            )
+        ),
+        Lesson(
+            id = "lesson.road-markings-and-cycle-routes", area = LearningArea.ROAD_SIGNS,
+            titlePl = "Oznakowanie poziome i trasy rowerowe", summaryPl = "Czytaj linie, strzałki, pasy rowerowe i oznaczenia szlaków.", order = 10,
+            sections = listOf(
+                LessonSection("lesson.markings.section-1", "Linie i strzałki", "Oznakowanie poziome porządkuje ruch i wskazuje sposób korzystania z pasa. Nie zmieniaj toru jazdy bez sprawdzenia sytuacji."),
+                LessonSection("lesson.markings.section-2", "Drogi i pasy rowerowe", "Korzystaj z drogi dla rowerów lub pasa rowerowego, jeśli są wyznaczone dla twojego kierunku. Na drodze wspólnej ustępuj pieszym.", relatedSignIds = setOf("pl.sign.c_13", "pl.sign.c_13a")),
+                LessonSection("lesson.markings.section-3", "Szlaki rowerowe", "Znaki R pomagają odnaleźć przebieg szlaku, ale nie zastępują znaków pierwszeństwa ani sygnalizacji.", relatedSignIds = setOf("pl.sign.r_1", "pl.sign.r_4", "pl.sign.r_4a", "pl.sign.r_4b"))
+            )
+        )
+
+    )
     private val authoredQuestions: List<TrainingQuestion> = listOf(
         question("q.sign.a7", "lesson.signs.warning-and-priority", "Co oznacza znak A-7?", listOf("a" to "Muszę ustąpić pierwszeństwa", "b" to "Muszę zawsze zatrzymać rower", "c" to "Droga jest jednokierunkowa"), "a", "A-7 nakazuje ustąpić pierwszeństwa. Zatrzymujesz się, jeśli wymaga tego sytuacja.", setOf("pl.sign.a_7")),
         question("q.sign.stop", "lesson.signs.warning-and-priority", "Co musisz zrobić przed znakiem B-20 STOP?", listOf("a" to "Tylko zwolnić", "b" to "Zatrzymać się i ustąpić pierwszeństwa", "c" to "Zadzwonić dzwonkiem"), "b", "STOP wymaga całkowitego zatrzymania i ustąpienia pierwszeństwa.", setOf("pl.sign.b_20")),
