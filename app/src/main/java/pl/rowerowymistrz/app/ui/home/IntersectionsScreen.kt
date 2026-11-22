@@ -157,19 +157,7 @@ private fun ScenarioDetail(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(scenario.titlePl, color = IntersectionInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(scenario.descriptionPl, color = IntersectionMuted)
-        IntersectionDiagram(scenario.cyclist, scenario.otherParticipants)
-        if (scenario.signCodes.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                scenario.signCodes.forEach { code ->
-                    Surface(color = Color.White, shape = RoundedCornerShape(12.dp)) {
-                        Column(Modifier.padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            RoadSignSvg(RoadSignSvgAssets.pathFor(code), code, Modifier.size(54.dp))
-                            Text(code, color = IntersectionInk, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        }
+        IntersectionDiagram(scenario.cyclist, scenario.otherParticipants, scenario.signCodes)
         Text("Co zrobić w tej sytuacji?", color = IntersectionInk, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 
         scenario.answers.forEach { answer ->
@@ -214,7 +202,8 @@ private fun ScenarioDetail(
 @Composable
 private fun IntersectionDiagram(
     cyclist: IntersectionParticipant,
-    others: List<IntersectionParticipant>
+    others: List<IntersectionParticipant>,
+    signCodes: List<String>
 ) {
     Box(
         modifier = Modifier
@@ -290,6 +279,26 @@ private fun IntersectionDiagram(
                     lineTo(right.x, right.y)
                 }
                 drawPath(head, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7f, cap = StrokeCap.Round))
+            }
+        }
+        if (signCodes.isNotEmpty()) {
+            Row(
+                modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                signCodes.forEach { code ->
+                    Surface(color = Color.White, shape = RoundedCornerShape(8.dp)) {
+                        RoadSignSvg(RoadSignSvgAssets.pathFor(code), code, Modifier.size(42.dp).padding(3.dp))
+                    }
+                }
+            }
+        } else {
+            Surface(
+                modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
+                color = Color.White,
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text("Bez znaków pierwszeństwa", modifier = Modifier.padding(6.dp), color = IntersectionInk, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
         }
         ParticipantMarker(cyclist, isCyclist = true)
