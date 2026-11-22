@@ -44,7 +44,7 @@ enum class StudyModule(
         emoji = "🧠",
         status = "TEST TRENINGOWY • 20 PYTAŃ",
         topics = listOf(
-            ModuleTopic("Pytania z wyjaśnieniami", "W одном тесте mieszają się pytania o znaki i skrzyżowania."),
+            ModuleTopic("Pytania z wyjaśnieniami", "W jednym teście łączą się pytania o znaki i skrzyżowania."),
             ModuleTopic("Losowy zestaw", "Każda sesja losuje nową próbkę z całej dostępnej puli pytań."),
             ModuleTopic("Ważna informacja", "To będzie materiał treningowy, a nie oficjalny formularz egzaminu.")
         )
