@@ -107,7 +107,7 @@ object IntersectionLearningCatalog {
             explanationPl = "Kierujący skręcający w lewo ustępuje pojazdowi z przeciwka jadącemu na wprost. Poczekaj, aż przejazd będzie bezpieczny.",
             legalReference = "Prawo o ruchu drogowym, art. 25 ust. 1",
             sourceUrl = ROAD_TRAFFIC_LAW_SOURCE,
-            signCodes = listOf("D-1", "D-2")
+            signCodes = emptyList()
         ),
         IntersectionScenario(
             id = "intersection.right-turn.pedestrian-crossing",
@@ -137,7 +137,7 @@ object IntersectionLearningCatalog {
             explanationPl = "Kierujący pojazdem skręcający w drogę poprzeczną ustępuje pierwszeństwa pieszemu przechodzącemu przez jezdnię drogi, w którą wjeżdża. Poczekaj, aż pieszy bezpiecznie przejdzie.",
             legalReference = "Prawo o ruchu drogowym, art. 26 ust. 2",
             sourceUrl = ROAD_TRAFFIC_LAW_SOURCE,
-            signCodes = listOf("D-6", "D-6a")
+            signCodes = listOf("D-6")
         )
     )
 }
