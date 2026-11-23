@@ -45,3 +45,6 @@ The following 57 school-list entries currently lack a mapped SVG:
 3. Replace generic descriptions with precise cyclist-specific explanations and common mistakes.
 4. Add explicit questions for traffic-controller signals, signal hierarchy, group riding, baggage, braking distance, manoeuvres and first aid.
 5. Only mark individual records `READY` after the graphic and legal description have both been reviewed.
+
+
+<!-- Wikimedia importer retry trigger; source verification remains pending. -->
