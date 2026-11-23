@@ -210,5 +210,6 @@ object IntersectionLearningCatalog {
             explanationPl = "Uczestnik ruchu ma obowiązek ułatwić przejazd pojazdu uprzywilejowanego, w szczególności przez niezwłoczne usunięcie się z jego drogi, a w razie potrzeby zatrzymanie się.",
             legalReference = "Prawo o ruchu drogowym, art. 9",
             sourceUrl = ROAD_TRAFFIC_LAW_SOURCE
-        ),
+        )
+    )
 }
