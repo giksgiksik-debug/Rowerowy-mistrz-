@@ -39,7 +39,7 @@ class RoadSignLearningCatalogTest {
 
     @Test
     fun importantCyclingSignsArePresent() {
-        listOf("B-9", "B-20", "C-13", "C-13a", "D-6a", "G-3", "G-4", "R-1", "R-4e")
+        listOf("B-9", "B-20", "C-13", "C-13a", "D-6a", "G-1a", "G-1b", "G-1c", "G-3", "G-4", "P-10", "P-11", "P-13", "P-14", "P-23", "S-1", "S-2", "S-6", "R-1", "R-4e")
             .forEach { code ->
                 assertNotNull(RowerowyMistrzSignLookup.byCode(code))
             }
@@ -48,7 +48,7 @@ class RoadSignLearningCatalogTest {
     @Test
     fun importedSvgArtworkIsMappedOnlyWhenItsVariantIsConfirmed() {
         val signs = RoadSignLearningCatalog.catalog.signs
-        assertEquals(55, signs.count { it.imageAssetKey != null })
+        assertEquals(66, signs.count { it.imageAssetKey != null })
         assertEquals(
             setOf(
                 "road_signs/source/mandatory/pl_road_sign_c_13_16.svg",
