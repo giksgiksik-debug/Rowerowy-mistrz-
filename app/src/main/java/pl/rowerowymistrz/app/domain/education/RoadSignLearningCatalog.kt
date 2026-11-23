@@ -835,13 +835,15 @@ object RoadSignLearningCatalog {
                 RoadSignCategory.ROAD_MARKING -> "lesson.road-markings-and-cycle-routes"
                 RoadSignCategory.TRAFFIC_SIGNAL -> "lesson.signals.traffic-lights"
                 RoadSignCategory.BICYCLE_ROUTE,
-                RoadSignCategory.ORDER,
+                RoadSignCategory.ORDER -> "lesson.signs.cycle-infrastructure"
+                RoadSignCategory.ROAD_MARKING -> "lesson.road-markings-and-cycle-routes"
+                RoadSignCategory.TRAFFIC_SIGNAL -> "lesson.signals.traffic-lights"
+                RoadSignCategory.RAILWAY_CROSSING -> "lesson.railway-safety"
+                RoadSignCategory.DIRECTION,
                 RoadSignCategory.SUPPLEMENTARY,
-                RoadSignCategory.DIRECTION -> "lesson.signs.cycle-infrastructure"
+                RoadSignCategory.INFORMATION -> "lesson.school-signs-complete"
                 RoadSignCategory.WARNING,
                 RoadSignCategory.PROHIBITION,
-                RoadSignCategory.INFORMATION,
-                RoadSignCategory.RAILWAY_CROSSING,
                 RoadSignCategory.TRAM_SPECIAL,
                 RoadSignCategory.MILITARY_SPECIAL -> "lesson.signs.warning-and-priority"
             }
