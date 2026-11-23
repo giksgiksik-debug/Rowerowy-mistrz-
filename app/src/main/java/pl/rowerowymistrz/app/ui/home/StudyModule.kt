@@ -18,9 +18,9 @@ enum class StudyModule(
         title = "Znaki drogowe",
         subtitle = "Poznaj znaki, które pomagają bezpiecznie poruszać się po drodze.",
         emoji = "🛑",
-        status = "15 LEKCJI • 66 KART I SYGNAŁÓW • TESTY",
+        status = "18 LEKCJI • 230 KART ZNAKÓW I SYGNAŁÓW • TESTY",
         topics = listOf(
-            ModuleTopic("Program tematyczny", "15 lekcji: znaki, zasady ruchu, rower i wyposażenie, pojazdy elektryczne, pierwsza pomoc i bezpieczeństwo."),
+            ModuleTopic("Program tematyczny", "18 lekcji: pełny zakres znaków SP Gliwice, manewry, technika jazdy, rower i wyposażenie, pojazdy elektryczne, pierwsza pomoc i bezpieczeństwo."),
             ModuleTopic("Ćwicz rozpoznawanie", "Pytania treningowe obejmują każdy znak z aktualnego katalogu."),
             ModuleTopic("Powtórz najważniejsze", "Wróć do tematów, które warto utrwalić.")
         )
