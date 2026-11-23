@@ -9,7 +9,7 @@ class RoadSignLearningCatalogTest {
     @Test
     fun starterCatalogContainsReviewedSignRecordsAndLessons() {
         val catalog = RoadSignLearningCatalog.catalog
-        assertTrue(catalog.signs.size >= 40)
+        assertEquals(228, catalog.signs.size)
         assertEquals(18, catalog.lessons.size)
         assertTrue(catalog.questions.size >= 10)
         assertTrue(catalog.signs.all { it.reviewStatus == ContentReviewStatus.DRAFT })
