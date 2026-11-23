@@ -51,11 +51,10 @@ jobs:
           session = requests.Session()
           session.headers.update({"User-Agent": "RowerowyMistrz/1.0 (school road-safety education; GitHub Actions)"})
           categories = [
-              "Category:SVG road signs in Poland",
+              "Category:SVG additional road signs of Poland",
+              "Category:SVG information road signs of Poland",
               "Category:Diagrams of road markings of Poland",
               "Category:Diagrams of railway road signs of Poland",
-              "Category:Diagrams of traffic signals of Poland",
-              "Category:Diagrams of information road signs of Poland",
               "Category:Diagrams of exit signs of Poland",
           ]
 
@@ -94,7 +93,7 @@ jobs:
                       "action": "query",
                       "list": "categorymembers",
                       "cmtitle": category,
-                      "cmtype": "file|subcat",
+                      "cmtype": "file",
                       "cmlimit": "max",
                       **continuation
                   })
