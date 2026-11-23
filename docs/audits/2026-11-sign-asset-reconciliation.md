@@ -15,6 +15,8 @@ The current SP 32 Gliwice Karta rowerowa page links directly to a seven-page sig
 ## Current repository inventory
 
 - 228 unique active sign/marking/signalling cards in `RoadSignLearningCatalog`.
+- The school extract contains 214 listed sign codes; 212 are represented in the active catalog. R-2 and R-2a are the only two school-extract codes deliberately excluded from the active set pending confirmation of current legal status.
+- The app includes 14 additional educational cards beyond that school code list (for example, dedicated traffic signal and combined pedestrian/cyclist infrastructure cards).
 - 171 cards have a mapped SVG asset path that exists in the repository.
 - 57 cards currently have no mapped image asset and therefore need artwork or manual variant selection before the visual catalog can be considered complete.
 - 23 authored topic questions, plus one generated recognition question for every sign card.
