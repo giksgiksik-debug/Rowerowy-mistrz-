@@ -284,8 +284,8 @@ private fun SignDetail(sign: RoadSign) {
         LearningInfoBlock("Co oznacza?", sign.explanationPl)
         LearningInfoBlock("Jak powinien postąpić rowerzysta?", sign.cyclistActionPl)
         LearningInfoBlock("Częsty błąd", sign.commonMistakePl)
-        LearningInfoBlock("Podstawa prawna", sign.legalReference + " • tekst sprawdzony")
-        Text("Źródła: ${sign.sourceIds.size} akty prawne / dokumenty", color = LearningMuted, style = MaterialTheme.typography.labelSmall)
+        LearningInfoBlock("Odniesienie do przepisów", sign.legalReference + " • opis edukacyjny — wymaga indywidualnej weryfikacji prawnej")
+        Text("Źródła: ${sign.sourceIds.size} akty prawne i materiały dydaktyczne", color = LearningMuted, style = MaterialTheme.typography.labelSmall)
     }
 }
 
