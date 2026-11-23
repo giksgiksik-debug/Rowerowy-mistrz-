@@ -10,7 +10,7 @@ class RoadSignLearningCatalogTest {
     fun starterCatalogContainsReviewedSignRecordsAndLessons() {
         val catalog = RoadSignLearningCatalog.catalog
         assertTrue(catalog.signs.size >= 40)
-        assertEquals(15, catalog.lessons.size)
+        assertEquals(18, catalog.lessons.size)
         assertTrue(catalog.questions.size >= 10)
         assertTrue(catalog.signs.all { it.reviewStatus == ContentReviewStatus.LEGAL_TEXT_REVIEWED })
         assertTrue(catalog.signs.all { it.sourceIds.isNotEmpty() && it.legalReference.isNotBlank() })
@@ -18,9 +18,9 @@ class RoadSignLearningCatalogTest {
 
 
     @Test
-    fun thematicCurriculumHasFifteenStructuredLessons() {
+    fun thematicCurriculumHasEighteenStructuredLessons() {
         val lessons = RoadSignLearningCatalog.catalog.lessons
-        assertEquals((1..15).toList(), lessons.map { it.order }.sorted())
+        assertEquals((1..18).toList(), lessons.map { it.order }.sorted())
         assertTrue(lessons.all { it.sections.size >= 3 })
         assertEquals(lessons.size, lessons.map { it.id }.distinct().size)
     }
@@ -48,7 +48,7 @@ class RoadSignLearningCatalogTest {
     @Test
     fun importedSvgArtworkIsMappedOnlyWhenItsVariantIsConfirmed() {
         val signs = RoadSignLearningCatalog.catalog.signs
-        assertEquals(66, signs.count { it.imageAssetKey != null })
+        assertEquals(170, signs.count { it.imageAssetKey != null })
         assertEquals(
             setOf(
                 "road_signs/source/mandatory/pl_road_sign_c_13_16.svg",
