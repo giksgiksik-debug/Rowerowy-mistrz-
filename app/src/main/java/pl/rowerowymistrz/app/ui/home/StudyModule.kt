@@ -18,7 +18,7 @@ enum class StudyModule(
         title = "Znaki drogowe",
         subtitle = "Poznaj znaki, które pomagają bezpiecznie poruszać się po drodze.",
         emoji = "🛑",
-        status = "15 LEKCJI • 55 KART ZNAKÓW • TESTY",
+        status = "15 LEKCJI • 66 KART I SYGNAŁÓW • TESTY",
         topics = listOf(
             ModuleTopic("Program tematyczny", "15 lekcji: znaki, zasady ruchu, rower i wyposażenie, pojazdy elektryczne, pierwsza pomoc i bezpieczeństwo."),
             ModuleTopic("Ćwicz rozpoznawanie", "Pytania treningowe obejmują każdy znak z aktualnego katalogu."),
@@ -42,7 +42,7 @@ enum class StudyModule(
         title = "Test próbny",
         subtitle = "Sprawdź wiedzę w treningowej symulacji, bez presji i ocen.",
         emoji = "🧠",
-        status = "TRYB EGZAMINACYJNY • 20 PYTAŃ",
+        status = "TEST TRENINGOWY • 25 PYTAŃ • 35 MIN",
         topics = listOf(
             ModuleTopic("Bez podpowiedzi", "Po każdej odpowiedzi przechodzisz od razu do kolejnego pytania."),
             ModuleTopic("Wynik na końcu", "Zobaczysz liczbę poprawnych odpowiedzi i błędów po zakończeniu testu."),
