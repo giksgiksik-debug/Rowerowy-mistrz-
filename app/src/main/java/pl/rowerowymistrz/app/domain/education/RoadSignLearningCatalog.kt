@@ -524,8 +524,6 @@ object RoadSignLearningCatalog {
             "Oznakowanie poziome: miejsce dla pojazdu osoby niepełnosprawnej. Wyznacza sposób korzystania z jezdni, pasa, przejścia lub przejazdu.", "Stosuj się do oznakowania na nawierzchni; nie przekraczaj linii ciągłej ani nie zajmuj pasa niezgodnie ze strzałką.", "załącznik nr 2 — oznakowanie poziome", priority = SignLearningPriority.EXTENDED),
         sign("P-25", "próg zwalniający", RoadSignCategory.ROAD_MARKING,
             "Oznakowanie poziome: próg zwalniający. Wyznacza sposób korzystania z jezdni, pasa, przejścia lub przejazdu.", "Stosuj się do oznakowania na nawierzchni; nie przekraczaj linii ciągłej ani nie zajmuj pasa niezgodnie ze strzałką.", "załącznik nr 2 — oznakowanie poziome", priority = SignLearningPriority.EXTENDED),
-            "Znak R-2 — szlak rowerowy międzynarodowy. Rozpoznaj go i odczytaj łącznie z pozostałym oznakowaniem oraz sytuacją na drodze.", "Dostosuj tor jazdy i prędkość do znaczenia znaku. Przed manewrem sprawdź innych uczestników ruchu i sygnalizację.", "załącznik nr 1 — znaki R", priority = SignLearningPriority.EXTENDED),
-            "Znak R-2a — zmiana kierunku szlaku rowerowego międzynarodowego. Rozpoznaj go i odczytaj łącznie z pozostałym oznakowaniem oraz sytuacją na drodze.", "Dostosuj tor jazdy i prędkość do znaczenia znaku. Przed manewrem sprawdź innych uczestników ruchu i sygnalizację.", "załącznik nr 1 — znaki R", priority = SignLearningPriority.EXTENDED),
         sign("T-2", "długość odcinka drogi, na którym powtarza się niebezpieczeństwo", RoadSignCategory.SUPPLEMENTARY,
             "Uzupełnia organizację ruchu: długość odcinka drogi, na którym powtarza się niebezpieczeństwo. Odczytuj ją łącznie ze znakiem głównym, którego dotyczy.", "Odczytuj łącznie ze znakiem głównym; tabliczka doprecyzowuje jego zakres, odległość lub wyjątek.", "załącznik nr 1 — tabliczki", priority = SignLearningPriority.EXTENDED),
         sign("T-3", "koniec odcinka, na którym powtarza się niebezpieczeństwo", RoadSignCategory.SUPPLEMENTARY,
@@ -578,7 +576,7 @@ object RoadSignLearningCatalog {
         options: List<Pair<String, String>>,
         correct: String,
         explanation: String,
-        signIds: Set<String>
+        signIds: Set<String> = emptySet()
     ) = TrainingQuestion(
         id = id,
         lessonId = lessonId,
