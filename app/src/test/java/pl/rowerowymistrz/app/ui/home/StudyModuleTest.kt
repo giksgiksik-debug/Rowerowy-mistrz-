@@ -28,7 +28,7 @@ class StudyModuleTest {
     fun practiceTestIsClearlyMarkedAsNonOfficialTraining() {
         val practiceModule = StudyModule.PRACTICE_TEST
 
-        assertEquals("TEST TRENINGOWY • 20 PYTAŃ", practiceModule.status)
+        assertEquals("TEST TRENINGOWY • 25 PYTAŃ • 35 MIN", practiceModule.status)
         assertTrue(practiceModule.topics.last().description.contains("oficjalny"))
     }
 }
