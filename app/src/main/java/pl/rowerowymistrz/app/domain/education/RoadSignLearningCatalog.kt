@@ -222,7 +222,7 @@ object RoadSignLearningCatalog {
         sign("P-13", "linia warunkowego zatrzymania złożona z trójkątów", RoadSignCategory.ROAD_MARKING,
             "Wyznacza miejsce zatrzymania w celu ustąpienia pierwszeństwa.", "Zwolnij i ustąp pierwszeństwa; zatrzymaj się, jeśli wymaga tego sytuacja.", "załącznik nr 2 — oznakowanie poziome"),
         sign("P-14", "linia warunkowego zatrzymania złożona z prostokątów", RoadSignCategory.ROAD_MARKING,
-            "Wyznacza miejsce zatrzymania przed sygnalizatorem lub znakiem, w zależności od organizacji ruchu.", "Zatrzymaj rower przed linią, gdy sygnał lub znak nakazuje zatrzymanie.", "załącznik nr 2 — oznakowanie poziome"),
+            "Wyznacza miejsce zatrzymania na wlotach dróg równorzędnych, przed przejściem dla pieszych, przejazdem kolejowym lub rowerowym, śluzą rowerową albo sygnalizatorem.", "Zatrzymaj rower przed linią, gdy sygnał lub znak nakazuje zatrzymanie.", "załącznik nr 2 — oznakowanie poziome"),
         sign("P-23", "symbol roweru", RoadSignCategory.ROAD_MARKING,
             "Oznacza część drogi przeznaczoną dla ruchu rowerów lub wskazuje tor ruchu rowerowego.", "Korzystaj z oznaczonej infrastruktury zgodnie z pozostałymi znakami i sygnałami.", "załącznik nr 2 — oznakowanie poziome"),
         sign("S-1", "sygnalizator z sygnałami do kierowania ruchem", RoadSignCategory.TRAFFIC_SIGNAL,
@@ -289,7 +289,7 @@ object RoadSignLearningCatalog {
             titlePl = "Sygnalizacja świetlna", summaryPl = "Poznaj sygnały świetlne i zasady bezpiecznego oczekiwania.", order = 3,
             sections = listOf(
                 LessonSection("lesson.signals.section-1", "Kolory sygnałów", "Czerwone światło oznacza zakaz wjazdu za sygnalizator. Zielone zezwala na jazdę, ale nie zwalnia z obserwacji sytuacji.", relatedSignIds = setOf("pl.sign.a_29")),
-                LessonSection("lesson.signals.section-2", "Sygnały dla rowerzystów", "Zwracaj uwagę na sygnalizatory przeznaczone dla rowerzystów. Sygnał dla innego pasa lub kierunku może cię nie dotyczyć.", relatedSignIds = setOf("pl.sign.a_29", "pl.sign.d_6a")),
+                LessonSection("lesson.signals.section-2", "Sygnały dla rowerzystów", "Zwracaj uwagę na sygnalizatory przeznaczone dla rowerzystów. Sygnał dla innego pasa lub kierunku może cię nie dotyczyć.", relatedSignIds = setOf("pl.sign.a_29", "pl.sign.d_6a", "pl.sign.s_1", "pl.sign.s_2", "pl.sign.s_6")),
                 LessonSection("lesson.signals.section-3", "Bezpieczne ruszanie", "Przed ruszeniem sprawdź, czy skrzyżowanie jest wolne i czy inni uczestnicy nie kończą manewru.")
             )
         ),
@@ -324,7 +324,7 @@ object RoadSignLearningCatalog {
             id = "lesson.railway-safety", area = LearningArea.ROAD_SIGNS,
             titlePl = "Przejazdy kolejowe i tramwaje", summaryPl = "Rozpoznawaj zagrożenia na torach i zasady bezpiecznego przejazdu.", order = 7,
             sections = listOf(
-                LessonSection("lesson.railway.section-1", "Ostrzeżenie o przejeździe", "A-9 i A-10 ostrzegają o przejeździe kolejowym. Zwolnij i upewnij się, że przejazd jest wolny.", relatedSignIds = setOf("pl.sign.a_9", "pl.sign.a_10")),
+                LessonSection("lesson.railway.section-1", "Ostrzeżenie o przejeździe", "A-9 i A-10 ostrzegają o przejeździe kolejowym. Zwolnij i upewnij się, że przejazd jest wolny.", relatedSignIds = setOf("pl.sign.a_9", "pl.sign.a_10", "pl.sign.g_1a", "pl.sign.g_1b", "pl.sign.g_1c")),
                 LessonSection("lesson.railway.section-2", "Krzyż św. Andrzeja", "G-3 i G-4 wskazują przejazd jedno- lub wielotorowy. Sprawdź wszystkie tory.", relatedSignIds = setOf("pl.sign.g_3", "pl.sign.g_4")),
                 LessonSection("lesson.railway.section-3", "Torowisko tramwajowe", "Przy torowisku zachowaj szczególną ostrożność. Tory mogą być śliskie, a tramwaj ma ograniczoną możliwość nagłego zatrzymania.", relatedSignIds = setOf("pl.sign.a_21"))
             )
@@ -351,8 +351,8 @@ object RoadSignLearningCatalog {
             id = "lesson.road-markings-and-cycle-routes", area = LearningArea.ROAD_SIGNS,
             titlePl = "Oznakowanie poziome i trasy rowerowe", summaryPl = "Czytaj linie, strzałki, pasy rowerowe i oznaczenia szlaków.", order = 10,
             sections = listOf(
-                LessonSection("lesson.markings.section-1", "Linie i strzałki", "Oznakowanie poziome porządkuje ruch i wskazuje sposób korzystania z pasa. Nie zmieniaj toru jazdy bez sprawdzenia sytuacji."),
-                LessonSection("lesson.markings.section-2", "Drogi i pasy rowerowe", "Korzystaj z drogi dla rowerów lub pasa rowerowego, jeśli są wyznaczone dla twojego kierunku. Na drodze wspólnej ustępuj pieszym.", relatedSignIds = setOf("pl.sign.c_13", "pl.sign.c_13a")),
+                LessonSection("lesson.markings.section-1", "Przejścia i przejazdy", "P-10 oznacza przejście dla pieszych, a P-11 przejazd dla rowerzystów. To dwa różne miejsca i nie wolno ich mylić.", relatedSignIds = setOf("pl.sign.p_10", "pl.sign.p_11")),
+                LessonSection("lesson.markings.section-2", "Linie zatrzymania i symbol roweru", "P-13 wskazuje miejsce zatrzymania w celu ustąpienia pierwszeństwa wynikającego z A-7. P-14 wyznacza miejsce zatrzymania w określonych sytuacjach, a P-23 oznacza infrastrukturę lub tor ruchu rowerowego.", relatedSignIds = setOf("pl.sign.p_13", "pl.sign.p_14", "pl.sign.p_23", "pl.sign.c_13", "pl.sign.c_13a")),
                 LessonSection("lesson.markings.section-3", "Szlaki rowerowe", "Znaki R pomagają odnaleźć przebieg szlaku, ale nie zastępują znaków pierwszeństwa ani sygnalizacji.", relatedSignIds = setOf("pl.sign.r_1", "pl.sign.r_4", "pl.sign.r_4a", "pl.sign.r_4b"))
             )
         ),
