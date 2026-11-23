@@ -66,6 +66,8 @@ jobs:
                       if response.status_code in (429, 503):
                           wait = int(response.headers.get("Retry-After", "20"))
                           time.sleep(max(wait, 20) + attempt * 10)
+                          if attempt == 4:
+                              raise RuntimeError(f"Wikimedia API rate-limited after {attempt + 1} attempts")
                           continue
                       response.raise_for_status()
                       time.sleep(2.0)
@@ -193,8 +195,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin project-foundation
-          git add app/src/main/assets/road_signs/commons app/src/main/java/pl/rowerowymistrz/app/domain/education/RoadSignSvgAssets.kt docs/audits/2026-11-gliwice-commons-svg-sources.csv
+          git add -A -- app/src/main/assets/road_signs/commons app/src/main/java/pl/rowerowymistrz/app/domain/education/RoadSignSvgAssets.kt docs/audits/2026-11-gliwice-commons-svg-sources.csv
           if git diff --cached --quiet; then
             echo "No new school-scope SVGs were found."
             exit 0
