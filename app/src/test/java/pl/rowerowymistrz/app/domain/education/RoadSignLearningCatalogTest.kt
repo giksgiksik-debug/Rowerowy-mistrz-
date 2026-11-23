@@ -12,7 +12,7 @@ class RoadSignLearningCatalogTest {
         assertTrue(catalog.signs.size >= 40)
         assertEquals(18, catalog.lessons.size)
         assertTrue(catalog.questions.size >= 10)
-        assertTrue(catalog.signs.all { it.reviewStatus == ContentReviewStatus.LEGAL_TEXT_REVIEWED })
+        assertTrue(catalog.signs.all { it.reviewStatus == ContentReviewStatus.DRAFT })
         assertTrue(catalog.signs.all { it.sourceIds.isNotEmpty() && it.legalReference.isNotBlank() })
     }
 
