@@ -95,7 +95,7 @@ object RoadSignLearningCatalog {
         cyclistActionPl = action,
         commonMistakePl = mistake,
         legalReference = reference,
-        reviewStatus = ContentReviewStatus.LEGAL_TEXT_REVIEWED,
+        reviewStatus = ContentReviewStatus.DRAFT,
         imageAssetKey = RoadSignSvgAssets.pathFor(code)
     )
 
