@@ -29,7 +29,29 @@ object RoadSignLearningCatalog {
         checkedAt = CHECKED_AT
     )
 
-    private val sources = listOf(legalSource, amendmentSource, technicalSource)
+    private val policeCurriculumSource = ContentSource(
+        id = "police-malopolska-karta-rowerowa",
+        title = "Karta Rowerowa — materiały edukacyjne (9 tematów)",
+        publisher = "Komenda Wojewódzka Policji w Krakowie / Małopolska Wojewódzka Rada BRD",
+        url = "https://malopolska.policja.gov.pl/krk/dziala/ruch-drogowy/karta-rowero/2330,Karta-Rowerowa-materialy-edukacyjne.html",
+        checkedAt = "2026-11-23"
+    )
+    private val gliwiceScopeSource = ContentSource(
+        id = "sp32-gliwice-exam-scope",
+        title = "Zakres zagadnień do egzaminu na kartę rowerową",
+        publisher = "Szkoła Podstawowa nr 32 w Gliwicach",
+        url = "https://www.sp32.zsp9.gliwice.pl/images/dokumenty/karta_rowerowa/zakres_zagadnien_do_egzaminu_na_karte_rowerowa.pdf",
+        checkedAt = "2026-11-23"
+    )
+    private val kartaRegulationSource = ContentSource(
+        id = "karta-rowerowa-regulation-2013-512",
+        title = "Rozporządzenie w sprawie uzyskiwania karty rowerowej, Dz.U. 2013 poz. 512",
+        publisher = "Dziennik Ustaw / ELI",
+        url = "https://eli.gov.pl/eli/DU/2013/512/ogl",
+        checkedAt = "2026-11-23"
+    )
+
+    private val sources = listOf(legalSource, amendmentSource, technicalSource, policeCurriculumSource, gliwiceScopeSource, kartaRegulationSource)
     private val signSources = setOf(legalSource.id, amendmentSource.id, technicalSource.id)
 
     private fun sign(
@@ -297,8 +319,67 @@ object RoadSignLearningCatalog {
                 LessonSection("lesson.markings.section-2", "Drogi i pasy rowerowe", "Korzystaj z drogi dla rowerów lub pasa rowerowego, jeśli są wyznaczone dla twojego kierunku. Na drodze wspólnej ustępuj pieszym.", relatedSignIds = setOf("pl.sign.c_13", "pl.sign.c_13a")),
                 LessonSection("lesson.markings.section-3", "Szlaki rowerowe", "Znaki R pomagają odnaleźć przebieg szlaku, ale nie zastępują znaków pierwszeństwa ani sygnalizacji.", relatedSignIds = setOf("pl.sign.r_1", "pl.sign.r_4", "pl.sign.r_4a", "pl.sign.r_4b"))
             )
+        ),
+        Lesson(
+            id = "lesson.bicycle-construction-and-check",
+            area = LearningArea.ROAD_SAFETY,
+            titlePl = "Budowa i kontrola roweru",
+            summaryPl = "Poznaj podzespoły roweru i naucz się sprawdzać je przed jazdą.",
+            order = 11,
+            sections = listOf(
+                LessonSection("lesson.bicycle-check.section-1", "Najważniejsze części", "Rozpoznaj ramę, kierownicę, siodełko, koła, opony, pedały, łańcuch, napęd i hamulce. Wiesz wtedy, które elementy sprawdzić przed wyjazdem."),
+                LessonSection("lesson.bicycle-check.section-2", "Kontrola przed jazdą", "Sprawdź działanie przedniego i tylnego hamulca, ciśnienie i stan opon, mocowanie kół, kierownicy i siodełka oraz pracę łańcucha. Nie jedź rowerem z usterką zagrażającą bezpieczeństwu."),
+                LessonSection("lesson.bicycle-check.section-3", "Technika jazdy", "Ćwicz bezpieczne wsiadanie, ruszanie, jazdę po prostej i łuku, hamowanie oraz zatrzymywanie. Ćwiczenia z jazdą jedną ręką wykonuj wyłącznie w bezpiecznym miejscu.")
+            )
+        ),
+        Lesson(
+            id = "lesson.bicycle-equipment",
+            area = LearningArea.ROAD_SAFETY,
+            titlePl = "Obowiązkowe wyposażenie roweru",
+            summaryPl = "Odróżniaj wymagane elementy wyposażenia od zalecanych środków ochrony.",
+            order = 12,
+            sections = listOf(
+                LessonSection("lesson.bicycle-equipment.section-1", "Oświetlenie i odblaski", "Poznaj wymagania dotyczące przedniego światła, tylnego światła i elementów odblaskowych. Sprawdź, czy oświetlenie jest sprawne i widoczne."),
+                LessonSection("lesson.bicycle-equipment.section-2", "Hamulce i sygnał dźwiękowy", "Rower musi mieć sprawny hamulec oraz wymagany sygnał ostrzegawczy o nieprzeraźliwym dźwięku. Nie zastępuj dzwonka krzykiem ani samym światłem."),
+                LessonSection("lesson.bicycle-equipment.section-3", "Obowiązek a zalecenie", "W aplikacji rozróżniamy wyposażenie wymagane przepisami od dodatkowych zaleceń bezpieczeństwa, takich jak kask, rękawice, kamizelka odblaskowa i ochraniacze. Nie przedstawiaj zalecenia jako obowiązku prawnego.")
+            )
+        ),
+        Lesson(
+            id = "lesson.electric-mobility",
+            area = LearningArea.ROAD_SAFETY,
+            titlePl = "Rower elektryczny, hulajnoga i UTO",
+            summaryPl = "Rozróżniaj rower ze wspomaganiem elektrycznym, hulajnogę elektryczną, UTO i UWR.",
+            order = 13,
+            sections = listOf(
+                LessonSection("lesson.electric-mobility.section-1", "Rower ze wspomaganiem elektrycznym", "Rower elektryczny może być traktowany jak rower tylko wtedy, gdy spełnia ustawową definicję roweru, w tym warunki dotyczące mocy, napięcia i sposobu działania wspomagania. Sama obecność silnika nie wystarcza."),
+                LessonSection("lesson.electric-mobility.section-2", "Hulajnoga elektryczna i UTO", "Hulajnoga elektryczna oraz urządzenie transportu osobistego to odrębne kategorie. Dla każdej kategorii sprawdzaj osobno wiek, uprawnienia, dozwolone miejsca ruchu, prędkość i obowiązki wobec pieszych."),
+                LessonSection("lesson.electric-mobility.section-3", "UWR i aktualność przepisów", "Urządzenia wspomagające ruch, takie jak rolki czy deskorolka, nie są tym samym co UTO. Materiały szkolne z 2021 r. traktuj jako pomoc dydaktyczną, a limity prawne zawsze weryfikuj w aktualnej ustawie.")
+            )
+        ),
+        Lesson(
+            id = "lesson.first-aid",
+            area = LearningArea.ROAD_SAFETY,
+            titlePl = "Pierwsza pomoc po wypadku",
+            summaryPl = "Naucz się zabezpieczać miejsce zdarzenia, wzywać pomoc i reagować na typowe urazy.",
+            order = 14,
+            sections = listOf(
+                LessonSection("lesson.first-aid.section-1", "Bezpieczeństwo i wezwanie pomocy", "Zadbaj najpierw o bezpieczeństwo własne i innych. Wezwij pomoc pod numerem 112; podaj dokładne miejsce, rodzaj zdarzenia, liczbę poszkodowanych i ich stan. Nie kończ połączenia, dopóki dyspozytor nie zakończy rozmowy."),
+                LessonSection("lesson.first-aid.section-2", "Osoba przytomna i nieprzytomna", "Sprawdź reakcję i oddech. Jeśli osoba nie reaguje i nie oddycha prawidłowo, rozpocznij resuscytację i użyj AED, jeśli jest dostępne, kierując się instrukcjami dyspozytora. Jeśli oddycha, monitoruj stan i nie przemieszczaj bez potrzeby."),
+                LessonSection("lesson.first-aid.section-3", "Krwawienia, oparzenia i urazy", "Uciśnij miejsce krwawienia czystym opatrunkiem. Oparzenie chłodź chłodną bieżącą wodą. Przy podejrzeniu złamania lub urazu kręgosłupa ogranicz ruch i wezwij pomoc. Nie nastawiaj kończyn i nie podawaj leków poszkodowanemu.")
+            )
+        ),
+        Lesson(
+            id = "lesson.permissions-and-road-users",
+            area = LearningArea.ROAD_SAFETY,
+            titlePl = "Uprawnienia i uczestnicy ruchu",
+            summaryPl = "Poznaj warunki uzyskania karty i obowiązki różnych uczestników ruchu.",
+            order = 15,
+            sections = listOf(
+                LessonSection("lesson.permissions.section-1", "Karta rowerowa", "Poznaj minimalny wiek, wymagane umiejętności i zgodę rodzica lub opiekuna. W przypadku zmian prawa aktualizuj wiek i warunki wyłącznie po sprawdzeniu opublikowanego aktu prawnego."),
+                LessonSection("lesson.permissions.section-2", "Rowerzysta i pieszy", "Rowerzysta musi korzystać z właściwej infrastruktury i zachowywać szczególną ostrożność. Na chodniku i drodze dla pieszych obowiązują szczególne zasady — nie zakładaj, że rowerzysta ma tam zawsze pierwszeństwo."),
+                LessonSection("lesson.permissions.section-3", "Egzamin i praktyka", "Przygotowanie obejmuje wiedzę o ruchu drogowym, pierwszą pomoc, wiedzę techniczną i praktyczną jazdę. Trening aplikacji wspiera naukę, ale nie zastępuje egzaminu praktycznego.")
+            )
         )
-
     )
     private val authoredQuestions: List<TrainingQuestion> = listOf(
         question("q.sign.a7", "lesson.signs.warning-and-priority", "Co oznacza znak A-7?", listOf("a" to "Muszę ustąpić pierwszeństwa", "b" to "Muszę zawsze zatrzymać rower", "c" to "Droga jest jednokierunkowa"), "a", "A-7 nakazuje ustąpić pierwszeństwa. Zatrzymujesz się, jeśli wymaga tego sytuacja.", setOf("pl.sign.a_7")),
@@ -311,7 +392,12 @@ object RoadSignLearningCatalog {
         question("q.sign.railway", "lesson.signs.warning-and-priority", "Co oznacza G-4?", listOf("a" to "Przejazd kolejowy wielotorowy", "b" to "Przejazd kolejowy z zaporami", "c" to "Przejście dla pieszych"), "a", "G-4 to krzyż św. Andrzeja przed przejazdem wielotorowym bez zapór lub półzapór.", setOf("pl.sign.g_4")),
         question("q.sign.r1", "lesson.signs.cycle-infrastructure", "Czy znak R-1 zastępuje znaki pierwszeństwa?", listOf("a" to "Tak", "b" to "Nie, wskazuje przebieg lokalnego szlaku", "c" to "Tylko na skrzyżowaniach"), "b", "R-1 oznacza przebieg lokalnego szlaku rowerowego, ale nie znosi innych zasad ruchu.", setOf("pl.sign.r_1")),
         question("q.sign.tram", "lesson.signs.warning-and-priority", "Co powinieneś zrobić, widząc A-21?", listOf("a" to "Przyspieszyć przed torami", "b" to "Zwolnić i sprawdzić, czy przejazd jest bezpieczny", "c" to "Zawsze skręcić w prawo"), "b", "A-21 ostrzega o torach tramwajowych lub przejeździe przez torowisko.", setOf("pl.sign.a_21")),
-        question("q.sign.b21", "lesson.signs.warning-and-priority", "Co zabrania znak B-21?", listOf("a" to "Skrętu w lewo i zawracania", "b" to "Wyłącznie zawracania", "c" to "Skrętu w prawo"), "a", "B-21 zakazuje skręcania w lewo i zawracania.", setOf("pl.sign.b_21"))
+        question("q.sign.b21", "lesson.signs.warning-and-priority", "Co zabrania znak B-21?", listOf("a" to "Skrętu w lewo i zawracania", "b" to "Wyłącznie zawracania", "c" to "Skrętu w prawo"), "a", "B-21 zakazuje skręcania w lewo i zawracania.", setOf("pl.sign.b_21")),
+        question("q.bicycle.check", "lesson.bicycle-construction-and-check", "Co należy sprawdzić przed rozpoczęciem jazdy?", listOf("a" to "Tylko kolor ramy", "b" to "Hamulce, opony, koła i kierownicę", "c" to "Wyłącznie dzwonek"), "b", "Przed jazdą sprawdź sprawność hamulców, opon, mocowania kół i kierownicy."),
+        question("q.bicycle.equipment", "lesson.bicycle-equipment", "Które stwierdzenie jest prawidłowe?", listOf("a" to "Kask jest tym samym co obowiązkowe oświetlenie", "b" to "Trzeba odróżnić wymagane wyposażenie roweru od zalecanej ochrony osobistej", "c" to "Sprawne hamulce są opcjonalne"), "b", "Wymagane wyposażenie techniczne i zalecane środki ochrony osobistej to dwie różne kategorie."),
+        question("q.electric.mobility", "lesson.electric-mobility", "Czy hulajnoga elektryczna i rower ze wspomaganiem elektrycznym to ta sama kategoria?", listOf("a" to "Tak, zawsze", "b" to "Nie, to odrębne kategorie prawne", "c" to "Tak, jeśli mają dwa koła"), "b", "Rower ze wspomaganiem, hulajnoga elektryczna i UTO mają odrębne definicje i zasady."),
+        question("q.first.aid", "lesson.first-aid", "Jaki numer alarmowy należy wybrać w sytuacji zagrożenia życia w Polsce?", listOf("a" to "112", "b" to "118", "c" to "9977"), "a", "Numer 112 służy do zgłaszania sytuacji alarmowych w całej Unii Europejskiej."),
+        question("q.permissions", "lesson.permissions-and-road-users", "Czy treningowy test w aplikacji zastępuje praktyczny egzamin na kartę rowerową?", listOf("a" to "Tak", "b" to "Nie, praktyczne umiejętności są sprawdzane osobno", "c" to "Tak, jeśli wynik wynosi 100%"), "b", "Aplikacja pomaga przygotować się do teorii, ale nie zastępuje sprawdzenia umiejętności jazdy.")
     )
 
     private fun signCoverageQuestions(): List<TrainingQuestion> {
