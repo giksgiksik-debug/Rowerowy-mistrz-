@@ -1,0 +1,197 @@
+name: Import missing SP32 Gliwice sign SVGs
+
+on:
+  push:
+    branches:
+      - project-foundation
+    paths:
+      - ".github/workflows/import-gliwice-missing-signs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gliwice-sign-svg-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout project-foundation
+        uses: actions/checkout@v4
+        with:
+          ref: project-foundation
+          fetch-depth: 0
+
+      - name: Collect missing school-scope SVGs from Wikimedia Commons
+        run: |
+          python - <<'PY'
+          import csv, re, time
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+          import requests
+
+          root = Path.cwd()
+          catalog_path = root / "app/src/main/java/pl/rowerowymistrz/app/domain/education/RoadSignLearningCatalog.kt"
+          mapping_path = root / "app/src/main/java/pl/rowerowymistrz/app/domain/education/RoadSignSvgAssets.kt"
+          catalog = catalog_path.read_text(encoding="utf-8")
+          mapping = mapping_path.read_text(encoding="utf-8")
+          codes = set(re.findall(r'\bsign\("([A-Z]-[0-9]+[a-z]?)"', catalog))
+          mapped = set(re.findall(r'"([A-Z]-[0-9]+[a-z]?)"\\s+to\\s+"', mapping))
+          missing = sorted(codes - mapped)
+          if not missing:
+              print("No missing catalog images.")
+              raise SystemExit(0)
+
+          api_url = "https://commons.wikimedia.org/w/api.php"
+          session = requests.Session()
+          session.headers.update({"User-Agent": "RowerowyMistrz/1.0 (school road-safety education; GitHub Actions)"})
+          categories = [
+              "Category:SVG road signs in Poland",
+              "Category:Diagrams of road markings of Poland",
+              "Category:Diagrams of railway road signs of Poland",
+              "Category:Diagrams of traffic signals of Poland",
+              "Category:Diagrams of information road signs of Poland",
+              "Category:Diagrams of exit signs of Poland",
+          ]
+
+          def api(params):
+              params = {"format": "json", "formatversion": 2, **params}
+              for attempt in range(5):
+                  try:
+                      response = session.get(api_url, params=params, timeout=40)
+                      response.raise_for_status()
+                      payload = response.json()
+                      if "error" in payload:
+                          raise RuntimeError(payload["error"])
+                      return payload
+                  except Exception:
+                      if attempt == 4:
+                          raise
+                      time.sleep(2 ** attempt)
+
+          code_pattern = re.compile(r'(?<![A-Z0-9])([A-Z]{1,2}-[0-9]+[a-z]?)(?![A-Z0-9])', re.I)
+          candidates = {code: [] for code in missing}
+          queue = list(categories)
+          visited = set()
+          while queue:
+              category = queue.pop(0)
+              if category in visited:
+                  continue
+              visited.add(category)
+              continuation = {}
+              while True:
+                  payload = api({
+                      "action": "query",
+                      "list": "categorymembers",
+                      "cmtitle": category,
+                      "cmtype": "file|subcat",
+                      "cmlimit": "max",
+                      **continuation
+                  })
+                  for item in payload.get("query", {}).get("categorymembers", []):
+                      title = item["title"]
+                      if item.get("ns") == 14:
+                          queue.append(title)
+                      elif item.get("ns") == 6 and title.lower().endswith(".svg"):
+                          match = code_pattern.search(title.split(":", 1)[-1])
+                          if match:
+                              code = match.group(1).upper()
+                              code = re.sub(r"([A-Z]+-[0-9]+)([A-Z])$", lambda m: m.group(1) + m.group(2).lower(), code)
+                              if code in candidates:
+                                  candidates[code].append(title)
+                  if "continue" not in payload:
+                      break
+                  continuation = payload["continue"]
+
+          destination = root / "app/src/main/assets/road_signs/commons"
+          destination.mkdir(parents=True, exist_ok=True)
+          metadata_path = root / "docs/audits/2026-11-gliwice-commons-svg-sources.csv"
+          metadata_path.parent.mkdir(parents=True, exist_ok=True)
+          records = []
+          imported = []
+          for code in missing:
+              titles = sorted(set(candidates[code]), key=lambda title: (
+                  0 if title.split(":", 1)[-1].lower().startswith(("znak ", "pl road sign ")) else 1,
+                  len(title),
+                  title.lower()
+              ))
+              for title in titles:
+                  info_payload = api({
+                      "action": "query",
+                      "titles": title,
+                      "prop": "imageinfo",
+                      "iiprop": "url|size|extmetadata"
+                  })
+                  pages = info_payload.get("query", {}).get("pages", [])
+                  if not pages or "imageinfo" not in pages[0]:
+                      continue
+                  info = pages[0]["imageinfo"][0]
+                  try:
+                      response = session.get(info["url"], timeout=60)
+                      response.raise_for_status()
+                      data = response.content
+                      node = ET.fromstring(data)
+                      if node.tag.split("}")[-1].lower() != "svg":
+                          continue
+                  except Exception:
+                      continue
+                  filename = code.replace("-", "_") + ".svg"
+                  target = destination / filename
+                  target.write_bytes(data)
+                  ext = info.get("extmetadata", {})
+                  def meta_value(key):
+                      value = ext.get(key, {}).get("value", "")
+                      return re.sub(r"<[^>]+>", "", str(value)).strip()
+                  records.append({
+                      "code": code,
+                      "file": filename,
+                      "commons_title": title,
+                      "source_page": info.get("descriptionurl", ""),
+                      "author": meta_value("Artist"),
+                      "license": meta_value("LicenseShortName"),
+                      "license_url": meta_value("LicenseUrl"),
+                      "credit": meta_value("Credit"),
+                      "timestamp": info.get("timestamp", ""),
+                      "bytes": len(data),
+                  })
+                  imported.append(code)
+                  break
+
+          if records:
+              with metadata_path.open("w", newline="", encoding="utf-8-sig") as handle:
+                  writer = csv.DictWriter(handle, fieldnames=list(records[0].keys()))
+                  writer.writeheader()
+                  writer.writerows(records)
+
+              additions = []
+              for record in records:
+                  code = record["code"]
+                  asset = "road_signs/commons/" + record["file"]
+                  additions.append(f'        "{code}" to "{asset}",')
+              updated = mapping.replace("    )\\n\\n    fun pathFor", "\\n".join(additions) + "\\n    )\\n\\n    fun pathFor")
+              mapping_path.write_text(updated, encoding="utf-8")
+
+          unresolved = sorted(set(missing) - set(imported))
+          print(f"Missing before import: {len(missing)}")
+          print(f"Imported validated SVGs: {len(imported)}")
+          print("Imported codes: " + ", ".join(imported))
+          print("Still unresolved: " + ", ".join(unresolved))
+          PY
+
+      - name: Validate imported assets and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/road_signs/commons             app/src/main/java/pl/rowerowymistrz/app/domain/education/RoadSignSvgAssets.kt             docs/audits/2026-11-gliwice-commons-svg-sources.csv
+          if git diff --cached --quiet; then
+            echo "No new school-scope SVGs were found."
+            exit 0
+          fi
+          git commit -m "assets: import missing Gliwice school-scope sign SVGs"
+          git push origin project-foundation
