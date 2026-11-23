@@ -114,7 +114,7 @@ fun RoadSignLearningScreen(onBack: () -> Unit) {
             LearningPage.LESSONS -> {
                 Text("Lekcje", color = LearningInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(catalog.lessons, key = { it.id }) { lesson ->
+                    items(catalog.lessons.sortedBy { it.order }, key = { it.id }) { lesson ->
                         LearningActionCard("📗  ${lesson.titlePl}", lesson.summaryPl, LearningGreen) {
                             selectedLessonId = lesson.id; page = LearningPage.LESSON
                         }
