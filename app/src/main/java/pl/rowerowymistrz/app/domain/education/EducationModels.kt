@@ -28,7 +28,9 @@ enum class RoadSignCategory {
     RAILWAY_CROSSING,
     BICYCLE_ROUTE,
     TRAM_SPECIAL,
-    MILITARY_SPECIAL
+    MILITARY_SPECIAL,
+    ROAD_MARKING,
+    TRAFFIC_SIGNAL
 }
 
 enum class SignLearningPriority {
