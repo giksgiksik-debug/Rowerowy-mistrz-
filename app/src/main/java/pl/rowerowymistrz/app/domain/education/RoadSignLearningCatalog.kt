@@ -51,7 +51,21 @@ object RoadSignLearningCatalog {
         checkedAt = "2026-11-23"
     )
 
-    private val sources = listOf(legalSource, amendmentSource, technicalSource, policeCurriculumSource, gliwiceScopeSource, kartaRegulationSource)
+    private val driverActSource = ContentSource(
+        id = "drivers-act-consolidated-2025-1226",
+        title = "Ustawa o kierujących pojazdami — tekst jednolity Dz.U. 2025 poz. 1226",
+        publisher = "Dziennik Ustaw / ELI",
+        url = "https://eli.gov.pl/eli/DU/2025/1226/ogl",
+        checkedAt = "2026-11-23"
+    )
+    private val helmetAmendmentSource = ContentSource(
+        id = "road-traffic-amendment-2025-1676",
+        title = "Ustawa zmieniająca Prawo o ruchu drogowym, Dz.U. 2025 poz. 1676",
+        publisher = "Dziennik Ustaw / ELI",
+        url = "https://eli.gov.pl/api/acts/DU/2025/1676/text.pdf",
+        checkedAt = "2026-11-23"
+    )
+    private val sources = listOf(legalSource, amendmentSource, technicalSource, policeCurriculumSource, gliwiceScopeSource, kartaRegulationSource, driverActSource, helmetAmendmentSource)
     private val signSources = setOf(legalSource.id, amendmentSource.id, technicalSource.id)
 
     private fun sign(
@@ -375,9 +389,9 @@ object RoadSignLearningCatalog {
             summaryPl = "Poznaj warunki uzyskania karty i obowiązki różnych uczestników ruchu.",
             order = 15,
             sections = listOf(
-                LessonSection("lesson.permissions.section-1", "Karta rowerowa", "Poznaj minimalny wiek, wymagane umiejętności i zgodę rodzica lub opiekuna. W przypadku zmian prawa aktualizuj wiek i warunki wyłącznie po sprawdzeniu opublikowanego aktu prawnego."),
-                LessonSection("lesson.permissions.section-2", "Rowerzysta i pieszy", "Rowerzysta musi korzystać z właściwej infrastruktury i zachowywać szczególną ostrożność. Na chodniku i drodze dla pieszych obowiązują szczególne zasady — nie zakładaj, że rowerzysta ma tam zawsze pierwszeństwo."),
-                LessonSection("lesson.permissions.section-3", "Egzamin i praktyka", "Przygotowanie obejmuje wiedzę o ruchu drogowym, pierwszą pomoc, wiedzę techniczną i praktyczną jazdę. Trening aplikacji wspiera naukę, ale nie zastępuje egzaminu praktycznego.")
+                LessonSection("lesson.permissions.section-1", "Wiek i uprawnienia", "Rowerem po drodze publicznej można kierować od 10 lat. Hulajnogą elektryczną i UTO — od 13 lat; wyjątek dotyczy dziecka poniżej 10 lat w strefie zamieszkania pod opieką osoby dorosłej. Osoby poniżej 18 lat potrzebują karty rowerowej albo odpowiedniego prawa jazdy. Podstawa: art. 7 i 8 ustawy o kierujących pojazdami."),
+                LessonSection("lesson.permissions.section-2", "Kask ochronny", "Od 3 czerwca 2026 r. osoba poniżej 16 lat kierująca rowerem, hulajnogą elektryczną lub UTO ma obowiązek używać kasku ochronnego spełniającego wymagania techniczne. Dla starszych osób kask pozostaje zalecanym środkiem ochrony."),
+                LessonSection("lesson.permissions.section-3", "Egzamin i praktyka", "Przygotowanie obejmuje wiedzę o ruchu drogowym, pierwszą pomoc, wiedzę techniczną i praktyczną jazdę. Trening aplikacji wspiera naukę, ale nie zastępuje egzaminu praktycznego. Wiek i obowiązek kasku zweryfikowano według tekstów ustaw opublikowanych w Dzienniku Ustaw.")
             )
         )
     )
@@ -397,7 +411,8 @@ object RoadSignLearningCatalog {
         question("q.bicycle.equipment", "lesson.bicycle-equipment", "Które stwierdzenie jest prawidłowe?", listOf("a" to "Kask jest tym samym co obowiązkowe oświetlenie", "b" to "Trzeba odróżnić wymagane wyposażenie roweru od zalecanej ochrony osobistej", "c" to "Sprawne hamulce są opcjonalne"), "b", "Wymagane wyposażenie techniczne i zalecane środki ochrony osobistej to dwie różne kategorie."),
         question("q.electric.mobility", "lesson.electric-mobility", "Czy hulajnoga elektryczna i rower ze wspomaganiem elektrycznym to ta sama kategoria?", listOf("a" to "Tak, zawsze", "b" to "Nie, to odrębne kategorie prawne", "c" to "Tak, jeśli mają dwa koła"), "b", "Rower ze wspomaganiem, hulajnoga elektryczna i UTO mają odrębne definicje i zasady."),
         question("q.first.aid", "lesson.first-aid", "Jaki numer alarmowy należy wybrać w sytuacji zagrożenia życia w Polsce?", listOf("a" to "112", "b" to "118", "c" to "9977"), "a", "Numer 112 służy do zgłaszania sytuacji alarmowych w całej Unii Europejskiej."),
-        question("q.permissions", "lesson.permissions-and-road-users", "Czy treningowy test w aplikacji zastępuje praktyczny egzamin na kartę rowerową?", listOf("a" to "Tak", "b" to "Nie, praktyczne umiejętności są sprawdzane osobno", "c" to "Tak, jeśli wynik wynosi 100%"), "b", "Aplikacja pomaga przygotować się do teorii, ale nie zastępuje sprawdzenia umiejętności jazdy.")
+        question("q.permissions", "lesson.permissions-and-road-users", "Od jakiego wieku można kierować hulajnogą elektryczną lub UTO na drodze?", listOf("a" to "Od 10 lat", "b" to "Od 13 lat, z ustawowym wyjątkiem dla dziecka do 10 lat w strefie zamieszkania pod opieką dorosłego", "c" to "Od 16 lat"), "b", "Art. 8 ust. 1 pkt 10a określa wiek 13 lat; art. 33d przewiduje wyjątek dla dziecka do 10 lat w strefie zamieszkania pod opieką osoby dorosłej."),
+        question("q.permissions", "lesson.permissions-and-road-users", "Kto ma obowiązek używania kasku podczas jazdy rowerem, hulajnogą elektryczną lub UTO?", listOf("a" to "Każda osoba bez wyjątku", "b" to "Osoba, która nie ukończyła 16 lat", "c" to "Wyłącznie dzieci do 10 lat"), "b", "Od 3 czerwca 2026 r. obowiązek dotyczy osób poniżej 16 lat.")
     )
 
     private fun signCoverageQuestions(): List<TrainingQuestion> {
