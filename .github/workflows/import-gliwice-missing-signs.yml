@@ -64,7 +64,12 @@ jobs:
               for attempt in range(5):
                   try:
                       response = session.get(api_url, params=params, timeout=40)
+                      if response.status_code in (429, 503):
+                          wait = int(response.headers.get("Retry-After", "20"))
+                          time.sleep(max(wait, 20) + attempt * 10)
+                          continue
                       response.raise_for_status()
+                      time.sleep(2.0)
                       payload = response.json()
                       if "error" in payload:
                           raise RuntimeError(payload["error"])
