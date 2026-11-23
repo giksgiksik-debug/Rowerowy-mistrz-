@@ -209,7 +209,7 @@ fun PracticeTestScreen(onBack: () -> Unit) {
                 Text("Wróć")
             }
             OutlinedButton(onClick = {
-                sessionIds = items.shuffled().take(minOf(20, items.size)).joinToString("|") { it.id }
+                sessionIds = items.shuffled().take(minOf(25, items.size)).joinToString("|") { it.id }
                 questionIndex = 0
                 selectedOptionId = ""
                 submitted = false
