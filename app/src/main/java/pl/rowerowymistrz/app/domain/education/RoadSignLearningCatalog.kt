@@ -623,7 +623,7 @@ object RoadSignLearningCatalog {
             sections = listOf(
                 LessonSection("lesson.signals.section-1", "Kolory sygnałów", "Czerwone światło oznacza zakaz wjazdu za sygnalizator. Zielone zezwala na jazdę, ale nie zwalnia z obserwacji sytuacji.", relatedSignIds = setOf("pl.sign.a_29")),
                 LessonSection("lesson.signals.section-2", "Sygnały dla rowerzystów", "Zwracaj uwagę na sygnalizatory przeznaczone dla rowerzystów. Sygnał dla innego pasa lub kierunku może cię nie dotyczyć.", relatedSignIds = setOf("pl.sign.a_29", "pl.sign.d_6a", "pl.sign.s_1", "pl.sign.s_2", "pl.sign.s_6")),
-                LessonSection("lesson.signals.section-3", "Bezpieczne ruszanie", "Przed ruszeniem sprawdź, czy skrzyżowanie jest wolne i czy inni uczestnicy nie kończą manewru.")
+                LessonSection("lesson.signals.section-3", "Sygnały osoby kierującej ruchem", "Polecenia i sygnały osoby uprawnionej do kierowania ruchem mają pierwszeństwo przed sygnalizacją świetlną i znakami. Obserwuj gesty i ustawienie osoby kierującej, a nie tylko sygnalizator.")
             )
         ),
         Lesson(
