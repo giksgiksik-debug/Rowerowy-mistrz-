@@ -15,8 +15,8 @@ The current SP 32 Gliwice Karta rowerowa page links directly to a seven-page sig
 ## Current repository inventory
 
 - 228 unique active sign/marking/signalling cards in `RoadSignLearningCatalog`.
-- 173 cards have a mapped SVG asset path that exists in the repository.
-- 55 cards currently have no mapped image asset and therefore need artwork or manual variant selection before the visual catalog can be considered complete.
+- 171 cards have a mapped SVG asset path that exists in the repository.
+- 57 cards currently have no mapped image asset and therefore need artwork or manual variant selection before the visual catalog can be considered complete.
 - 23 authored topic questions, plus one generated recognition question for every sign card.
 - 18 structured lessons, ordered by curriculum order in the UI.
 - The app's exam simulation remains 25 questions / 35 minutes / 20 correct; a repeat attempt also uses 25 questions.
@@ -29,9 +29,9 @@ The current SP 32 Gliwice Karta rowerowa page links directly to a seven-page sig
 4. SVG presence means only that a file path exists. It does not prove that the exact graphic variant, proportions, colors, or statutory design are correct.
 5. The 55 cards without mapped SVGs remain usable as text learning entries but are not visually complete. Do not substitute a different sign variant just to fill the image slot.
 
-## Remaining 55-image work
+## Remaining 57-image work
 
-The following 55 school-list entries currently lack a mapped SVG:
+The following 57 school-list entries currently lack a mapped SVG:
 - C-14, C-15
 - E-2a, E-2b, E-3, E-4, E-5, E-6b, E-7, E-8, E-9, E-10, E-11, E-12a, E-13, E-14, E-15a, E-21, E-22a, E-22b, E-22c
 - F-1, F-2, F-3, F-4, F-6, F-7, F-8, F-9, F-15, F-16, F-18, F-19
