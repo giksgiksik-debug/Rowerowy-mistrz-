@@ -179,6 +179,20 @@ object RoadSignSvgAssets {
         "E-1c" to "road_signs/additional/znak_e_1c.svg",
         "F-23" to "road_signs/additional/znak_f_23.svg",
         "F-24" to "road_signs/additional/znak_f_24.svg"
+        "G-1d" to "road_signs/commons/G_1d.svg",
+        "G-1e" to "road_signs/commons/G_1e.svg",
+        "G-1f" to "road_signs/commons/G_1f.svg",
+        "P-12" to "road_signs/commons/P_12.svg",
+        "P-15" to "road_signs/commons/P_15.svg",
+        "P-17" to "road_signs/commons/P_17.svg",
+        "P-2" to "road_signs/commons/P_2.svg",
+        "P-22" to "road_signs/commons/P_22.svg",
+        "P-24" to "road_signs/commons/P_24.svg",
+        "P-25" to "road_signs/commons/P_25.svg",
+        "P-3" to "road_signs/commons/P_3.svg",
+        "P-4" to "road_signs/commons/P_4.svg",
+        "P-5" to "road_signs/commons/P_5.svg",
+        "P-6" to "road_signs/commons/P_6.svg",
     )
 
     fun pathFor(code: String): String? = pathsByCode[code]
