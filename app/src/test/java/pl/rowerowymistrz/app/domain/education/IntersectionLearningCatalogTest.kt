@@ -10,6 +10,7 @@ class IntersectionLearningCatalogTest {
     fun scenariosHaveUniqueIdsAndValidAnswers() {
         val scenarios = IntersectionLearningCatalog.scenarios
 
+        assertTrue(scenarios.size >= 8)
         assertTrue(scenarios.isNotEmpty())
         assertEquals(scenarios.size, scenarios.map { it.id }.toSet().size)
         scenarios.forEach { scenario ->
@@ -39,5 +40,10 @@ class IntersectionLearningCatalogTest {
         assertTrue(scenarios.any { it.id.contains("right-hand-rule") })
         assertTrue(scenarios.any { it.id.contains("left-turn") })
         assertTrue(scenarios.any { it.id.contains("pedestrian-crossing") })
+        assertTrue(scenarios.any { it.id.contains("roundabout") })
+        assertTrue(scenarios.any { it.id.contains("traffic-light") })
+        assertTrue(scenarios.any { it.id.contains("traffic-controller") })
+        assertTrue(scenarios.any { it.id.contains("tram-priority") })
+        assertTrue(scenarios.any { it.id.contains("emergency-vehicle") })
     }
 }
