@@ -739,6 +739,43 @@ object RoadSignLearningCatalog {
                 LessonSection("lesson.first-aid.section-3", "Krwawienia, oparzenia i urazy", "Uciśnij miejsce krwawienia czystym opatrunkiem. Oparzenie chłodź chłodną bieżącą wodą. Przy podejrzeniu złamania lub urazu kręgosłupa ogranicz ruch i wezwij pomoc. Nie nastawiaj kończyn i nie podawaj leków poszkodowanemu.")
             )
         ),
+
+        Lesson(
+            id = "lesson.school-signs-complete",
+            area = LearningArea.ROAD_SIGNS,
+            titlePl = "Pełny zakres znaków z programu szkoły w Gliwicach",
+            summaryPl = "Rozpoznawaj znaki ostrzegawcze, zakazu, nakazu, informacyjne, kierunku, uzupełniające, kolejowe i poziome z wykazu szkoły.",
+            order = 16,
+            sections = listOf(
+                LessonSection("lesson.school-signs.section-1", "Znaki ostrzegawcze i zakazu", "Ucz się rozpoznawać znaki A i B z wykazu szkoły. Zwracaj uwagę na podobne symbole i na to, czy znak ostrzega, zakazuje, czy nakazuje określone zachowanie."),
+                LessonSection("lesson.school-signs.section-2", "Znaki nakazu, informacyjne i kierunku", "Znaki C określają obowiązany kierunek lub sposób jazdy. Znaki D i E przekazują informacje o drodze, pierwszeństwie, infrastrukturze i kierunkach. Znaki F uzupełniają organizację ruchu."),
+                LessonSection("lesson.school-signs.section-3", "Tabliczki, kolejowe i poziome", "Tabliczki T odczytuj łącznie ze znakiem głównym. Znaki G ostrzegają lub regulują zachowanie przy przejazdach kolejowych. Oznakowanie P obejmuje linie, strzałki, przejścia i przejazdy.")
+            )
+        ),
+        Lesson(
+            id = "lesson.riding-technique",
+            area = LearningArea.ROAD_SAFETY,
+            titlePl = "Technika jazdy na rowerze",
+            summaryPl = "Ćwicz ruszanie, zatrzymywanie, hamowanie, jazdę jedną ręką i ocenę drogi zatrzymania.",
+            order = 17,
+            sections = listOf(
+                LessonSection("lesson.riding-technique.section-1", "Wsiadanie, ruszanie i zatrzymywanie", "Wsiadaj i zsiadaj po upewnieniu się, że nie zagrażasz innym. Przed ruszeniem sprawdź sytuację, rozpocznij jazdę płynnie, a przed zatrzymaniem zasygnalizuj zamiar, jeśli wymaga tego sytuacja."),
+                LessonSection("lesson.riding-technique.section-2", "Hamowanie i droga zatrzymania", "Hamuj płynnie, używając obu hamulców w sposób kontrolowany. Na śliskiej nawierzchni lub żwirze unikaj gwałtownego blokowania koła. Droga zatrzymania zależy od prędkości, czasu reakcji, stanu nawierzchni i sprawności hamulców."),
+                LessonSection("lesson.riding-technique.section-3", "Jazda jedną ręką", "Sygnalizowanie ręką wymaga krótkiej jazdy z jedną ręką na kierownicy. Ćwicz utrzymanie toru jazdy po prostej i łuku wyłącznie na bezpiecznym, zamkniętym placu, pod nadzorem i bez ruchu pojazdów.")
+            )
+        ),
+        Lesson(
+            id = "lesson.road-maneuvers-and-group",
+            area = LearningArea.ROAD_SAFETY,
+            titlePl = "Manewry, jazda w grupie i bagaż",
+            summaryPl = "Poznaj włączanie się do ruchu, wymijanie, omijanie, wyprzedzanie, zawracanie, śluzy i zasady jazdy grupowej.",
+            order = 18,
+            sections = listOf(
+                LessonSection("lesson.maneuvers.section-1", "Manewry na drodze", "Przed włączeniem się do ruchu, zatrzymaniem, skrętem i zawracaniem obserwuj drogę, sygnalizuj zamiar i upewnij się, że manewr nie utrudni ani nie zagrozi innym. Rozróżniaj wymijanie, omijanie i wyprzedzanie."),
+                LessonSection("lesson.maneuvers.section-2", "Śluza rowerowa i pasy ruchu", "Śluza rowerowa jest miejscem oczekiwania rowerzystów przed skrzyżowaniem. Wjeżdżaj do niej zgodnie z oznakowaniem i nie blokuj przejścia dla pieszych ani toru jazdy innych pojazdów."),
+                LessonSection("lesson.maneuvers.section-3", "Jazda w grupie i przewożenie bagażu", "Jedź w przewidywalnym szyku, zachowuj odstępy i nie wykonuj nagłych zmian toru. Bagaż mocuj stabilnie, nie zasłaniaj świateł ani odblasków i nie przeciążaj roweru. Stosuj aktualne przepisy dotyczące jazdy obok siebie i kolumn.")
+            )
+        ),
         Lesson(
             id = "lesson.permissions-and-road-users",
             area = LearningArea.ROAD_SAFETY,
@@ -753,6 +790,12 @@ object RoadSignLearningCatalog {
         )
     )
     private val authoredQuestions: List<TrainingQuestion> = listOf(
+        question("q.riding.stop-distance", "lesson.riding-technique", "Od czego zależy droga zatrzymania roweru?", listOf("a" to "Wyłącznie od koloru roweru", "b" to "Od prędkości, czasu reakcji, nawierzchni i hamulców", "c" to "Wyłącznie od szerokości opony"), "b", "Droga zatrzymania obejmuje drogę przebytą w czasie reakcji i hamowania; zależy od prędkości oraz warunków i sprawności roweru."),
+        question("q.riding.one-hand", "lesson.riding-technique", "Gdzie należy ćwiczyć jazdę jedną ręką potrzebną do sygnalizowania?", listOf("a" to "W gęstym ruchu ulicznym", "b" to "Na bezpiecznym, zamkniętym placu", "c" to "Na przejściu dla pieszych"), "b", "Ćwiczenia techniczne wykonuj w bezpiecznym miejscu, bez ruchu pojazdów i najlepiej pod nadzorem."),
+        question("q.maneuvers.distinguish", "lesson.road-maneuvers-and-group", "Który manewr oznacza przejeżdżanie obok uczestnika jadącego z przeciwnego kierunku?", listOf("a" to "Wymijanie", "b" to "Omijanie", "c" to "Wyprzedzanie"), "a", "Wymijanie to przejeżdżanie obok uczestnika poruszającego się z przeciwnego kierunku."),
+        question("q.maneuvers.cycle-box", "lesson.road-maneuvers-and-group", "Do czego służy śluza rowerowa?", listOf("a" to "Do parkowania rowerów", "b" to "Do oczekiwania rowerzystów przed skrzyżowaniem", "c" to "Do przechodzenia pieszych"), "b", "Śluza rowerowa pozwala rowerzystom ustawić się przed innymi pojazdami na wlocie skrzyżowania."),
+        question("q.group.baggage", "lesson.road-maneuvers-and-group", "Jak należy przewozić bagaż na rowerze?", listOf("a" to "Luźno na kierownicy", "b" to "Stabilnie, bez zasłaniania świateł i odblasków", "c" to "Dowolnie, jeśli trasa jest krótka"), "b", "Bagaż musi być zabezpieczony, nie może utrudniać kierowania ani zasłaniać wymaganego oświetlenia."),
+        question("q.signals.hierarchy", "lesson.signs.warning-and-priority", "Co ma pierwszeństwo przed znakami drogowymi, gdy ruchem kieruje uprawniona osoba?", listOf("a" to "Polecenia i sygnały osoby kierującej ruchem", "b" to "Zawsze znak pionowy", "c" to "Zawsze sygnalizacja świetlna"), "a", "Polecenia i sygnały osoby uprawnionej do kierowania ruchem mają pierwszeństwo przed sygnałami świetlnymi i znakami."),
         question("q.sign.a7", "lesson.signs.warning-and-priority", "Co oznacza znak A-7?", listOf("a" to "Muszę ustąpić pierwszeństwa", "b" to "Muszę zawsze zatrzymać rower", "c" to "Droga jest jednokierunkowa"), "a", "A-7 nakazuje ustąpić pierwszeństwa. Zatrzymujesz się, jeśli wymaga tego sytuacja.", setOf("pl.sign.a_7")),
         question("q.sign.stop", "lesson.signs.warning-and-priority", "Co musisz zrobić przed znakiem B-20 STOP?", listOf("a" to "Tylko zwolnić", "b" to "Zatrzymać się i ustąpić pierwszeństwa", "c" to "Zadzwonić dzwonkiem"), "b", "STOP wymaga całkowitego zatrzymania i ustąpienia pierwszeństwa.", setOf("pl.sign.b_20")),
         question("q.sign.crossing", "lesson.signs.warning-and-priority", "Który znak oznacza przejazd dla rowerzystów?", listOf("a" to "D-6", "b" to "D-6a", "c" to "A-16"), "b", "D-6a oznacza miejsce przeznaczone do przejeżdżania rowerzystów w poprzek drogi.", setOf("pl.sign.d_6", "pl.sign.d_6a", "pl.sign.a_16")),
@@ -795,8 +838,14 @@ object RoadSignLearningCatalog {
                 RoadSignCategory.TRAFFIC_SIGNAL -> "lesson.signals.traffic-lights"
                 RoadSignCategory.BICYCLE_ROUTE,
                 RoadSignCategory.ORDER,
-                RoadSignCategory.SUPPLEMENTARY -> "lesson.signs.cycle-infrastructure"
-                else -> "lesson.signs.warning-and-priority"
+                RoadSignCategory.SUPPLEMENTARY,
+                RoadSignCategory.DIRECTION -> "lesson.signs.cycle-infrastructure"
+                RoadSignCategory.WARNING,
+                RoadSignCategory.PROHIBITION,
+                RoadSignCategory.INFORMATION,
+                RoadSignCategory.RAILWAY_CROSSING,
+                RoadSignCategory.TRAM_SPECIAL,
+                RoadSignCategory.MILITARY_SPECIAL -> "lesson.signs.warning-and-priority"
             }
 
             TrainingQuestion(
