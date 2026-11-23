@@ -8,6 +8,17 @@ package pl.rowerowymistrz.app.domain.education
  */
 object RoadSignSvgAssets {
     private val pathsByCode = mapOf(
+        "G-1a" to "road_signs/source/railway/G-1a.svg",
+        "G-1b" to "road_signs/source/railway/G-1b.svg",
+        "G-1c" to "road_signs/source/railway/G-1c.svg",
+        "P-10" to "road_signs/source/road_markings/P-10.svg",
+        "P-11" to "road_signs/source/road_markings/P-11.svg",
+        "P-13" to "road_signs/source/road_markings/P-13.svg",
+        "P-14" to "road_signs/source/road_markings/P-14.svg",
+        "P-23" to "road_signs/source/road_markings/P-23.svg",
+        "S-1" to "road_signs/source/signals/S-1.svg",
+        "S-2" to "road_signs/source/signals/S-2.svg",
+        "S-6" to "road_signs/source/signals/S-6.svg",
         "A-5" to "road_signs/source/warning/pl_road_sign_a_5.svg",
         "A-7" to "road_signs/source/warning/pl_road_sign_a_7.svg",
         "A-8" to "road_signs/source/warning/pl_road_sign_a_8.svg",
