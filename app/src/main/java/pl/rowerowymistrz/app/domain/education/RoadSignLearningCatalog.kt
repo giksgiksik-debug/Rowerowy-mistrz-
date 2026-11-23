@@ -209,6 +209,28 @@ object RoadSignLearningCatalog {
         sign("F-23", "środkowy pas wielofunkcyjny", RoadSignCategory.SUPPLEMENTARY,
             "Informuje o odcinku z pasem środkowym służącym pojazdom włączającym się do ruchu i zjeżdżającym z drogi; na tym odcinku obowiązuje zakaz wyprzedzania.", "Nie jedź pasem środkowym jak zwykłym pasem ruchu; obserwuj oznakowanie i ruch.", "§ 77a",
             priority = SignLearningPriority.EXTENDED),
+        sign("G-1a", "słupek wskaźnikowy przed przejazdem kolejowym — trzy kreski", RoadSignCategory.RAILWAY_CROSSING,
+            "Wskazuje zbliżanie się do przejazdu kolejowego; położenie i układ kresek informują o odległości od przejazdu.", "Zmniejsz prędkość, obserwuj sygnały i nie wjeżdżaj na tory, jeśli nie możesz bezpiecznie ich opuścić.", "§ 79"),
+        sign("G-1b", "słupek wskaźnikowy przed przejazdem kolejowym — dwie kreski", RoadSignCategory.RAILWAY_CROSSING,
+            "Jest kolejnym słupkiem wskaźnikowym przed przejazdem kolejowym.", "Przygotuj się do zatrzymania i sprawdź, czy przejazd jest bezpieczny.", "§ 79"),
+        sign("G-1c", "słupek wskaźnikowy przed przejazdem kolejowym — jedna kreska", RoadSignCategory.RAILWAY_CROSSING,
+            "Jest słupkiem wskaźnikowym umieszczanym najbliżej przejazdu kolejowego.", "Zachowaj szczególną ostrożność i stosuj się do sygnałów oraz zapór.", "§ 79"),
+        sign("P-10", "przejście dla pieszych", RoadSignCategory.ROAD_MARKING,
+            "Oznacza miejsce przeznaczone do przechodzenia pieszych przez jezdnię.", "Nie traktuj P-10 jak przejazdu rowerowego; rower przeprowadź przez przejście, chyba że odrębne oznakowanie stanowi inaczej.", "załącznik nr 2 — oznakowanie poziome"),
+        sign("P-11", "przejazd dla rowerzystów", RoadSignCategory.ROAD_MARKING,
+            "Oznacza miejsce przeznaczone do przejeżdżania rowerzystów w poprzek jezdni.", "Przed wjazdem obserwuj drogę i sygnalizację; przejeżdżaj po wyznaczonym przejeździe.", "załącznik nr 2 — oznakowanie poziome"),
+        sign("P-13", "linia warunkowego zatrzymania złożona z trójkątów", RoadSignCategory.ROAD_MARKING,
+            "Wyznacza miejsce zatrzymania w celu ustąpienia pierwszeństwa.", "Zwolnij i ustąp pierwszeństwa; zatrzymaj się, jeśli wymaga tego sytuacja.", "załącznik nr 2 — oznakowanie poziome"),
+        sign("P-14", "linia warunkowego zatrzymania złożona z prostokątów", RoadSignCategory.ROAD_MARKING,
+            "Wyznacza miejsce zatrzymania przed sygnalizatorem lub znakiem, w zależności od organizacji ruchu.", "Zatrzymaj rower przed linią, gdy sygnał lub znak nakazuje zatrzymanie.", "załącznik nr 2 — oznakowanie poziome"),
+        sign("P-23", "symbol roweru", RoadSignCategory.ROAD_MARKING,
+            "Oznacza część drogi przeznaczoną dla ruchu rowerów lub wskazuje tor ruchu rowerowego.", "Korzystaj z oznaczonej infrastruktury zgodnie z pozostałymi znakami i sygnałami.", "załącznik nr 2 — oznakowanie poziome"),
+        sign("S-1", "sygnalizator z sygnałami do kierowania ruchem", RoadSignCategory.TRAFFIC_SIGNAL,
+            "Nadaje podstawowe sygnały czerwony, żółty i zielony dla kierujących.", "Stosuj się do sygnału przeznaczonego dla twojego kierunku i pasa ruchu.", "załącznik nr 3 — sygnały świetlne"),
+        sign("S-2", "sygnalizator z sygnałem warunkowego skrętu", RoadSignCategory.TRAFFIC_SIGNAL,
+            "Dodatkowa zielona strzałka zezwala na warunkowy skręt po zatrzymaniu i ustąpieniu pierwszeństwa uczestnikom ruchu, których tor jazdy przecina się z twoim.", "Zatrzymaj się przed sygnalizatorem, sprawdź pieszych i innych uczestników, a następnie skręć tylko wtedy, gdy jest bezpiecznie.", "załącznik nr 3 — sygnały świetlne"),
+        sign("S-6", "sygnalizator kierunkowy dla rowerzystów", RoadSignCategory.TRAFFIC_SIGNAL,
+            "Przekazuje sygnały przeznaczone dla kierujących rowerami na części drogi dla rowerów.", "Kieruj się sygnałem przeznaczonym dla rowerzystów; nie zastępuj go sygnałem dla innego pasa.", "załącznik nr 3 — sygnały świetlne"),
         sign("F-24", "zły kierunek", RoadSignCategory.SUPPLEMENTARY,
             "Informuje, że wybrano nieprawidłowy kierunek jazdy.", "Nie kontynuuj jazdy pod prąd; zatrzymaj się w bezpiecznym miejscu i skoryguj trasę zgodnie z przepisami.", "§ 77b",
             priority = SignLearningPriority.EXTENDED)
@@ -433,11 +455,14 @@ object RoadSignLearningCatalog {
                 }
             val rotation = index % rawOptions.size
             val options = rawOptions.drop(rotation) + rawOptions.take(rotation)
-            val lessonId = if (
-                sign.category == RoadSignCategory.BICYCLE_ROUTE ||
-                sign.category == RoadSignCategory.ORDER ||
-                sign.category == RoadSignCategory.SUPPLEMENTARY
-            ) "lesson.signs.cycle-infrastructure" else "lesson.signs.warning-and-priority"
+            val lessonId = when (sign.category) {
+                RoadSignCategory.ROAD_MARKING -> "lesson.road-markings-and-cycle-routes"
+                RoadSignCategory.TRAFFIC_SIGNAL -> "lesson.signals.traffic-lights"
+                RoadSignCategory.BICYCLE_ROUTE,
+                RoadSignCategory.ORDER,
+                RoadSignCategory.SUPPLEMENTARY -> "lesson.signs.cycle-infrastructure"
+                else -> "lesson.signs.warning-and-priority"
+            }
 
             TrainingQuestion(
                 id = "q.sign.coverage.${sign.id.substringAfterLast('.')}",
