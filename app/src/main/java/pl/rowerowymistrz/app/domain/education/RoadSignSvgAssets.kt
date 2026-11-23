@@ -174,8 +174,11 @@ object RoadSignSvgAssets {
         "T-1" to "road_signs/source/additional/pl_road_sign_t_1.svg",
         "T-6a" to "road_signs/source/additional/pl_road_sign_t_6a.svg",
         "T-7" to "road_signs/source/additional/pl_road_sign_t_7.svg",
+        "T-25a" to "road_signs/source/additional/znak_t_25a.svg",
         "T-27" to "road_signs/source/additional/pl_road_sign_t_27.svg",
         "E-1c" to "road_signs/additional/znak_e_1c.svg",
+        "F-10" to "road_signs/additional/znak_f_10.svg",
+        "F-11" to "road_signs/additional/znak_f_11.svg",
         "F-23" to "road_signs/additional/znak_f_23.svg",
         "F-24" to "road_signs/additional/znak_f_24.svg"
     )
