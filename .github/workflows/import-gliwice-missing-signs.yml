@@ -6,6 +6,7 @@ on:
       - project-foundation
     paths:
       - ".github/workflows/import-gliwice-missing-signs.yml"
+      - "docs/audits/2026-11-sign-asset-reconciliation.md"
   workflow_dispatch:
 
 permissions:
