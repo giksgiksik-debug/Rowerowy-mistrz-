@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: gliwice-sign-svg-import
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   import:
