@@ -138,6 +138,77 @@ object IntersectionLearningCatalog {
             legalReference = "Prawo o ruchu drogowym, art. 26 ust. 2",
             sourceUrl = ROAD_TRAFFIC_LAW_SOURCE,
             signCodes = listOf("D-6")
-        )
-    )
+        ),
+
+        IntersectionScenario(
+            id = "intersection.roundabout.priority-sign",
+            titlePl = "Rondo ze znakiem A-7",
+            descriptionPl = "Rowerzysta dojeżdża do ronda, przed wjazdem stoi znak A-7. Po rondzie porusza się samochód.",
+            cyclist = IntersectionParticipant("Ty — dojeżdżasz do ronda", "🚲", IntersectionApproach.SOUTH, IntersectionManeuver.STRAIGHT),
+            otherParticipants = listOf(IntersectionParticipant("Samochód — jedzie po rondzie", "🚗", IntersectionApproach.WEST, IntersectionManeuver.STRAIGHT)),
+            questionPl = "Kto ma pierwszeństwo?",
+            answers = listOf(IntersectionAnswer("cyclist", "Rowerzysta wjeżdżający na rondo"), IntersectionAnswer("car", "Samochód już jadący po rondzie"), IntersectionAnswer("together", "Obaj jednocześnie")),
+            correctAnswerId = "car",
+            explanationPl = "Znak A-7 nakazuje ustąpić pierwszeństwa. Rowerzysta wjeżdżający na rondo musi ustąpić pojazdowi poruszającemu się po drodze z pierwszeństwem.",
+            legalReference = "Prawo o ruchu drogowym, art. 5; znak A-7 — rozporządzenie w sprawie znaków i sygnałów drogowych",
+            sourceUrl = ROAD_TRAFFIC_LAW_SOURCE,
+            signCodes = listOf("A-7", "A-8")
+        ),
+        IntersectionScenario(
+            id = "intersection.traffic-light.red",
+            titlePl = "Skrzyżowanie z sygnalizacją",
+            descriptionPl = "Rowerzysta dojeżdża do sygnalizatora S-1, na którym świeci się czerwone światło. Droga poprzeczna jest wolna.",
+            cyclist = IntersectionParticipant("Ty — dojeżdżasz do sygnalizatora", "🚲", IntersectionApproach.SOUTH, IntersectionManeuver.STRAIGHT),
+            otherParticipants = emptyList(),
+            questionPl = "Czy możesz wjechać na skrzyżowanie, jeśli droga poprzeczna jest pusta?",
+            answers = listOf(IntersectionAnswer("yes", "Tak, jeśli nikogo nie ma"), IntersectionAnswer("no", "Nie, czerwony sygnał zabrania wjazdu"), IntersectionAnswer("slow", "Tak, ale bardzo powoli")),
+            correctAnswerId = "no",
+            explanationPl = "Czerwony sygnał oznacza zakaz wjazdu za sygnalizator. Brak innych pojazdów nie zmienia znaczenia sygnału.",
+            legalReference = "Prawo o ruchu drogowym, art. 5; rozporządzenie w sprawie znaków i sygnałów drogowych — sygnały świetlne",
+            sourceUrl = ROAD_TRAFFIC_LAW_SOURCE,
+            signCodes = listOf("S-1")
+        ),
+        IntersectionScenario(
+            id = "intersection.traffic-controller",
+            titlePl = "Polecenia osoby kierującej ruchem",
+            descriptionPl = "Na skrzyżowaniu ruchem kieruje uprawniona osoba. Jej polecenie jest sprzeczne z sygnałem świetlnym.",
+            cyclist = IntersectionParticipant("Ty — podjeżdżasz do skrzyżowania", "🚲", IntersectionApproach.SOUTH, IntersectionManeuver.STRAIGHT),
+            otherParticipants = emptyList(),
+            questionPl = "Do czego powinieneś się zastosować?",
+            answers = listOf(IntersectionAnswer("lights", "Do sygnalizatora świetlnego"), IntersectionAnswer("controller", "Do polecenia osoby kierującej ruchem"), IntersectionAnswer("signs", "Do znaku pionowego niezależnie od polecenia")),
+            correctAnswerId = "controller",
+            explanationPl = "Polecenia i sygnały osoby uprawnionej do kierowania ruchem mają pierwszeństwo przed sygnałami świetlnymi i znakami drogowymi.",
+            legalReference = "Prawo o ruchu drogowym, art. 5 ust. 2",
+            sourceUrl = ROAD_TRAFFIC_LAW_SOURCE
+        ),
+        IntersectionScenario(
+            id = "intersection.tram-priority",
+            titlePl = "Skrzyżowanie z tramwajem",
+            descriptionPl = "Rowerzysta dojeżdża do skrzyżowania równorzędnego. Z lewej strony nadjeżdża tramwaj, a z prawej samochód.",
+            cyclist = IntersectionParticipant("Ty — jedziesz prosto", "🚲", IntersectionApproach.SOUTH, IntersectionManeuver.STRAIGHT),
+            otherParticipants = listOf(
+                IntersectionParticipant("Tramwaj — nadjeżdża z lewej", "🚋", IntersectionApproach.WEST, IntersectionManeuver.STRAIGHT),
+                IntersectionParticipant("Samochód — nadjeżdża z prawej", "🚗", IntersectionApproach.EAST, IntersectionManeuver.STRAIGHT)
+            ),
+            questionPl = "Komu musisz ustąpić pierwszeństwa?",
+            answers = listOf(IntersectionAnswer("tram", "Wyłącznie tramwajowi"), IntersectionAnswer("car", "Wyłącznie samochodowi z prawej"), IntersectionAnswer("both", "Tramwajowi i samochodowi z prawej")),
+            correctAnswerId = "both",
+            explanationPl = "Na skrzyżowaniu równorzędnym tramwaj ma pierwszeństwo przed innymi pojazdami niezależnie od strony, z której nadjeżdża. Dodatkowo samochód nadjeżdżający z prawej ma pierwszeństwo przed rowerzystą.",
+            legalReference = "Prawo o ruchu drogowym, art. 25 ust. 1 i 2",
+            sourceUrl = ROAD_TRAFFIC_LAW_SOURCE,
+            signCodes = listOf("A-21")
+        ),
+        IntersectionScenario(
+            id = "intersection.emergency-vehicle",
+            titlePl = "Pojazd uprzywilejowany",
+            descriptionPl = "Rowerzysta jedzie drogą, a z tyłu zbliża się pojazd uprzywilejowany z włączonymi sygnałami świetlnymi i dźwiękowymi.",
+            cyclist = IntersectionParticipant("Ty — jedziesz rowerem", "🚲", IntersectionApproach.SOUTH, IntersectionManeuver.STRAIGHT),
+            otherParticipants = listOf(IntersectionParticipant("Pojazd uprzywilejowany", "🚑", IntersectionApproach.NORTH, IntersectionManeuver.STRAIGHT)),
+            questionPl = "Jak powinieneś się zachować?",
+            answers = listOf(IntersectionAnswer("continue", "Kontynuować jazdę bez zmian"), IntersectionAnswer("yield", "Ułatwić przejazd i w razie potrzeby bezpiecznie się zatrzymać"), IntersectionAnswer("race", "Przyspieszyć, aby nie blokować drogi")),
+            correctAnswerId = "yield",
+            explanationPl = "Uczestnik ruchu ma obowiązek ułatwić przejazd pojazdu uprzywilejowanego, w szczególności przez niezwłoczne usunięcie się z jego drogi, a w razie potrzeby zatrzymanie się.",
+            legalReference = "Prawo o ruchu drogowym, art. 9",
+            sourceUrl = ROAD_TRAFFIC_LAW_SOURCE
+        ),
 }
