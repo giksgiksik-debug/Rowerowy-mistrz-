@@ -42,6 +42,9 @@ Treść aplikacji rozdziela trzy poziomy:
 | 13 | Rower elektryczny, hulajnoga i UTO | Kategorie pojazdów, odrębne zasady, UWR |
 | 14 | Pierwsza pomoc po wypadku | Bezpieczeństwo, wezwanie pomocy, nieprzytomny, krwawienia i urazy |
 | 15 | Uprawnienia i uczestnicy ruchu | Wiek, karta, kask, prawa i obowiązki |
+| 16 | Pełny zakres znaków SP Gliwice | Znaki A/B/C/D/E/F/G/P/R/T z wykazu szkoły |
+| 17 | Technika jazdy na rowerze | Ruszanie, hamowanie, droga zatrzymania, jazda jedną ręką |
+| 18 | Manewry, jazda w grupie i bagaż | Włączanie się, wymijanie, omijanie, wyprzedzanie, śluza, bagaż i kolumna |
 
 ## Potwierdzone zasady prawne uwzględnione w treści
 
@@ -66,6 +69,12 @@ Ustalony tryb treningowy pozostaje następujący:
 To nie jest deklaracja, że każda szkoła przeprowadza egzamin w identycznym formacie. Rozporządzenie z 2013 r. przewiduje parametry 25/35/20 dla kandydatów szkolonych poza szkołą podstawową; w przypadku uczniów szkoły podstawowej forma i czas teorii są określane przez dyrektora szkoły, a próg wynosi 80%. Symulacja aplikacji zachowuje uzgodniony z użytkownikiem jednolity format przygotowawczy.
 
 ## Wykaz znaków i sygnałów
+
+Na podstawie aktualnej strony SP nr 32 w Gliwicach odtworzono szkolny zakres znaków z siedmiostronicowego wyciągu z podręcznika WSiP (2015), strony 85–91. Katalog aplikacji ma obecnie 228 unikalnych kart znaków, oznakowania poziomego i sygnałów. 171 kart ma podłączone istniejące SVG; 57 kart ma jawny placeholder „Grafika w weryfikacji”, zamiast mylącego lub niepotwierdzonego rysunku. Szczegółowy wykaz brakujących grafik znajduje się w raporcie uzgodnienia zasobów.
+
+W szkolnym materiale z 2015 r. występują również R-2 i R-2a. Nie są one dodane do aktywnego katalogu bez potwierdzenia aktualnego statusu prawnego; stare podręczniki nie są wystarczającym dowodem aktualności znaku.
+
+
 
 W katalogu aplikacji rozdzielamy:
 - znaki pionowe A–G, E/F i dodatkowe rodziny;
