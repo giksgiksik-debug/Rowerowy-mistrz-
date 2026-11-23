@@ -10,7 +10,7 @@ class RoadSignLearningCatalogTest {
     fun starterCatalogContainsReviewedSignRecordsAndLessons() {
         val catalog = RoadSignLearningCatalog.catalog
         assertTrue(catalog.signs.size >= 40)
-        assertEquals(10, catalog.lessons.size)
+        assertEquals(15, catalog.lessons.size)
         assertTrue(catalog.questions.size >= 10)
         assertTrue(catalog.signs.all { it.reviewStatus == ContentReviewStatus.LEGAL_TEXT_REVIEWED })
         assertTrue(catalog.signs.all { it.sourceIds.isNotEmpty() && it.legalReference.isNotBlank() })
@@ -18,9 +18,9 @@ class RoadSignLearningCatalogTest {
 
 
     @Test
-    fun thematicCurriculumHasTenStructuredLessons() {
+    fun thematicCurriculumHasFifteenStructuredLessons() {
         val lessons = RoadSignLearningCatalog.catalog.lessons
-        assertEquals((1..10).toList(), lessons.map { it.order }.sorted())
+        assertEquals((1..15).toList(), lessons.map { it.order }.sorted())
         assertTrue(lessons.all { it.sections.size >= 3 })
         assertEquals(lessons.size, lessons.map { it.id }.distinct().size)
     }
