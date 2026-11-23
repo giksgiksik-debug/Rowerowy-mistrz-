@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import pl.rowerowymistrz.app.domain.education.AnswerOption
 import pl.rowerowymistrz.app.domain.education.IntersectionLearningCatalog
 import pl.rowerowymistrz.app.domain.education.IntersectionScenario
@@ -87,6 +89,7 @@ fun PracticeTestScreen(onBack: () -> Unit) {
 
     var sessionIds by rememberSaveable { mutableStateOf("") }
     var questionIndex by rememberSaveable { mutableIntStateOf(0) }
+    var remainingSeconds by rememberSaveable { mutableIntStateOf(35 * 60) }
     var selectedOptionId by rememberSaveable { mutableStateOf("") }
     var submitted by rememberSaveable { mutableStateOf(false) }
     var score by rememberSaveable { mutableIntStateOf(0) }
@@ -97,9 +100,20 @@ fun PracticeTestScreen(onBack: () -> Unit) {
     val current = session.getOrNull(questionIndex)
     val inSession = sessionIds.isNotBlank()
 
+    LaunchedEffect(inSession, finished) {
+        while (inSession && !finished && remainingSeconds > 0) {
+            delay(1_000)
+            remainingSeconds--
+        }
+        if (inSession && !finished && remainingSeconds == 0) {
+            finished = true
+        }
+    }
+
     BackHandler(enabled = inSession) {
         sessionIds = ""
         questionIndex = 0
+        remainingSeconds = 35 * 60
         selectedOptionId = ""
         submitted = false
         score = 0
@@ -141,13 +155,14 @@ fun PracticeTestScreen(onBack: () -> Unit) {
             )
             Surface(color = PracticePaleGreen, shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("20 pytań w jednej sesji", color = PracticeGreen, fontWeight = FontWeight.Bold)
+                    Text("25 pytań • 35 minut • próg treningowy 20/25", color = PracticeGreen, fontWeight = FontWeight.Bold)
                     Text("${catalog.signs.size} znaków w katalogu • ${IntersectionLearningCatalog.scenarios.size} scenariusze skrzyżowań • pytania wybierane losowo", color = PracticeInk, style = MaterialTheme.typography.bodySmall)
                 }
             }
             Button(
                 onClick = {
-                    sessionIds = items.shuffled().take(minOf(20, items.size)).joinToString("|") { it.id }
+                    sessionIds = items.shuffled().take(minOf(25, items.size)).joinToString("|") { it.id }
+                    remainingSeconds = 35 * 60
                     questionIndex = 0
                     selectedOptionId = ""
                     submitted = false
@@ -160,7 +175,7 @@ fun PracticeTestScreen(onBack: () -> Unit) {
             ) {
                 Text("Rozpocznij test")
             }
-            Text("To test treningowy, a nie oficjalny arkusz egzaminacyjny. Format i próg zaliczenia mogą zależeć od trybu egzaminu.", color = PracticeMuted, style = MaterialTheme.typography.bodySmall)
+            Text("To symulacja treningowa w formacie 25/35/20. W szkole podstawowej sposób przeprowadzenia egzaminu określa dyrektor szkoły.", color = PracticeMuted, style = MaterialTheme.typography.bodySmall)
         } else if (finished || current == null) {
             Text("Test zakończony", color = PracticeInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text("Poprawne odpowiedzi: $score", color = PracticeGreen, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -206,7 +221,12 @@ fun PracticeTestScreen(onBack: () -> Unit) {
                 Text("Nowy test")
             }
         } else {
-            Text("Pytanie ${questionIndex + 1} z ${session.size}", color = PracticeMuted, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Pytanie ${questionIndex + 1} z ${session.size}", color = PracticeMuted, fontWeight = FontWeight.SemiBold)
+                val minutes = remainingSeconds / 60
+                val seconds = remainingSeconds % 60
+                Text("Pozostało %02d:%02d".format(minutes, seconds), color = if (remainingSeconds <= 300) Color(0xFFB3261E) else PracticeGreen, fontWeight = FontWeight.Bold)
+            }
             Text(current.prompt, color = PracticeInk, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
 
             if (current.signs.isNotEmpty()) {
