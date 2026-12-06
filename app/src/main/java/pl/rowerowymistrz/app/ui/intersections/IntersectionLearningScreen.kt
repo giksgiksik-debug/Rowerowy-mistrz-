@@ -1,6 +1,7 @@
 package pl.rowerowymistrz.app.ui.intersections
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -47,6 +49,7 @@ import pl.rowerowymistrz.app.domain.education.IntersectionCatalog
 import pl.rowerowymistrz.app.domain.education.IntersectionCategory
 import pl.rowerowymistrz.app.domain.education.IntersectionScenario
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
+import pl.rowerowymistrz.app.ui.components.CelebrationStarBurst
 import pl.rowerowymistrz.app.ui.components.InfoBlockCard
 import pl.rowerowymistrz.app.ui.components.ModuleTopBar
 import pl.rowerowymistrz.app.ui.components.QuizOptionCard
@@ -188,7 +191,10 @@ fun IntersectionLearningScreen(
                     style = MaterialTheme.typography.headlineSmall
                 )
 
-                IntersectionDiagramCard(spec = selectedScenario.diagram)
+                IntersectionDiagramCard(
+                    spec = selectedScenario.diagram,
+                    revealSolution = submitted
+                )
 
                 InfoBlockCard(
                     title = "Sytuacja na drodze",
@@ -235,6 +241,35 @@ fun IntersectionLearningScreen(
                     }
                 } else {
                     val isRight = selectedOptionId in selectedScenario.correctOptionIds
+                    if (isRight) {
+                        Surface(
+                            color = BrandColors.YellowTint,
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(1.5.dp, BrandColors.Sunflower),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                CelebrationStarBurst(modifier = Modifier.size(38.dp))
+                                Column {
+                                    Text(
+                                        text = "Brawo! +15 pkt do rangi",
+                                        color = BrandColors.AmberAccent,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    Text(
+                                        text = "Zobacz powyżej animację bezpiecznego przejazdu.",
+                                        color = BrandColors.Ink,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                    }
                     InfoBlockCard(
                         title = if (isRight) "Świetnie! Poprawna decyzja" else "Zobacz krok po kroku",
                         body = selectedScenario.explanationPl + "\n\nPodstawa: ${selectedScenario.legalReference}",
@@ -244,7 +279,8 @@ fun IntersectionLearningScreen(
 
                     Card(
                         colors = CardDefaults.cardColors(containerColor = BrandColors.White),
-                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.5.dp, BrandColors.CardBorder),
+                        shape = RoundedCornerShape(18.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -323,7 +359,8 @@ private fun ScenarioListCard(
             .fillMaxWidth()
             .clickable(role = Role.Button, onClickLabel = "Otwórz scenariusz", onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = BrandColors.White),
-        shape = RoundedCornerShape(18.dp)
+        border = BorderStroke(1.5.dp, if (completed) BrandColors.Forest.copy(alpha = 0.35f) else BrandColors.CardBorder),
+        shape = RoundedCornerShape(20.dp)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),

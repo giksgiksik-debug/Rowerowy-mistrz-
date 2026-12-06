@@ -1,6 +1,7 @@
 package pl.rowerowymistrz.app.ui.practice
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -49,6 +51,7 @@ import pl.rowerowymistrz.app.domain.education.PracticeTestSummary
 import pl.rowerowymistrz.app.domain.education.QuestionType
 import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
+import pl.rowerowymistrz.app.ui.components.CelebrationStarBurst
 import pl.rowerowymistrz.app.ui.components.InfoBlockCard
 import pl.rowerowymistrz.app.ui.components.ModuleTopBar
 import pl.rowerowymistrz.app.ui.components.QuizOptionCard
@@ -274,7 +277,10 @@ fun PracticeTestScreen(
                         }
 
                         if (question.diagramSpec != null) {
-                            IntersectionDiagramCard(spec = question.diagramSpec)
+                            IntersectionDiagramCard(
+                                spec = question.diagramSpec,
+                                revealSolution = answerSubmitted
+                            )
                         }
 
                         Text(
@@ -389,34 +395,41 @@ fun PracticeTestScreen(
                     ) {
                         Surface(
                             color = BrandColors.ForestDark,
-                            shape = RoundedCornerShape(22.dp),
+                            shape = RoundedCornerShape(24.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(
+                            Row(
                                 modifier = Modifier.padding(20.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                Text(
-                                    text = "KONIEC SYMULACJI TRENINGOWEJ",
-                                    color = BrandColors.Sunflower,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.sp
-                                )
-                                Text(
-                                    text = "${result.score} / ${result.total} (${result.percentage}%)",
-                                    color = BrandColors.White,
-                                    style = MaterialTheme.typography.headlineLarge
-                                )
-                                Text(
-                                    text = when {
-                                        result.percentage >= 85 -> "Świetny wynik! Dobrze rozumiesz znaki i zasady bezpiecznej jazdy."
-                                        result.percentage >= 65 -> "Dobry krok naprzód. Przejrzyj poniższe wyjaśnienia przy trudniejszych pytaniach."
-                                        else -> "To dobry trening na start. Wróć do lekcji i spróbuj ponownie."
-                                    },
-                                    color = BrandColors.GreenTint,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
+                                CelebrationStarBurst(modifier = Modifier.size(64.dp))
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "KONIEC SYMULACJI TRENINGOWEJ",
+                                        color = BrandColors.Sunflower,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.sp
+                                    )
+                                    Text(
+                                        text = "${result.score} / ${result.total} (${result.percentage}%)",
+                                        color = BrandColors.White,
+                                        style = MaterialTheme.typography.headlineLarge
+                                    )
+                                    Text(
+                                        text = when {
+                                            result.percentage >= 85 -> "Świetny wynik! Dobrze rozumiesz znaki i zasady bezpiecznej jazdy."
+                                            result.percentage >= 65 -> "Dobry krok naprzód. Przejrzyj poniższe wyjaśnienia przy trudniejszych pytaniach."
+                                            else -> "To dobry trening na start. Wróć do lekcji i spróbuj ponownie."
+                                        },
+                                        color = BrandColors.GreenTint,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
                             }
                         }
 
@@ -520,7 +533,8 @@ private fun PracticeModeCard(
             .fillMaxWidth()
             .clickable(role = Role.Button, onClickLabel = "Rozpocznij test", onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = BrandColors.White),
-        shape = RoundedCornerShape(18.dp)
+        border = BorderStroke(1.5.dp, BrandColors.CardBorder),
+        shape = RoundedCornerShape(20.dp)
     ) {
         Row(
             modifier = Modifier.padding(16.dp),

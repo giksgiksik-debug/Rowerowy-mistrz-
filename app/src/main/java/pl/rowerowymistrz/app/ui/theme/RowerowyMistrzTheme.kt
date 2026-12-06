@@ -10,24 +10,32 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object BrandColors {
-    val Forest = Color(0xFF205C46)
-    val ForestDark = Color(0xFF123B30)
-    val Sunflower = Color(0xFFFFD166)
-    val Sky = Color(0xFFBFE4F3)
-    val Canvas = Color(0xFFF5F7F1)
-    val Ink = Color(0xFF1D2B27)
-    val MutedInk = Color(0xFF586760)
+    val Forest = Color(0xFF1D8A56)
+    val ForestDark = Color(0xFF145C45)
+    val MintGlow = Color(0xFF2EB67D)
+    val Sunflower = Color(0xFFFFC83D)
+    val Sky = Color(0xFFB8E3FF)
+    val Canvas = Color(0xFFF6FAFC)
+    val Ink = Color(0xFF182825)
+    val MutedInk = Color(0xFF526660)
     val White = Color(0xFFFFFFFF)
 
-    val GreenTint = Color(0xFFE2F0E6)
-    val BlueTint = Color(0xFFE3F2F7)
-    val YellowTint = Color(0xFFFFF1C9)
-    val BlueAccent = Color(0xFF2B627A)
-    val AmberAccent = Color(0xFF8A6720)
-    val ErrorBg = Color(0xFFFCE8E6)
-    val ErrorInk = Color(0xFF9E1F1F)
-    val SignPlateBg = Color(0xFFF1F4EF)
-    val SoftCardBg = Color(0xFFEAF0E9)
+    val GreenTint = Color(0xFFDFF5E8)
+    val BlueTint = Color(0xFFE0F2FE)
+    val YellowTint = Color(0xFFFFF4CE)
+    val CoralTint = Color(0xFFFFEAE2)
+    val PurpleTint = Color(0xFFF0EBFF)
+
+    val BlueAccent = Color(0xFF1D6FA5)
+    val AmberAccent = Color(0xFF9C6209)
+    val CoralAccent = Color(0xFFC84D28)
+    val PurpleAccent = Color(0xFF5B42A8)
+
+    val ErrorBg = Color(0xFFFEE8E6)
+    val ErrorInk = Color(0xFFB42318)
+    val SignPlateBg = Color(0xFFF2F6F4)
+    val SoftCardBg = Color(0xFFEAF3EE)
+    val CardBorder = Color(0xFFD9E5E0)
 }
 
 private val RowerowyColorScheme = lightColorScheme(
@@ -41,9 +49,9 @@ private val RowerowyColorScheme = lightColorScheme(
     onBackground = BrandColors.Ink,
     surface = BrandColors.White,
     onSurface = BrandColors.Ink,
-    surfaceVariant = Color(0xFFE7EEE8),
+    surfaceVariant = Color(0xFFEAF2F5),
     onSurfaceVariant = BrandColors.MutedInk,
-    outline = Color(0xFFCDD8D0),
+    outline = BrandColors.CardBorder,
     error = BrandColors.ErrorInk,
     onError = BrandColors.White
 )

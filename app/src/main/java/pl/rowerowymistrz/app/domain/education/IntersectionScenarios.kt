@@ -70,7 +70,9 @@ data class IntersectionDiagramSpec(
     val signs: List<DiagramSign> = emptyList(),
     val signals: List<DiagramSignal> = emptyList(),
     val hasPedestrianCrossingSouth: Boolean = false,
-    val hasBikeCrossingSouth: Boolean = false
+    val hasBikeCrossingSouth: Boolean = false,
+    /** Ordered sets of participant IDs showing who proceeds first, then next. */
+    val movementPhases: List<Set<String>> = emptyList()
 )
 
 data class IntersectionScenario(
@@ -115,7 +117,8 @@ object IntersectionCatalog {
                     DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.STRAIGHT, "Ty (rower)", isUserCyclist = true),
                     DiagramParticipant("car_east", ParticipantKind.CAR, CompassDirection.EAST, TurnIntent.STRAIGHT, "Auto z prawej")
                 ),
-                signs = listOf(DiagramSign(CompassDirection.SOUTH, "A-5"))
+                signs = listOf(DiagramSign(CompassDirection.SOUTH, "A-5")),
+                movementPhases = listOf(setOf("car_east"), setOf("you"))
             ),
             questionPromptPl = "Kto przejedzie przez skrzyżowanie jako pierwszy?",
             options = listOf(
@@ -144,7 +147,8 @@ object IntersectionCatalog {
                 participants = listOf(
                     DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.STRAIGHT, "Ty (rower)", isUserCyclist = true),
                     DiagramParticipant("car_west", ParticipantKind.CAR, CompassDirection.WEST, TurnIntent.STRAIGHT, "Auto z lewej")
-                )
+                ),
+                movementPhases = listOf(setOf("you"), setOf("car_west"))
             ),
             questionPromptPl = "Kto ma pierwszeństwo w tej sytuacji?",
             options = listOf(
@@ -177,7 +181,8 @@ object IntersectionCatalog {
                 signs = listOf(
                     DiagramSign(CompassDirection.SOUTH, "A-7"),
                     DiagramSign(CompassDirection.WEST, "D-1")
-                )
+                ),
+                movementPhases = listOf(setOf("car_west"), setOf("you"))
             ),
             questionPromptPl = "Jak powinien zachować się rowerzysta przed wjazdem na skrzyżowanie?",
             options = listOf(
@@ -209,7 +214,8 @@ object IntersectionCatalog {
                 signs = listOf(
                     DiagramSign(CompassDirection.SOUTH, "B-20"),
                     DiagramSign(CompassDirection.WEST, "D-1")
-                )
+                ),
+                movementPhases = listOf(setOf("you"))
             ),
             questionPromptPl = "Co musisz zrobić przed wjazdem na skrzyżowanie?",
             options = listOf(
@@ -242,7 +248,8 @@ object IntersectionCatalog {
                 signs = listOf(
                     DiagramSign(CompassDirection.SOUTH, "D-1 + T-6a"),
                     DiagramSign(CompassDirection.EAST, "D-1 + T-6a")
-                )
+                ),
+                movementPhases = listOf(setOf("car_east"), setOf("you"))
             ),
             questionPromptPl = "Kto ma pierwszeństwo między tobą a autem z prawej strony?",
             options = listOf(
@@ -272,7 +279,8 @@ object IntersectionCatalog {
                     DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.RIGHT, "Ty (przed rondem)", isUserCyclist = true),
                     DiagramParticipant("car_circ", ParticipantKind.CAR, CompassDirection.WEST, TurnIntent.STRAIGHT, "Auto na rondzie")
                 ),
-                signs = listOf(DiagramSign(CompassDirection.SOUTH, "C-12 + A-7"))
+                signs = listOf(DiagramSign(CompassDirection.SOUTH, "C-12 + A-7")),
+                movementPhases = listOf(setOf("car_circ"), setOf("you"))
             ),
             questionPromptPl = "Kto ma pierwszeństwo przed wjazdem na rondo?",
             options = listOf(
@@ -305,7 +313,8 @@ object IntersectionCatalog {
                 signals = listOf(
                     DiagramSignal(CompassDirection.SOUTH, "Czerwone + S-2 ↗", isGreen = false, hasGreenArrowRight = true)
                 ),
-                hasPedestrianCrossingSouth = true
+                hasPedestrianCrossingSouth = true,
+                movementPhases = listOf(setOf("ped"), setOf("you"))
             ),
             questionPromptPl = "Co musisz zrobić przy zielonej strzałce S-2?",
             options = listOf(
@@ -335,7 +344,8 @@ object IntersectionCatalog {
                     DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.LEFT, "Ty (skręt w lewo)", isUserCyclist = true),
                     DiagramParticipant("tram", ParticipantKind.TRAM, CompassDirection.NORTH, TurnIntent.STRAIGHT, "Tramwaj z naprzeciwka")
                 ),
-                signs = listOf(DiagramSign(CompassDirection.SOUTH, "A-21"))
+                signs = listOf(DiagramSign(CompassDirection.SOUTH, "A-21")),
+                movementPhases = listOf(setOf("tram"), setOf("you"))
             ),
             questionPromptPl = "Kto ma pierwszeństwo przed skrętem w lewo?",
             options = listOf(

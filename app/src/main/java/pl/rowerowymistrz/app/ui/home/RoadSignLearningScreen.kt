@@ -1,6 +1,7 @@
 package pl.rowerowymistrz.app.ui.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +63,7 @@ import pl.rowerowymistrz.app.domain.education.RuleClassification
 import pl.rowerowymistrz.app.domain.education.SignLearningPriority
 import pl.rowerowymistrz.app.domain.education.TrainingQuestion
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
+import pl.rowerowymistrz.app.ui.components.CelebrationStarBurst
 import pl.rowerowymistrz.app.ui.components.InfoBlockCard
 import pl.rowerowymistrz.app.ui.components.ModuleTopBar
 import pl.rowerowymistrz.app.ui.components.QuizOptionCard
@@ -613,30 +615,41 @@ fun RoadSignLearningScreen(
                 ) {
                     Surface(
                         color = BrandColors.ForestDark,
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(24.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(
+                        Row(
                             modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Text(
-                                text = "WYNIK QUIZU TRENINGOWEGO",
-                                color = BrandColors.Sunflower,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.sp
-                            )
-                            Text(
-                                text = "$score / ${questions.size} ($pct%)",
-                                color = BrandColors.White,
-                                style = MaterialTheme.typography.headlineLarge
-                            )
-                            Text(
-                                text = "Przejrzyj lekcje lub katalog znaków, aby utrwalić trudniejsze pytania.",
-                                color = BrandColors.GreenTint,
-                                style = MaterialTheme.typography.bodyMedium
-                            )
+                            CelebrationStarBurst(modifier = Modifier.size(62.dp))
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "WYNIK QUIZU TRENINGOWEGO",
+                                    color = BrandColors.Sunflower,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.sp
+                                )
+                                Text(
+                                    text = "$score / ${questions.size} ($pct%)",
+                                    color = BrandColors.White,
+                                    style = MaterialTheme.typography.headlineLarge
+                                )
+                                Text(
+                                    text = if (pct >= 80) {
+                                        "Brawo! Znasz znaki i zasady jak prawdziwy rowerzysta."
+                                    } else {
+                                        "Przejrzyj lekcje lub katalog znaków, aby utrwalić trudniejsze pytania."
+                                    },
+                                    color = BrandColors.GreenTint,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
                         }
                     }
 
@@ -675,7 +688,8 @@ private fun LearningActionCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.5.dp, BrandColors.CardBorder),
         colors = CardDefaults.cardColors(containerColor = BrandColors.White)
     ) {
         Row(
@@ -723,7 +737,8 @@ private fun SignListCard(
             .fillMaxWidth()
             .clickable(role = Role.Button, onClickLabel = "Zobacz szczegóły znaku", onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = BrandColors.White),
-        shape = RoundedCornerShape(16.dp)
+        border = BorderStroke(1.5.dp, if (learned) BrandColors.Forest.copy(alpha = 0.35f) else BrandColors.CardBorder),
+        shape = RoundedCornerShape(18.dp)
     ) {
         Row(
             modifier = Modifier.padding(14.dp),

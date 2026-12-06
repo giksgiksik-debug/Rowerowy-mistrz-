@@ -205,10 +205,12 @@ internal fun ModuleTopBar(
     ) {
         OutlinedButton(
             onClick = onBack,
+            border = BorderStroke(1.5.dp, BrandColors.CardBorder),
+            shape = RoundedCornerShape(14.dp),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-            modifier = Modifier.sizeIn(minHeight = 44.dp)
+            modifier = Modifier.sizeIn(minHeight = 46.dp)
         ) {
-            Text(text = backLabel, fontWeight = FontWeight.SemiBold)
+            Text(text = backLabel, fontWeight = FontWeight.Bold, color = BrandColors.Ink)
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -255,7 +257,8 @@ internal fun InfoBlockCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.5.dp, if (containerColor == BrandColors.White) BrandColors.CardBorder else accentColor.copy(alpha = 0.25f)),
+        shape = RoundedCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -304,7 +307,7 @@ internal fun QuizOptionCard(
         submitted && isCorrectOption -> BrandColors.Forest
         submitted && chosen && !isCorrectOption -> BrandColors.ErrorInk
         chosen -> BrandColors.AmberAccent
-        else -> Color(0xFFDCE3DD)
+        else -> BrandColors.CardBorder
     }
     val indicator = when {
         submitted && isCorrectOption -> "✓"
