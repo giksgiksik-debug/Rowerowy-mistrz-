@@ -395,19 +395,42 @@ private fun WelcomeHeroCard(
             .clip(RoundedCornerShape(28.dp))
             .background(gradient)
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (isWide) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Surface(color = Color(0x33FFFFFF), shape = RoundedCornerShape(50)) {
+                                Text(
+                                    text = "KURS DO KARTY ROWEROWEJ",
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                    color = BrandColors.Sunflower,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.6.sp
+                                )
+                            }
+                            Text(
+                                text = "Bezpieczna jazda zaczyna się tutaj!",
+                                color = BrandColors.White,
+                                fontSize = 28.sp,
+                                lineHeight = 33.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        HeroCyclistIllustration(
+                            modifier = Modifier
+                                .size(width = 210.dp, height = 156.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                        )
+                    }
+                } else {
                     Surface(color = Color(0x33FFFFFF), shape = RoundedCornerShape(50)) {
                         Text(
                             text = "KURS DO KARTY ROWEROWEJ",
@@ -418,21 +441,20 @@ private fun WelcomeHeroCard(
                             letterSpacing = 0.6.sp
                         )
                     }
+                    HeroCyclistIllustration(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(182.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                    )
                     Text(
                         text = "Bezpieczna jazda zaczyna się tutaj!",
                         color = BrandColors.White,
-                        fontSize = if (isWide) 28.sp else 24.sp,
-                        lineHeight = if (isWide) 33.sp else 29.sp,
+                        fontSize = 24.sp,
+                        lineHeight = 29.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
-
-                HeroCyclistIllustration(
-                    modifier = Modifier
-                        .size(width = if (isWide) 150.dp else 108.dp, height = if (isWide) 115.dp else 88.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                )
-            }
 
             Text(
                 text = "Poznaj znaki drogowe, przećwicz skrzyżowania na interaktywnych mapach i zdobądź wszystkie odznaki.",
@@ -652,14 +674,14 @@ private fun ModuleCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(18.dp))
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(20.dp))
                         .background(tint),
                     contentAlignment = Alignment.Center
                 ) {
                     ModuleVectorIcon(
                         module = module,
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
