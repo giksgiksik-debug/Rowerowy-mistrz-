@@ -18,17 +18,17 @@ enum class RuleClassification {
     LEARNING_GUIDANCE
 }
 
-enum class RoadSignCategory {
-    WARNING,
-    PROHIBITION,
-    ORDER,
-    INFORMATION,
-    DIRECTION,
-    SUPPLEMENTARY,
-    RAILWAY_CROSSING,
-    BICYCLE_ROUTE,
-    TRAM_SPECIAL,
-    MILITARY_SPECIAL
+enum class RoadSignCategory(val labelPl: String) {
+    WARNING("Ostrzegawcze (A)"),
+    PROHIBITION("Zakazu (B)"),
+    ORDER("Nakazu (C)"),
+    INFORMATION("Informacyjne (D)"),
+    DIRECTION("Kierunku (E)"),
+    SUPPLEMENTARY("Uzupełniające i tabliczki (F, T)"),
+    RAILWAY_CROSSING("Przed przejazdami (G)"),
+    BICYCLE_ROUTE("Szlaki rowerowe (R)"),
+    TRAM_SPECIAL("Tramwajowe (AT, BT)"),
+    MILITARY_SPECIAL("Wojskowe (W)")
 }
 
 enum class SignLearningPriority {
@@ -46,6 +46,11 @@ enum class ContentReviewStatus {
 enum class QuestionType {
     SINGLE_CHOICE,
     MULTIPLE_CHOICE
+}
+
+enum class AuxiliaryElementKind(val labelPl: String) {
+    TRAFFIC_SIGNAL("Sygnalizator świetlny"),
+    ROAD_MARKING("Znak poziomy")
 }
 
 data class ContentSource(
@@ -89,12 +94,35 @@ data class RoadSign(
     }
 }
 
+/**
+ * Traffic lights (S) and road markings (P) kept separate from vertical road signs (A-G, R, T)
+ * in accordance with Polish road-sign classification.
+ */
+data class AuxiliaryTrafficElement(
+    val id: String,
+    val code: String,
+    val namePl: String,
+    val kind: AuxiliaryElementKind,
+    val explanationPl: String,
+    val cyclistActionPl: String,
+    val legalReference: String,
+    val sourceIds: Set<String>,
+    val imageAssetKey: String? = null
+) {
+    init {
+        require(id.isNotBlank() && code.isNotBlank())
+        require(namePl.isNotBlank() && explanationPl.isNotBlank() && cyclistActionPl.isNotBlank())
+        require(sourceIds.isNotEmpty()) { "An auxiliary element must cite at least one source" }
+    }
+}
+
 data class RoadRule(
     val id: String,
     val titlePl: String,
     val explanationPl: String,
     val classification: RuleClassification,
-    val sourceIds: Set<String>
+    val sourceIds: Set<String>,
+    val legalReference: String = ""
 ) {
     init {
         require(id.isNotBlank())
@@ -153,7 +181,9 @@ data class TrainingQuestion(
     val correctOptionIds: Set<String>,
     val explanationPl: String,
     val relatedRuleIds: Set<String> = emptySet(),
-    val relatedSignIds: Set<String> = emptySet()
+    val relatedSignIds: Set<String> = emptySet(),
+    /** Optional sign ID whose SVG can be shown in the question card without revealing the answer. */
+    val displaySignId: String? = null
 ) {
     init {
         require(id.isNotBlank() && lessonId.isNotBlank())
@@ -186,7 +216,8 @@ data class EducationCatalog(
     val signs: List<RoadSign> = emptyList(),
     val rules: List<RoadRule> = emptyList(),
     val lessons: List<Lesson> = emptyList(),
-    val questions: List<TrainingQuestion> = emptyList()
+    val questions: List<TrainingQuestion> = emptyList(),
+    val auxiliaryElements: List<AuxiliaryTrafficElement> = emptyList()
 ) {
     init {
         requireUniqueIds("source", sources.map { it.id })
@@ -194,6 +225,7 @@ data class EducationCatalog(
         requireUniqueIds("rule", rules.map { it.id })
         requireUniqueIds("lesson", lessons.map { it.id })
         requireUniqueIds("question", questions.map { it.id })
+        requireUniqueIds("auxiliaryElement", auxiliaryElements.map { it.id })
 
         val sourceIds = sources.map { it.id }.toSet()
         val signIds = signs.map { it.id }.toSet()
@@ -203,6 +235,11 @@ data class EducationCatalog(
         signs.forEach { sign ->
             require(sourceIds.containsAll(sign.sourceIds)) {
                 "Road sign ${sign.id} references an unknown source"
+            }
+        }
+        auxiliaryElements.forEach { element ->
+            require(sourceIds.containsAll(element.sourceIds)) {
+                "Auxiliary element ${element.id} references an unknown source"
             }
         }
         rules.forEach { rule ->
@@ -229,6 +266,11 @@ data class EducationCatalog(
             }
             require(signIds.containsAll(question.relatedSignIds)) {
                 "Question ${question.id} references an unknown sign"
+            }
+            if (question.displaySignId != null) {
+                require(question.displaySignId in signIds) {
+                    "Question ${question.id} references unknown displaySignId ${question.displaySignId}"
+                }
             }
         }
     }

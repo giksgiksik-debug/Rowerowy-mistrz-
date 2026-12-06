@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Sunburst / badge ring -->
+    <path
+        android:fillColor="#FFD166"
+        android:pathData="M54,23c17.12,0 31,13.88 31,31c0,17.12 -13.88,31 -31,31c-17.12,0 -31,-13.88 -31,-31c0,-17.12 13.88,-31 31,-31zM54,28.5c-14.08,0 -25.5,11.42 -25.5,25.5c0,14.08 11.42,25.5 25.5,25.5c14.08,0 25.5,-11.42 25.5,-25.5c0,-14.08 -11.42,-25.5 -25.5,-25.5z" />
+    <!-- Rear bicycle wheel -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M39,60m-9.5,0a9.5,9.5 0,1 1,19 0a9.5,9.5 0,1 1,-19 0"
+        android:strokeWidth="3.5"
+        android:strokeColor="#FFFFFF" />
+    <!-- Front bicycle wheel -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M69,60m-9.5,0a9.5,9.5 0,1 1,19 0a9.5,9.5 0,1 1,-19 0"
+        android:strokeWidth="3.5"
+        android:strokeColor="#FFFFFF" />
+    <!-- Bicycle frame, fork, seatpost and handlebars -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M39,60 L51,60 L60,46 L46,46 Z M51,60 L44,41 M41,41 L48,41 M69,60 L60,42 L66,40"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Top star accent -->
+    <path
+        android:fillColor="#FFD166"
+        android:pathData="M54,32 L55.8,35.6 L59.8,36.2 L56.9,39 L57.6,43 L54,41.1 L50.4,43 L51.1,39 L48.2,36.2 L52.2,35.6 Z" />
+</vector>

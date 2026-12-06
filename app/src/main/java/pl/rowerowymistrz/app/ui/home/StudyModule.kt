@@ -16,25 +16,25 @@ enum class StudyModule(
     ROAD_SIGNS(
         id = "road_signs",
         title = "Znaki drogowe",
-        subtitle = "Poznaj znaki, które pomagają bezpiecznie poruszać się po drodze.",
+        subtitle = "Poznaj znaki, zasady jazdy oraz sygnały i znaki poziome.",
         emoji = "🛑",
-        status = "PIERWSZY MODUŁ",
+        status = "MODUŁ NAUKI",
         topics = listOf(
             ModuleTopic("Poznaj znaki", "Krótkie lekcje z ilustracjami i prostymi objaśnieniami."),
-            ModuleTopic("Ćwicz rozpoznawanie", "Dopasuj znak do jego znaczenia i sprawdź odpowiedź."),
-            ModuleTopic("Powtórz najważniejsze", "Wróć do tematów, które warto utrwalić.")
+            ModuleTopic("Przeglądaj katalog", "Wyszukuj znaki po kodzie, nazwie i kategorii."),
+            ModuleTopic("Sprawdź wiedzę", "Rozwiąż quiz z wyjaśnieniami po każdej odpowiedzi.")
         )
     ),
     INTERSECTIONS(
         id = "intersections",
         title = "Skrzyżowania",
-        subtitle = "Ćwicz uważną obserwację i podejmowanie decyzji w ruchu drogowym.",
+        subtitle = "Ćwicz regułę prawej ręki, znaki pierwszeństwa, ronda i światła.",
         emoji = "🚦",
-        status = "W PRZYGOTOWANIU",
+        status = "SCENARIUSZE RUCHU",
         topics = listOf(
-            ModuleTopic("Obserwuj sytuację", "Ucz się analizować znaki, sygnały i uczestników ruchu."),
-            ModuleTopic("Ustal kolejność", "Interaktywne scenariusze będą wyjaśniać kolejne kroki."),
-            ModuleTopic("Sprawdź wyjaśnienie", "Każda odpowiedź powinna zawierać uzasadnienie.")
+            ModuleTopic("Obserwuj sytuację", "Analizuj schematy skrzyżowań, znaki i kierunki jazdy."),
+            ModuleTopic("Ustal kolejność", "Podejmuj decyzje w realistycznych sytuacjach rowerzysty."),
+            ModuleTopic("Sprawdź wyjaśnienie", "Każda odpowiedź zawiera analizę krok po kroku.")
         )
     ),
     PRACTICE_TEST(
@@ -44,9 +44,9 @@ enum class StudyModule(
         emoji = "🧠",
         status = "SYMULACJA TRENINGOWA",
         topics = listOf(
-            ModuleTopic("Pytania z wyjaśnieniami", "Po odpowiedzi zobaczysz, czego się nauczyć."),
-            ModuleTopic("Przejrzyj pomyłki", "Powtórka pomoże wrócić do trudniejszych tematów."),
-            ModuleTopic("Ważna informacja", "To będzie materiał treningowy, a nie oficjalny formularz egzaminu.")
+            ModuleTopic("Pytania z wyjaśnieniami", "Po odpowiedzi zobaczysz uzasadnienie i podstawę prawną."),
+            ModuleTopic("Przejrzyj pomyłki", "Tryb powtórki zbiera pytania, w których zdarzyły się błędy."),
+            ModuleTopic("Ważna informacja", "To jest materiał treningowy, a nie oficjalny formularz egzaminu.")
         )
     )
 }

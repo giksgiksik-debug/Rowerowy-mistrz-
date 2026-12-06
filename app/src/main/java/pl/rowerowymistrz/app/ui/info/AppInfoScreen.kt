@@ -1,0 +1,155 @@
+package pl.rowerowymistrz.app.ui.info
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import pl.rowerowymistrz.app.BuildConfig
+import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
+import pl.rowerowymistrz.app.domain.progress.LearningProgress
+import pl.rowerowymistrz.app.ui.components.InfoBlockCard
+import pl.rowerowymistrz.app.ui.components.ModuleTopBar
+import pl.rowerowymistrz.app.ui.theme.BrandColors
+
+@Composable
+fun AppInfoScreen(
+    progress: LearningProgress,
+    onResetProgress: () -> Unit,
+    onBack: () -> Unit
+) {
+    var showResetDialog by remember { mutableStateOf(false) }
+
+    if (showResetDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = { Text("Wyzerować postępy nauki?") },
+            text = {
+                Text("Usunie to zapisane na tym urządzeniu ukończone lekcje, poznane znaki, scenariusze skrzyżowań i historię testów.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onResetProgress()
+                        showResetDialog = false
+                    }
+                ) {
+                    Text("Tak, wyzeruj", color = BrandColors.ErrorInk, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetDialog = false }) {
+                    Text("Anuluj")
+                }
+            }
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BrandColors.Canvas)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ModuleTopBar(
+            title = "O aplikacji i źródła",
+            backLabel = "← Start",
+            badgeText = "v${BuildConfig.VERSION_NAME}",
+            badgeBg = BrandColors.SoftCardBg,
+            badgeFg = BrandColors.Forest,
+            onBack = onBack
+        )
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            InfoBlockCard(
+                title = "Przeznaczenie edukacyjne",
+                body = "Rowerowy Mistrz pomaga dzieciom w wieku 9–12 lat przygotować się do karty rowerowej. Testy w aplikacji są symulacjami treningowymi — oficjalną formę egzaminu w szkole podstawowej określa dyrektor szkoły."
+            )
+
+            InfoBlockCard(
+                title = "Prywatność i działanie offline",
+                body = "Aplikacja działa w całości offline, bez logowania, bez reklam i bez zbierania jakichkolwiek danych osobowych dziecka. Postępy nauki są zapisywane wyłącznie lokalnie w pamięci urządzenia."
+            )
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = BrandColors.White),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Zweryfikowane źródła prawne",
+                        color = BrandColors.Forest,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    RoadSignLearningCatalog.sources.forEach { source ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "• ${source.title}",
+                                color = BrandColors.Ink,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "${source.publisher} • stan na: ${source.checkedAt}\n${source.url}",
+                                color = BrandColors.MutedInk,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (progress.hasAnyActivity) {
+                OutlinedButton(
+                    onClick = { showResetDialog = true },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandColors.ErrorInk),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .sizeIn(minHeight = 48.dp)
+                ) {
+                    Text("Wyzeruj zapisane postępy", fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+}

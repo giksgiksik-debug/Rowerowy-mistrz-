@@ -4,25 +4,30 @@ Android app to help children aged 9–12 learn Polish road-safety rules and prep
 
 ## Project status
 
-**Foundation / first-screen prototype.** The repository was initialized from an empty shell. The current home screen is a UI foundation, not a completed curriculum or official exam.
+**Feature-complete training release candidate (`1.0.0`, `versionCode = 2`).**
+Implemented offline-first educational modules:
+- **Znaki i zasady**: 5 structured lessons, 102 vertical road signs (`A`, `B`, `C`, `D`, `E`, `F`, `G`, `R`, `T`) with SVG illustrations, search & category filters, plus a separate catalogue of 7 traffic signals and road markings (`S`, `P`) and a 22-question module quiz.
+- **Skrzyżowania**: 8 interactive intersection scenarios with custom top-down diagrams, step-by-step right-of-way explanations, and completion tracking.
+- **Test próbny**: Training simulation with 30-question pool (signs, rules, intersections), 10-question / 20-question / missed-questions review modes, single- and multi-choice questions, and full post-test answer review.
+- **Local progress persistence**: On-device storage of completed lessons, learned signs, completed scenarios, quiz history, and missed questions (no accounts, ads, or network access).
 
 ## Technology
 
-- Kotlin + Jetpack Compose + Material 3
-- min SDK 26; compile SDK 36; target SDK 36
-- Gradle build and APK delivery through GitHub Actions
-- Local-first progress storage will be introduced after the learning flow is validated
+- Kotlin + Jetpack Compose + Material 3 + AndroidSVG
+- `minSdk = 26`, `compileSdk = 36`, `targetSdk = 36`
+- Gradle build and APK delivery through GitHub Actions (`.github/workflows/android-ci.yml`)
 
 ## Build
 
-Open the project in Android Studio, or run the Android CI GitHub Actions workflow. The workflow runs unit tests, assembles a debug APK, and uploads the APK as an artifact. No local Android build is required for this project workflow.
+Open the project in Android Studio, or run the Android CI GitHub Actions workflow (`gradle --no-daemon testDebugUnitTest` and `gradle --no-daemon assembleDebug`). Release build configuration (`isMinifyEnabled = true`, `isShrinkResources = true`, ProGuard rules) is configured in `app/build.gradle.kts`.
 
 ## Documents
 
 - [Technical specification](docs/TECHNICAL_SPEC.md)
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
+- [Road sign catalog](docs/ROAD_SIGN_CATALOG.md)
 - [Vibe-coding and repository workflow](AGENTS.md)
 
 ## Content principles
 
-Learning screens and quizzes must be based on verified, current Polish regulations and reliable educational sources. Practice tests must be labelled as training simulations, not as an official exam form.
+Learning screens and quizzes are based on verified, current Polish regulations and cite source URLs and checked dates. Practice tests are explicitly labelled as training simulations, not official exam forms.

@@ -1,0 +1,357 @@
+package pl.rowerowymistrz.app.domain.education
+
+enum class IntersectionCategory(val labelPl: String) {
+    EQUAL("Równorzędne"),
+    PRIORITY_SIGNS("Znaki pierwszeństwa"),
+    ROUNDABOUT("Rondo"),
+    TRAFFIC_LIGHTS("Sygnalizacja i tramwaj"),
+    CYCLIST_MANEUVERS("Manewry rowerzysty")
+}
+
+enum class IntersectionLayout {
+    FOUR_WAY,
+    T_JUNCTION,
+    ROUNDABOUT
+}
+
+enum class CompassDirection {
+    SOUTH,
+    EAST,
+    NORTH,
+    WEST
+}
+
+enum class TurnIntent(val labelPl: String) {
+    STRAIGHT("jedzie prosto"),
+    LEFT("skręca w lewo"),
+    RIGHT("skręca w prawo")
+}
+
+enum class ParticipantKind(val labelPl: String) {
+    CYCLIST("Rowerzysta"),
+    CAR("Samochód"),
+    TRAM("Tramwaj"),
+    PEDESTRIAN("Pieszy")
+}
+
+enum class PriorityRoadPattern {
+    NONE_EQUAL,
+    VERTICAL_MAIN,
+    HORIZONTAL_MAIN,
+    BENT_SOUTH_TO_EAST,
+    ROUNDABOUT_CIRCULATING
+}
+
+data class DiagramParticipant(
+    val id: String,
+    val kind: ParticipantKind,
+    val from: CompassDirection,
+    val turn: TurnIntent,
+    val labelPl: String,
+    val isUserCyclist: Boolean = false
+)
+
+data class DiagramSign(
+    val approach: CompassDirection,
+    val code: String
+)
+
+data class DiagramSignal(
+    val approach: CompassDirection,
+    val stateLabelPl: String,
+    val isGreen: Boolean,
+    val hasGreenArrowRight: Boolean = false
+)
+
+data class IntersectionDiagramSpec(
+    val layout: IntersectionLayout,
+    val priorityPattern: PriorityRoadPattern,
+    val participants: List<DiagramParticipant>,
+    val signs: List<DiagramSign> = emptyList(),
+    val signals: List<DiagramSignal> = emptyList(),
+    val hasPedestrianCrossingSouth: Boolean = false,
+    val hasBikeCrossingSouth: Boolean = false
+)
+
+data class IntersectionScenario(
+    val id: String,
+    val titlePl: String,
+    val category: IntersectionCategory,
+    val situationPl: String,
+    val diagram: IntersectionDiagramSpec,
+    val questionPromptPl: String,
+    val options: List<AnswerOption>,
+    val correctOptionIds: Set<String>,
+    val stepByStepPl: List<String>,
+    val explanationPl: String,
+    val legalReference: String,
+    val sourceIds: Set<String>
+) {
+    init {
+        require(id.isNotBlank() && titlePl.isNotBlank() && situationPl.isNotBlank())
+        require(questionPromptPl.isNotBlank() && explanationPl.isNotBlank())
+        require(options.size >= 2)
+        require(options.map { it.id }.distinct().size == options.size)
+        val optionIds = options.map { it.id }.toSet()
+        require(correctOptionIds.size == 1 && optionIds.containsAll(correctOptionIds))
+        require(stepByStepPl.isNotEmpty())
+        require(sourceIds.isNotEmpty())
+    }
+}
+
+object IntersectionCatalog {
+    private val sourceIds = setOf("pl-traffic-law-pord", "pl-road-sign-regulation")
+
+    val scenarios: List<IntersectionScenario> = listOf(
+        IntersectionScenario(
+            id = "intersection.equal_right_hand",
+            titlePl = "Skrzyżowanie równorzędne — pojazd z prawej",
+            category = IntersectionCategory.EQUAL,
+            situationPl = "Dojeżdżasz rowerem od dołu (z południa) do skrzyżowania równorzędnego (znak A-5, brak znaków D-1/A-7). Chcesz jechać prosto. Z twojej prawej strony nadjeżdża samochód.",
+            diagram = IntersectionDiagramSpec(
+                layout = IntersectionLayout.FOUR_WAY,
+                priorityPattern = PriorityRoadPattern.NONE_EQUAL,
+                participants = listOf(
+                    DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.STRAIGHT, "Ty (rower)", isUserCyclist = true),
+                    DiagramParticipant("car_east", ParticipantKind.CAR, CompassDirection.EAST, TurnIntent.STRAIGHT, "Auto z prawej")
+                ),
+                signs = listOf(DiagramSign(CompassDirection.SOUTH, "A-5"))
+            ),
+            questionPromptPl = "Kto przejedzie przez skrzyżowanie jako pierwszy?",
+            options = listOf(
+                AnswerOption("car", "Samochód nadjeżdżający z prawej strony"),
+                AnswerOption("cyclist", "Ty na rowerze, bo jedziesz prosto"),
+                AnswerOption("both", "Oba pojazdy wjeżdżają jednocześnie")
+            ),
+            correctOptionIds = setOf("car"),
+            stepByStepPl = listOf(
+                "Sprawdź znaki: brak znaków D-1, A-7 i B-20 — to skrzyżowanie równorzędne.",
+                "Zastosuj regułę prawej ręki: ustępujesz pojazdom nadjeżdżającym z twojej prawej strony.",
+                "Samochód ze wschodu jest po twojej prawej stronie, więc przejeżdża pierwszy."
+            ),
+            explanationPl = "Na skrzyżowaniu równorzędnym obowiązuje zasada prawej ręki (Art. 25 ust. 1 PoRD). Ponieważ samochód nadjeżdża z twojej prawej strony, musisz mu ustąpić pierwszeństwa.",
+            legalReference = "Art. 25 ust. 1 PoRD; § 5 rozporządzenia o znakach",
+            sourceIds = sourceIds
+        ),
+        IntersectionScenario(
+            id = "intersection.equal_free_right",
+            titlePl = "Skrzyżowanie równorzędne — wolna prawa strona",
+            category = IntersectionCategory.EQUAL,
+            situationPl = "Jesteś na skrzyżowaniu równorzędnym i jedziesz prosto od dołu. Z twojej lewej strony (z zachodu) nadjeżdża samochód, a z prawej strony droga jest pusta.",
+            diagram = IntersectionDiagramSpec(
+                layout = IntersectionLayout.FOUR_WAY,
+                priorityPattern = PriorityRoadPattern.NONE_EQUAL,
+                participants = listOf(
+                    DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.STRAIGHT, "Ty (rower)", isUserCyclist = true),
+                    DiagramParticipant("car_west", ParticipantKind.CAR, CompassDirection.WEST, TurnIntent.STRAIGHT, "Auto z lewej")
+                )
+            ),
+            questionPromptPl = "Kto ma pierwszeństwo w tej sytuacji?",
+            options = listOf(
+                AnswerOption("cyclist", "Ty na rowerze — masz wolną prawą stronę"),
+                AnswerOption("car", "Samochód, bo jest większy od roweru"),
+                AnswerOption("wait", "Rowerzysta zawsze ustępuje samochodom")
+            ),
+            correctOptionIds = setOf("cyclist"),
+            stepByStepPl = listOf(
+                "To skrzyżowanie równorzędne bez znaków pierwszeństwa i bez świateł.",
+                "Dla samochodu nadjeżdżającego z lewej strony to TY znajdujesz się po jego prawej stronie.",
+                "Upewnij się wzrokowo, że kierowca zwalnia, i przejedź pierwszy."
+            ),
+            explanationPl = "Na skrzyżowaniu równorzędnym rowerzysta ma takie same prawa jak kierowca samochodu. Samochód ma cię po swojej prawej stronie, więc musi ustąpić ci pierwszeństwa.",
+            legalReference = "Art. 25 ust. 1 PoRD",
+            sourceIds = sourceIds
+        ),
+        IntersectionScenario(
+            id = "intersection.priority_a7_vs_d1",
+            titlePl = "Znak A-7 przed drogą z pierwszeństwem (D-1)",
+            category = IntersectionCategory.PRIORITY_SIGNS,
+            situationPl = "Dojeżdżasz rowerem od dołu i przed sobą widzisz znak A-7 (ustąp pierwszeństwa). Drogą poprzeczną z znakiem D-1 nadjeżdża samochód z lewej strony.",
+            diagram = IntersectionDiagramSpec(
+                layout = IntersectionLayout.FOUR_WAY,
+                priorityPattern = PriorityRoadPattern.HORIZONTAL_MAIN,
+                participants = listOf(
+                    DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.RIGHT, "Ty (rower)", isUserCyclist = true),
+                    DiagramParticipant("car_west", ParticipantKind.CAR, CompassDirection.WEST, TurnIntent.STRAIGHT, "Auto na D-1")
+                ),
+                signs = listOf(
+                    DiagramSign(CompassDirection.SOUTH, "A-7"),
+                    DiagramSign(CompassDirection.WEST, "D-1")
+                )
+            ),
+            questionPromptPl = "Jak powinien zachować się rowerzysta przed wjazdem na skrzyżowanie?",
+            options = listOf(
+                AnswerOption("yield", "Zwolnić i ustąpić pierwszeństwa samochodowi na drodze z D-1"),
+                AnswerOption("go", "Jechać pierwszy, bo samochód jest z lewej strony"),
+                AnswerOption("stop_always", "Zatrzymać się zawsze, nawet gdy droga jest zupełnie pusta")
+            ),
+            correctOptionIds = setOf("yield"),
+            stepByStepPl = listOf(
+                "Znaki pierwszeństwa są ważniejsze niż reguła prawej ręki.",
+                "Masz znak A-7 — ustępujesz wszystkim pojazdom na drodze z pierwszeństwem (z lewej i z prawej).",
+                "Przepuść auto jadące po drodze z D-1 i wjedź dopiero, gdy pas jest wolny."
+            ),
+            explanationPl = "Gdy przed wlotem stoi znak A-7, nie stosujesz reguły prawej ręki — ustępujesz pojazdom na drodze z pierwszeństwem niezależnie od tego, czy jadą z lewej, czy z prawej strony.",
+            legalReference = "Art. 5 PoRD; § 5 rozporządzenia o znakach",
+            sourceIds = sourceIds
+        ),
+        IntersectionScenario(
+            id = "intersection.stop_b20",
+            titlePl = "Znak B-20 STOP przed wjazdem na skrzyżowanie",
+            category = IntersectionCategory.PRIORITY_SIGNS,
+            situationPl = "Przed skrzyżowaniem na twoim wlocie stoi ośmiokątny znak B-20 STOP. Z daleka widzisz, że droga poprzeczna (D-1) wydaje się pusta.",
+            diagram = IntersectionDiagramSpec(
+                layout = IntersectionLayout.T_JUNCTION,
+                priorityPattern = PriorityRoadPattern.HORIZONTAL_MAIN,
+                participants = listOf(
+                    DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.RIGHT, "Ty (rower)", isUserCyclist = true)
+                ),
+                signs = listOf(
+                    DiagramSign(CompassDirection.SOUTH, "B-20"),
+                    DiagramSign(CompassDirection.WEST, "D-1")
+                )
+            ),
+            questionPromptPl = "Co musisz zrobić przed wjazdem na skrzyżowanie?",
+            options = listOf(
+                AnswerOption("full_stop", "Całkowicie zatrzymać rower, rozejrzeć się i upewnić, że droga jest wolna"),
+                AnswerOption("slow_down", "Wystarczy lekko zwolnić i przejechać bez zatrzymania"),
+                AnswerOption("bell", "Zadzwonić dzwonkiem i wjechać")
+            ),
+            correctOptionIds = setOf("full_stop"),
+            stepByStepPl = listOf(
+                "Znak B-20 STOP oznacza bezwzględny zakaz wjazdu na skrzyżowanie bez zatrzymania się.",
+                "Zatrzymaj koła roweru przed linią zatrzymania (lub w miejscu dobrej widoczności).",
+                "Upewnij się w obu kierunkach i rusz bezpiecznie."
+            ),
+            explanationPl = "Znak B-20 STOP zawsze wymaga całkowitego zatrzymania pojazdu — nawet wtedy, gdy na drodze poprzecznej nie widać samochodów.",
+            legalReference = "§ 21 rozporządzenia o znakach",
+            sourceIds = sourceIds
+        ),
+        IntersectionScenario(
+            id = "intersection.bent_priority_t6a",
+            titlePl = "Łamane pierwszeństwo — tabliczka T-6a",
+            category = IntersectionCategory.PRIORITY_SIGNS,
+            situationPl = "Jedziesz od dołu drogą z pierwszeństwem (D-1), ale pod znakiem wisi tabliczka T-6a pokazująca, że droga z pierwszeństwem skręca w prawo (na wschód). Ty chcesz jechać prosto. Ze wschodu (z prawej) nadjeżdża samochód i też jedzie po drodze z pierwszeństwem prosto (na zachód).",
+            diagram = IntersectionDiagramSpec(
+                layout = IntersectionLayout.FOUR_WAY,
+                priorityPattern = PriorityRoadPattern.BENT_SOUTH_TO_EAST,
+                participants = listOf(
+                    DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.STRAIGHT, "Ty (prosto z D-1)", isUserCyclist = true),
+                    DiagramParticipant("car_east", ParticipantKind.CAR, CompassDirection.EAST, TurnIntent.STRAIGHT, "Auto z D-1 (z prawej)")
+                ),
+                signs = listOf(
+                    DiagramSign(CompassDirection.SOUTH, "D-1 + T-6a"),
+                    DiagramSign(CompassDirection.EAST, "D-1 + T-6a")
+                )
+            ),
+            questionPromptPl = "Kto ma pierwszeństwo między tobą a autem z prawej strony?",
+            options = listOf(
+                AnswerOption("car", "Samochód z prawej strony — obydwoje jesteście na drodze z pierwszeństwem, więc działa reguła prawej ręki"),
+                AnswerOption("cyclist", "Ty, bo jedziesz prosto"),
+                AnswerOption("nobody", "Nikt nie ma pierwszeństwa")
+            ),
+            correctOptionIds = setOf("car"),
+            stepByStepPl = listOf(
+                "Obaj uczestnicy znajdują się na drodze z pierwszeństwem (gruba linia na T-6a łączy dół i prawo).",
+                "Między dwoma pojazdami na drodze z pierwszeństwem obowiązuje zasada prawej ręki.",
+                "Auto nadjeżdża z twojej prawej strony, więc przejeżdża przed tobą."
+            ),
+            explanationPl = "Gdy obaj kierujący wjeżdżają z odcinków oznaczonych jako droga z pierwszeństwem (gruba linia na T-6a), o kolejności między nimi decyduje zasada prawej ręki.",
+            legalReference = "§ 2 ust. 5 i § 43 rozporządzenia o znakach; Art. 25 PoRD",
+            sourceIds = sourceIds
+        ),
+        IntersectionScenario(
+            id = "intersection.roundabout_c12_a7",
+            titlePl = "Rondo ze znakami C-12 i A-7",
+            category = IntersectionCategory.ROUNDABOUT,
+            situationPl = "Zbliżasz się rowerem do ronda oznaczonego znakami C-12 (ruch okrężny) oraz A-7 (ustąp pierwszeństwa). Po obwiedni ronda z twojej lewej strony jedzie już samochód.",
+            diagram = IntersectionDiagramSpec(
+                layout = IntersectionLayout.ROUNDABOUT,
+                priorityPattern = PriorityRoadPattern.ROUNDABOUT_CIRCULATING,
+                participants = listOf(
+                    DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.RIGHT, "Ty (przed rondem)", isUserCyclist = true),
+                    DiagramParticipant("car_circ", ParticipantKind.CAR, CompassDirection.WEST, TurnIntent.STRAIGHT, "Auto na rondzie")
+                ),
+                signs = listOf(DiagramSign(CompassDirection.SOUTH, "C-12 + A-7"))
+            ),
+            questionPromptPl = "Kto ma pierwszeństwo przed wjazdem na rondo?",
+            options = listOf(
+                AnswerOption("on_roundabout", "Samochód znajdujący się już na rondzie"),
+                AnswerOption("entering", "Rowerzysta wjeżdżający na rondo"),
+                AnswerOption("turn_left", "Rowerzysta może wjechać na rondo pod prąd w lewo")
+            ),
+            correctOptionIds = setOf("on_roundabout"),
+            stepByStepPl = listOf(
+                "Znak A-7 przed rondem oznacza, że wjeżdżający ustępuje pojazdom już jadącym po rondzie.",
+                "Po rondzie zawsze poruszamy się w kierunku przeciwnym do ruchu wskazówek zegara (w prawo wokół wyspy).",
+                "Przepuść auto z lewej strony i dopiero wtedy wjedź na rondo."
+            ),
+            explanationPl = "Kombinacja C-12 + A-7 oznacza, że pierwszeństwo mają pojazdy znajdujące się już na skrzyżowaniu o ruchu okrężnym. Zawsze jedziesz w prawo wokół wyspy.",
+            legalReference = "§ 5 i § 36 rozporządzenia o znakach",
+            sourceIds = sourceIds
+        ),
+        IntersectionScenario(
+            id = "intersection.traffic_lights_s2",
+            titlePl = "Sygnalizacja świetlna i zielona strzałka S-2",
+            category = IntersectionCategory.TRAFFIC_LIGHTS,
+            situationPl = "Dojeżdżasz do skrzyżowania ze światłami. Na sygnalizatorze pali się czerwone światło, ale świeci się też zielona strzałka warunkowa S-2 w prawo. Przed pasami idą piesi.",
+            diagram = IntersectionDiagramSpec(
+                layout = IntersectionLayout.FOUR_WAY,
+                priorityPattern = PriorityRoadPattern.NONE_EQUAL,
+                participants = listOf(
+                    DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.RIGHT, "Ty (skręt w prawo)", isUserCyclist = true),
+                    DiagramParticipant("ped", ParticipantKind.PEDESTRIAN, CompassDirection.EAST, TurnIntent.LEFT, "Piesi na przejściu")
+                ),
+                signals = listOf(
+                    DiagramSignal(CompassDirection.SOUTH, "Czerwone + S-2 ↗", isGreen = false, hasGreenArrowRight = true)
+                ),
+                hasPedestrianCrossingSouth = true
+            ),
+            questionPromptPl = "Co musisz zrobić przy zielonej strzałce S-2?",
+            options = listOf(
+                AnswerOption("stop_yield", "Zatrzymać się przed sygnalizatorem, ustąpić pieszym i innym pojazdom, a potem skręcić"),
+                AnswerOption("go_no_stop", "Skręcić od razu bez zatrzymywania się"),
+                AnswerOption("go_straight", "Można też jechać prosto mimo czerwonego światła")
+            ),
+            correctOptionIds = setOf("stop_yield"),
+            stepByStepPl = listOf(
+                "Zielona strzałka S-2 zezwala na skręt tylko w kierunku strzałki i nie daje pierwszeństwa.",
+                "Najpierw musisz całkowicie zatrzymać się przed sygnalizatorem.",
+                "Następnie ustępujesz pieszym na przejściu oraz pojazdom mającym zielone światło."
+            ),
+            explanationPl = "Sygnalizator S-2 z zieloną strzałką wymaga bezwzględnego zatrzymania się przed sygnalizatorem i ustąpienia pierwszeństwa pieszym oraz pojazdom, dla których ruch jest otwarty.",
+            legalReference = "§ 96 rozporządzenia o znakach i sygnałach drogowych",
+            sourceIds = sourceIds
+        ),
+        IntersectionScenario(
+            id = "intersection.tram_and_left_turn",
+            titlePl = "Tramwaj i skręt w lewo na skrzyżowaniu",
+            category = IntersectionCategory.TRAFFIC_LIGHTS,
+            situationPl = "Na skrzyżowaniu równorzędnym (bez działających świateł i bez znaków pierwszeństwa) jedziesz rowerem od dołu i chcesz skręcić w lewo. Z naprzeciwka (z północy) jedzie tramwaj prosto.",
+            diagram = IntersectionDiagramSpec(
+                layout = IntersectionLayout.FOUR_WAY,
+                priorityPattern = PriorityRoadPattern.NONE_EQUAL,
+                participants = listOf(
+                    DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.LEFT, "Ty (skręt w lewo)", isUserCyclist = true),
+                    DiagramParticipant("tram", ParticipantKind.TRAM, CompassDirection.NORTH, TurnIntent.STRAIGHT, "Tramwaj z naprzeciwka")
+                ),
+                signs = listOf(DiagramSign(CompassDirection.SOUTH, "A-21"))
+            ),
+            questionPromptPl = "Kto ma pierwszeństwo przed skrętem w lewo?",
+            options = listOf(
+                AnswerOption("tram", "Tramwaj jadący z naprzeciwka — musisz go przepuścić"),
+                AnswerOption("cyclist", "Rowerzysta skręcający w lewo"),
+                AnswerOption("faster", "Ten, kto szybciej wjedzie na tory")
+            ),
+            correctOptionIds = setOf("tram"),
+            stepByStepPl = listOf(
+                "Skręcając w lewo, przecinasz tor ruchu pojazdów nadjeżdżających z przeciwka — musisz im ustąpić (Art. 25 ust. 1 PoRD).",
+                "Dodatkowo tramwaj ma bardzo długą drogę hamowania, a na skrzyżowaniu równorzędnym ma pierwszeństwo przed innymi pojazdami.",
+                "Zatrzymaj się bezpiecznie przed torowiskiem, przepuść tramwaj i dopiero potem dokończ skręt."
+            ),
+            explanationPl = "Skręcając w lewo, ustępujesz pojazdom jadącym z przeciwnego kierunku na wprost lub w prawo. Ponadto tramwaj na skrzyżowaniu równorzędnym ma pierwszeństwo bez względu na stronę, z której nadjeżdża.",
+            legalReference = "Art. 25 ust. 1 i 2 PoRD",
+            sourceIds = sourceIds
+        )
+    )
+}

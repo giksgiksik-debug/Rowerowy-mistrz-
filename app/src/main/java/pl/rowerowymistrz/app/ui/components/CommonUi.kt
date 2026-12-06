@@ -1,0 +1,350 @@
+package pl.rowerowymistrz.app.ui.components
+
+import android.graphics.Picture
+import android.util.LruCache
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.caverock.androidsvg.SVG
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import pl.rowerowymistrz.app.ui.theme.BrandColors
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+private object SvgPictureCache {
+    private val cache = LruCache<String, Picture>(64)
+
+    fun get(key: String): Picture? = synchronized(cache) { cache.get(key) }
+
+    fun put(key: String, picture: Picture) {
+        synchronized(cache) { cache.put(key, picture) }
+    }
+}
+
+@Composable
+internal fun RoadSignSvg(
+    assetKey: String?,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    plateColor: Color = BrandColors.SignPlateBg
+) {
+    if (assetKey == null) {
+        SignImageFallback(
+            message = "Grafika w weryfikacji",
+            modifier = modifier,
+            contentDescription = contentDescription,
+            plateColor = plateColor
+        )
+        return
+    }
+
+    val context = LocalContext.current
+    val cached = SvgPictureCache.get(assetKey)
+    val pictureResult = produceState<Result<Picture>?>(
+        initialValue = cached?.let { Result.success(it) },
+        key1 = assetKey
+    ) {
+        if (cached != null) {
+            value = Result.success(cached)
+            return@produceState
+        }
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val svg = SVG.getFromAsset(context.assets, assetKey)
+                val existingBox = svg.documentViewBox
+                if (existingBox == null) {
+                    val docW = svg.documentWidth
+                    val docH = svg.documentHeight
+                    if (docW > 0f && docH > 0f) {
+                        svg.setDocumentViewBox(0f, 0f, docW, docH)
+                    }
+                }
+                val effectiveBox = svg.documentViewBox
+                val srcW = when {
+                    effectiveBox != null && effectiveBox.width() > 0f -> effectiveBox.width()
+                    svg.documentWidth > 0f -> svg.documentWidth
+                    else -> 512f
+                }
+                val srcH = when {
+                    effectiveBox != null && effectiveBox.height() > 0f -> effectiveBox.height()
+                    svg.documentHeight > 0f -> svg.documentHeight
+                    else -> 512f
+                }
+                val scale = 512f / maxOf(srcW, srcH)
+                val picW = (srcW * scale).roundToInt().coerceAtLeast(1)
+                val picH = (srcH * scale).roundToInt().coerceAtLeast(1)
+                svg.setDocumentWidth(picW.toFloat())
+                svg.setDocumentHeight(picH.toFloat())
+                svg.renderToPicture(picW, picH).also { rendered ->
+                    if (rendered.width > 0 && rendered.height > 0) {
+                        SvgPictureCache.put(assetKey, rendered)
+                    }
+                }
+            }
+        }
+    }.value
+
+    val picture = pictureResult?.getOrNull()
+    if (picture == null || picture.width <= 0 || picture.height <= 0) {
+        SignImageFallback(
+            message = if (pictureResult == null) "Ładowanie…" else "Grafika niedostępna",
+            modifier = modifier,
+            contentDescription = contentDescription,
+            plateColor = plateColor
+        )
+        return
+    }
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(plateColor)
+            .padding(6.dp)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawIntoCanvas { composeCanvas ->
+                val canvas = composeCanvas.nativeCanvas
+                val saveCount = canvas.save()
+                val scale = min(size.width / picture.width, size.height / picture.height)
+                val drawnW = picture.width * scale
+                val drawnH = picture.height * scale
+                val left = (size.width - drawnW) / 2f
+                val top = (size.height - drawnH) / 2f
+                canvas.clipRect(left, top, left + drawnW, top + drawnH)
+                canvas.translate(left, top)
+                canvas.scale(scale, scale)
+                canvas.drawPicture(picture)
+                canvas.restoreToCount(saveCount)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignImageFallback(
+    message: String,
+    modifier: Modifier,
+    contentDescription: String,
+    plateColor: Color
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(plateColor)
+            .padding(8.dp)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = message,
+            color = BrandColors.MutedInk,
+            style = MaterialTheme.typography.labelSmall
+        )
+    }
+}
+
+@Composable
+internal fun ModuleTopBar(
+    title: String,
+    backLabel: String,
+    badgeText: String,
+    badgeBg: Color = BrandColors.GreenTint,
+    badgeFg: Color = BrandColors.Forest,
+    onBack: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        OutlinedButton(
+            onClick = onBack,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.sizeIn(minHeight = 44.dp)
+        ) {
+            Text(text = backLabel, fontWeight = FontWeight.SemiBold)
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "ROWEROWY MISTRZ",
+                color = BrandColors.MutedInk,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp
+            )
+            Text(
+                text = title,
+                color = BrandColors.Ink,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Surface(color = badgeBg, shape = RoundedCornerShape(50)) {
+            Text(
+                text = badgeText,
+                color = badgeFg,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+internal fun InfoBlockCard(
+    title: String,
+    body: String,
+    accentColor: Color = BrandColors.Forest,
+    containerColor: Color = BrandColors.White
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = title,
+                color = accentColor,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = body,
+                color = BrandColors.Ink,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
+}
+
+@Composable
+internal fun QuizOptionCard(
+    text: String,
+    chosen: Boolean,
+    isCorrectOption: Boolean,
+    submitted: Boolean,
+    isMultiChoice: Boolean,
+    onClick: () -> Unit
+) {
+    val containerColor = when {
+        submitted && isCorrectOption -> BrandColors.GreenTint
+        submitted && chosen && !isCorrectOption -> BrandColors.ErrorBg
+        chosen -> BrandColors.YellowTint
+        else -> BrandColors.White
+    }
+    val borderColor = when {
+        submitted && isCorrectOption -> BrandColors.Forest
+        submitted && chosen && !isCorrectOption -> BrandColors.ErrorInk
+        chosen -> BrandColors.AmberAccent
+        else -> Color(0xFFDCE3DD)
+    }
+    val indicator = when {
+        submitted && isCorrectOption -> "✓"
+        submitted && chosen && !isCorrectOption -> "✕"
+        isMultiChoice && chosen -> "☑"
+        isMultiChoice -> "☐"
+        chosen -> "●"
+        else -> "○"
+    }
+    val indicatorColor = when {
+        submitted && isCorrectOption -> BrandColors.Forest
+        submitted && chosen && !isCorrectOption -> BrandColors.ErrorInk
+        else -> BrandColors.Forest
+    }
+    val statusSuffix = when {
+        submitted && isCorrectOption && chosen -> "Poprawna odpowiedź (wybrana)"
+        submitted && isCorrectOption -> "Poprawna odpowiedź"
+        submitted && chosen && !isCorrectOption -> "Błędna odpowiedź"
+        else -> null
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .sizeIn(minHeight = 52.dp)
+            .semantics { selected = chosen }
+            .clickable(
+                enabled = !submitted,
+                role = if (isMultiChoice) Role.Checkbox else Role.RadioButton,
+                onClick = onClick
+            ),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(1.5.dp, borderColor),
+        shape = RoundedCornerShape(15.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = indicator,
+                color = indicatorColor,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = text,
+                    color = BrandColors.Ink,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (chosen || (submitted && isCorrectOption)) FontWeight.SemiBold else FontWeight.Normal
+                )
+                if (statusSuffix != null) {
+                    Text(
+                        text = statusSuffix,
+                        color = indicatorColor,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}

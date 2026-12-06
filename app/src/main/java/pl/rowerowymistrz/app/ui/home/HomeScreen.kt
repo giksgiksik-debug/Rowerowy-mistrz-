@@ -25,6 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,27 +35,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private val CanvasColor = Color(0xFFF5F7F1)
-private val InkColor = Color(0xFF1D2B27)
-private val MutedColor = Color(0xFF64716A)
-private val ForestColor = Color(0xFF205C46)
-private val ForestDarkColor = Color(0xFF123B30)
-private val YellowColor = Color(0xFFFFD166)
-private val GreenTint = Color(0xFFE2F0E6)
-private val BlueTint = Color(0xFFE3F2F7)
-private val YellowTint = Color(0xFFFFF1C9)
+import pl.rowerowymistrz.app.BuildConfig
+import pl.rowerowymistrz.app.domain.education.IntersectionCatalog
+import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
+import pl.rowerowymistrz.app.domain.progress.LearningProgress
+import pl.rowerowymistrz.app.ui.intersections.IntersectionLearningScreen
+import pl.rowerowymistrz.app.ui.practice.PracticeTestScreen
+import pl.rowerowymistrz.app.ui.theme.BrandColors
 
 @Composable
-fun HomeScreen(onSelectModule: (StudyModule) -> Unit) {
+fun HomeScreen(
+    progress: LearningProgress = LearningProgress.EMPTY,
+    onSelectModule: (StudyModule) -> Unit,
+    onOpenInfo: () -> Unit = {}
+) {
+    val totalSigns = RoadSignLearningCatalog.signs.size
+    val totalLessons = RoadSignLearningCatalog.lessons.size
+    val totalScenarios = IntersectionCatalog.scenarios.size
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(CanvasColor)
+            .background(BrandColors.Canvas)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         val isWide = maxWidth >= 620.dp
@@ -67,14 +74,20 @@ fun HomeScreen(onSelectModule: (StudyModule) -> Unit) {
                 .padding(horizontal = horizontalPadding, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Header()
+            Header(onOpenInfo = onOpenInfo)
 
             WelcomeCard(
+                hasStarted = progress.hasAnyActivity,
                 modifier = Modifier.fillMaxWidth(),
                 onStart = { onSelectModule(StudyModule.ROAD_SIGNS) }
             )
 
-            ProgressCard()
+            ProgressCard(
+                progress = progress,
+                totalSigns = totalSigns,
+                totalLessons = totalLessons,
+                totalScenarios = totalScenarios
+            )
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -82,12 +95,12 @@ fun HomeScreen(onSelectModule: (StudyModule) -> Unit) {
                         text = "Wybierz swój trening",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = InkColor
+                        color = BrandColors.Ink
                     )
                     Text(
                         text = "Małe kroki prowadzą do wielkich umiejętności.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MutedColor
+                        color = BrandColors.MutedInk
                     )
                 }
 
@@ -98,20 +111,23 @@ fun HomeScreen(onSelectModule: (StudyModule) -> Unit) {
                     ) {
                         ModuleCard(
                             module = StudyModule.ROAD_SIGNS,
+                            metricBadge = "${progress.completedLessonIds.size}/$totalLessons lekcji",
                             modifier = Modifier.weight(1f),
-                            tint = GreenTint,
+                            tint = BrandColors.GreenTint,
                             onClick = onSelectModule
                         )
                         ModuleCard(
                             module = StudyModule.INTERSECTIONS,
+                            metricBadge = "${progress.completedScenarioIds.size}/$totalScenarios sytuacji",
                             modifier = Modifier.weight(1f),
-                            tint = BlueTint,
+                            tint = BrandColors.BlueTint,
                             onClick = onSelectModule
                         )
                         ModuleCard(
                             module = StudyModule.PRACTICE_TEST,
+                            metricBadge = progress.bestTestPercentage?.let { "Rekord: $it%" } ?: "Symulacja",
                             modifier = Modifier.weight(1f),
-                            tint = YellowTint,
+                            tint = BrandColors.YellowTint,
                             onClick = onSelectModule
                         )
                     }
@@ -119,17 +135,20 @@ fun HomeScreen(onSelectModule: (StudyModule) -> Unit) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         ModuleCard(
                             module = StudyModule.ROAD_SIGNS,
-                            tint = GreenTint,
+                            metricBadge = "${progress.completedLessonIds.size}/$totalLessons lekcji • ${progress.learnedSignIds.size}/$totalSigns znaków",
+                            tint = BrandColors.GreenTint,
                             onClick = onSelectModule
                         )
                         ModuleCard(
                             module = StudyModule.INTERSECTIONS,
-                            tint = BlueTint,
+                            metricBadge = "${progress.completedScenarioIds.size}/$totalScenarios ukończonych scenariuszy",
+                            tint = BrandColors.BlueTint,
                             onClick = onSelectModule
                         )
                         ModuleCard(
                             module = StudyModule.PRACTICE_TEST,
-                            tint = YellowTint,
+                            metricBadge = progress.bestTestPercentage?.let { "Najlepszy wynik: $it%" } ?: "Symulacja treningowa",
+                            tint = BrandColors.YellowTint,
                             onClick = onSelectModule
                         )
                     }
@@ -137,37 +156,47 @@ fun HomeScreen(onSelectModule: (StudyModule) -> Unit) {
             }
 
             Surface(
-                color = Color(0xFFEAF0E9),
+                color = BrandColors.SoftCardBg,
                 shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClickLabel = "Otwórz informacje i źródła", onClick = onOpenInfo)
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.Top,
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(text = "💡", fontSize = 24.sp)
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "💡",
+                        fontSize = 24.sp,
+                        modifier = Modifier.clearAndSetSemantics {}
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         Text(
-                            text = "Tutaj liczy się nauka",
+                            text = "Nauka offline i źródła prawne",
                             fontWeight = FontWeight.SemiBold,
-                            color = InkColor
+                            color = BrandColors.Ink
                         )
                         Text(
-                            text = "Ćwicz we własnym tempie. Postępy i zapisy lekcji pojawią się w kolejnych etapach rozwoju aplikacji.",
+                            text = "Aplikacja działa bez internetu i reklam. Kliknij, aby zobaczyć podstawy prawne, zasady prywatności lub wyzerować postępy.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MutedColor
+                            color = BrandColors.MutedInk
                         )
                     }
+                    Text("›", color = BrandColors.Forest, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
             Text(
-                text = "WERSJA ROBOCZA • 0.1.0",
+                text = "ROWEROWY MISTRZ • WERSJA ${BuildConfig.VERSION_NAME}",
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 8.dp),
-                color = MutedColor,
+                color = BrandColors.MutedInk,
                 style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
                 letterSpacing = 1.4.sp
@@ -177,7 +206,7 @@ fun HomeScreen(onSelectModule: (StudyModule) -> Unit) {
 }
 
 @Composable
-private fun Header() {
+private fun Header(onOpenInfo: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -187,10 +216,14 @@ private fun Header() {
             modifier = Modifier
                 .size(48.dp)
                 .clip(CircleShape)
-                .background(ForestColor),
+                .background(BrandColors.Forest),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = "🚲", fontSize = 25.sp)
+            Text(
+                text = "🚲",
+                fontSize = 25.sp,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
         }
 
         Column(
@@ -202,22 +235,26 @@ private fun Header() {
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp,
-                color = MutedColor
+                color = BrandColors.MutedInk
             )
             Text(
                 text = "MISTRZ",
                 fontSize = 21.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.sp,
-                color = InkColor
+                color = BrandColors.Ink
             )
         }
 
-        Surface(color = Color.White, shape = RoundedCornerShape(50)) {
+        Surface(
+            color = BrandColors.White,
+            shape = RoundedCornerShape(50),
+            modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Informacje o aplikacji", onClick = onOpenInfo)
+        ) {
             Text(
-                text = "START",
-                modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
-                color = ForestColor,
+                text = "ŹRÓDŁA",
+                modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                color = BrandColors.Forest,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
@@ -228,13 +265,14 @@ private fun Header() {
 
 @Composable
 private fun WelcomeCard(
+    hasStarted: Boolean,
     modifier: Modifier = Modifier,
     onStart: () -> Unit
 ) {
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(28.dp))
-            .background(ForestDarkColor)
+            .background(BrandColors.ForestDark)
     ) {
         Box(
             modifier = Modifier
@@ -259,7 +297,7 @@ private fun WelcomeCard(
         ) {
             Surface(color = Color(0xFF2E5A46), shape = RoundedCornerShape(50)) {
                 Text(
-                    text = "🚴  TWOJA PRZYGODA ZACZYNA SIĘ TUTAJ",
+                    text = "KURS DO KARTY ROWEROWEJ",
                     modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
                     color = Color(0xFFD7F0DE),
                     fontSize = 10.sp,
@@ -271,18 +309,18 @@ private fun WelcomeCard(
             Text(
                 text = "Każda trasa\nzaczyna się od wiedzy.",
                 modifier = Modifier.fillMaxWidth(0.88f),
-                color = Color.White,
-                fontSize = 30.sp,
-                lineHeight = 35.sp,
+                color = BrandColors.White,
+                fontSize = 28.sp,
+                lineHeight = 33.sp,
                 fontWeight = FontWeight.ExtraBold
             )
 
             Text(
-                text = "Ucz się zasad ruchu drogowego, ćwicz spryt i przygotuj się do bezpiecznej jazdy na rowerze.",
-                modifier = Modifier.fillMaxWidth(0.92f),
+                text = "Ucz się polskich znaków, ćwicz pierwszeństwo na skrzyżowaniach i sprawdź wiedzę w testach treningowych.",
+                modifier = Modifier.fillMaxWidth(0.94f),
                 color = Color(0xFFE0EBE3),
                 style = MaterialTheme.typography.bodyMedium,
-                lineHeight = 22.sp
+                lineHeight = 21.sp
             )
 
             Spacer(modifier = Modifier.height(2.dp))
@@ -290,14 +328,14 @@ private fun WelcomeCard(
             Button(
                 onClick = onStart,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = YellowColor,
-                    contentColor = InkColor
+                    containerColor = BrandColors.Sunflower,
+                    contentColor = BrandColors.Ink
                 ),
                 shape = RoundedCornerShape(15.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Zacznij od znaków",
+                    text = if (hasStarted) "Kontynuuj naukę" else "Zacznij od znaków",
                     modifier = Modifier.padding(vertical = 5.dp),
                     fontWeight = FontWeight.Bold
                 )
@@ -309,54 +347,84 @@ private fun WelcomeCard(
 }
 
 @Composable
-private fun ProgressCard() {
+private fun ProgressCard(
+    progress: LearningProgress,
+    totalSigns: Int,
+    totalLessons: Int,
+    totalScenarios: Int
+) {
+    val totalUnits = totalLessons + totalScenarios
+    val doneUnits = progress.completedLessonIds.size + progress.completedScenarioIds.size
+    val overallFraction = if (totalUnits <= 0) 0f else (doneUnits.toFloat() / totalUnits).coerceIn(0f, 1f)
+
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = BrandColors.White),
         shape = RoundedCornerShape(22.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(BrandColors.YellowTint),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "🧭",
+                        fontSize = 26.sp,
+                        modifier = Modifier.clearAndSetSemantics {}
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = "Twoja droga do karty",
+                        color = BrandColors.Ink,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (progress.hasAnyActivity) {
+                            "Ukończono $doneUnits z $totalUnits modułów • poznano ${progress.learnedSignIds.size}/$totalSigns znaków"
+                        } else {
+                            "Postęp zapisywany lokalnie na tym urządzeniu"
+                        },
+                        color = BrandColors.MutedInk,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                Surface(color = BrandColors.GreenTint, shape = RoundedCornerShape(10.dp)) {
+                    Text(
+                        text = "${(overallFraction * 100).toInt()}%",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        color = BrandColors.Forest,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            LinearProgressIndicator(
+                progress = { overallFraction },
                 modifier = Modifier
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(17.dp))
-                    .background(YellowTint),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = "🧭", fontSize = 27.sp)
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = "Twoja droga do karty",
-                    color = InkColor,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Pierwsze lekcje czekają na Ciebie",
-                    color = MutedColor,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            Surface(color = GreenTint, shape = RoundedCornerShape(10.dp)) {
-                Text(
-                    text = "START",
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                    color = ForestColor,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp
-                )
-            }
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(50)),
+                color = BrandColors.Forest,
+                trackColor = BrandColors.GreenTint
+            )
         }
     }
 }
@@ -364,6 +432,7 @@ private fun ProgressCard() {
 @Composable
 private fun ModuleCard(
     module: StudyModule,
+    metricBadge: String,
     modifier: Modifier = Modifier,
     tint: Color,
     onClick: (StudyModule) -> Unit
@@ -371,9 +440,9 @@ private fun ModuleCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = "Otwórz moduł") { onClick(module) },
+            .clickable(role = Role.Button, onClickLabel = "Otwórz moduł ${module.title}") { onClick(module) },
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = BrandColors.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -391,38 +460,40 @@ private fun ModuleCard(
                         .background(tint),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = module.emoji, fontSize = 27.sp)
+                    Text(
+                        text = module.emoji,
+                        fontSize = 27.sp,
+                        modifier = Modifier.clearAndSetSemantics {}
+                    )
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                Text(text = "↗", color = MutedColor, fontSize = 22.sp)
+                Text("↗", color = BrandColors.MutedInk, fontSize = 22.sp)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
                     text = module.title,
-                    color = InkColor,
+                    color = BrandColors.Ink,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = module.subtitle,
-                    color = MutedColor,
+                    color = BrandColors.MutedInk,
                     style = MaterialTheme.typography.bodySmall,
                     lineHeight = 18.sp
                 )
             }
 
-            Text(
-                text = when (module) {
-                    StudyModule.ROAD_SIGNS -> "ZACZNIJ NAUKĘ"
-                    StudyModule.INTERSECTIONS -> "POZNAJ MODUŁ"
-                    StudyModule.PRACTICE_TEST -> "ZOBACZ TRENING"
-                },
-                color = ForestColor,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.7.sp
-            )
+            Surface(color = BrandColors.SoftCardBg, shape = RoundedCornerShape(50)) {
+                Text(
+                    text = metricBadge,
+                    color = BrandColors.Forest,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+            }
         }
     }
 }
@@ -430,163 +501,32 @@ private fun ModuleCard(
 @Composable
 fun ModuleScreen(
     module: StudyModule,
+    progress: LearningProgress = LearningProgress.EMPTY,
+    onToggleLessonCompleted: (String) -> Unit = {},
+    onToggleSignLearned: (String) -> Unit = {},
+    onScenarioCompleted: (String) -> Unit = {},
+    onTestCompleted: (modeId: String, score: Int, total: Int, correctIds: Set<String>, missedIds: Set<String>) -> Unit = { _, _, _, _, _ -> },
     onBack: () -> Unit
 ) {
-    if (module == StudyModule.ROAD_SIGNS) {
-        RoadSignLearningScreen(onBack = onBack)
-        return
-    }
-
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(CanvasColor)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-    ) {
-        val horizontalPadding = if (maxWidth >= 620.dp) 32.dp else 20.dp
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = horizontalPadding, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            Button(
-                onClick = onBack,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
-                    contentColor = ForestColor
-                ),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Text(text = "←  Wróć do startu", fontWeight = FontWeight.SemiBold)
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(
-                            when (module) {
-                                StudyModule.ROAD_SIGNS -> GreenTint
-                                StudyModule.INTERSECTIONS -> BlueTint
-                                StudyModule.PRACTICE_TEST -> YellowTint
-                            }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = module.emoji, fontSize = 38.sp)
-                }
-
-                Text(
-                    text = module.title,
-                    color = InkColor,
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = module.subtitle,
-                    color = MutedColor,
-                    style = MaterialTheme.typography.bodyLarge,
-                    lineHeight = 24.sp
-                )
-            }
-
-            Surface(
-                color = ForestDarkColor,
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = module.status,
-                        color = YellowColor,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    )
-                    Text(
-                        text = if (module == StudyModule.ROAD_SIGNS) {
-                            "Zbuduj pewność krok po kroku."
-                        } else {
-                            "Pracujemy nad tym modułem."
-                        },
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (module == StudyModule.ROAD_SIGNS) {
-                            "To początek ścieżki nauki. Kolejne ekrany dodamy po sprawdzeniu treści i źródeł."
-                        } else {
-                            "Ten ekran pokazuje plan nauki. Pełne ćwiczenia pojawią się w kolejnych etapach."
-                        },
-                        color = Color(0xFFE0EBE3),
-                        style = MaterialTheme.typography.bodyMedium,
-                        lineHeight = 22.sp
-                    )
-                }
-            }
-
-            Text(
-                text = "Co znajdziesz w module",
-                color = InkColor,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-
-            module.topics.forEachIndexed { index, topic ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(GreenTint),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = (index + 1).toString(),
-                                color = ForestColor,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(
-                                text = topic.title,
-                                color = InkColor,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = topic.description,
-                                color = MutedColor,
-                                style = MaterialTheme.typography.bodyMedium,
-                                lineHeight = 21.sp
-                            )
-                        }
-                    }
-                }
-            }
-
-            Text(
-                text = "Treści edukacyjne zostaną zweryfikowane przed dodaniem konkretnych pytań i odpowiedzi.",
-                color = MutedColor,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-        }
+    when (module) {
+        StudyModule.ROAD_SIGNS -> RoadSignLearningScreen(
+            progress = progress,
+            onToggleLessonCompleted = onToggleLessonCompleted,
+            onToggleSignLearned = onToggleSignLearned,
+            onQuizCompleted = { score, total, correctIds, missedIds ->
+                onTestCompleted("signs_quiz", score, total, correctIds, missedIds)
+            },
+            onBack = onBack
+        )
+        StudyModule.INTERSECTIONS -> IntersectionLearningScreen(
+            progress = progress,
+            onScenarioCompleted = onScenarioCompleted,
+            onBack = onBack
+        )
+        StudyModule.PRACTICE_TEST -> PracticeTestScreen(
+            progress = progress,
+            onTestCompleted = onTestCompleted,
+            onBack = onBack
+        )
     }
 }
