@@ -43,8 +43,11 @@
    - Создан `docs/WORK_LOG.md` и добавлена ссылка в `README.md`.
    - В `AGENTS.md` закреплено обязательное правило: перед началом любой задачи сверяться с `docs/WORK_LOG.md` и `README.md`, а по завершении работы обновлять `docs/WORK_LOG.md` и `README.md`.
 
-6. **Подключение плагина скиллов `Superpowers` (`obra/superpowers` v7.0.2)**
+6. **`2cb5432` — Подключение плагина скиллов `Superpowers` (`obra/superpowers` v7.0.2)**
    - В `.agents/plugins/superpowers/` установлены `plugin.json`, `LICENSE` (MIT), `README.md`, `assets/antigravity-logo.png` и `15` скиллов (`brainstorming`, `diagnosing-superpowers`, `dispatching-parallel-agents`, `executing-plans`, `finishing-a-development-branch`, `receiving-code-review`, `requesting-code-review`, `subagent-driven-development`, `systematic-debugging`, `test-driven-development`, `using-git-worktrees`, `using-superpowers`, `verification-before-completion`, `writing-plans`, `writing-skills`).
+
+7. **Подключение набора скиллов `UI/UX Pro Max` (`nextlevelbuilder/ui-ux-pro-max-skill` v2.15.0)**
+   - В `.agents/skills/` установлен основной скилл `ui-ux-pro-max` (`SKILL.md` для Antigravity, базы `data/` включая `stacks/jetpack-compose.csv`, скрипты поиска `scripts/search.py`, лицензия MIT) и `6` сопутствующих скиллов (`banner-design`, `brand`, `design`, `design-system`, `slides`, `ui-styling`).
 
 ---
 
