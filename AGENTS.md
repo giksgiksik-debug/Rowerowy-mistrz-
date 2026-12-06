@@ -15,7 +15,8 @@
 ## 2. Рабочий процесс
 ### Перед правками
 - Определи назначение проекта, язык, framework, версии SDK и способ сборки.
-- Прочитай AGENTS.md, README, ТЗ, структуру проекта, конфигурации, тесты и workflow в .github/workflows/.
+- Прочитай `AGENTS.md`, `README.md`, `docs/WORK_LOG.md`, `docs/DEVELOPMENT_PLAN.md`, ТЗ, структуру проекта, конфигурации, тесты и workflow в `.github/workflows/`.
+- Перед началом любой новой задачи обязательно сверься с `docs/WORK_LOG.md` и `README.md`, чтобы учитывать текущую точку возврата, статус ветки/CI и актуальный список незавершённых задач.
 - Проверь ветку, состояние Git, последние коммиты и незакоммиченные изменения.
 - Проследи поток данных через модели, сервисы, хранилища и UI; найди существующую реализацию до создания новой.
 - Для больших задач составь приоритетный аудит с доказательствами, рисками и предлагаемыми исправлениями.
@@ -33,6 +34,7 @@
 - Выполни git diff --check и доступные тесты/статические проверки.
 - Убедись, что нет секретов, случайных файлов и незапрошенных изменений.
 - Чётко раздели выполненные проверки и те, что не удалось выполнить.
+- По окончании работы обязательно обнови `docs/WORK_LOG.md` (внесённые изменения, коммит/ветка, статус CI, следующие шаги) и `README.md` (если изменились модули, функциональность, счётчики контента, ссылки на документы или статус проекта).
 
 ## 3. Git и ветки
 1. Перед изменениями проверь: git status --short, git branch --show-current, git log -5 --oneline.
@@ -93,6 +95,7 @@
 - [ ] Нет секретов, лишних файлов и незапрошенных изменений.
 - [ ] Коммит/push подтверждены фактическим результатом.
 - [ ] APK передан только при успешной сборке и получении артефакта.
+- [ ] По итогам работы обновлены `docs/WORK_LOG.md` и `README.md`.
 
 ## 10. Итоговый отчёт
 После задачи сообщай: (1) что обнаружено, (2) какие файлы и поведение изменены, (3) какие проверки реально выполнены, (4) ветку/коммит/push и статус Actions, если доступны, (5) путь к APK только если он реально получен, (6) что осталось непроверенным.
@@ -114,7 +117,7 @@
 These instructions apply to this repository and should be followed for every coding task.
 
 ## 1. Before changing code
-1. Inspect the relevant source files, current branch, recent commits, and workflow configuration.
+1. Inspect the relevant source files, `README.md`, `docs/WORK_LOG.md`, `docs/DEVELOPMENT_PLAN.md`, current branch, recent commits, and workflow configuration before starting work.
 2. State the audit findings before proposing broad changes. Do not assume that a file or feature exists without checking it.
 3. Make a backup before editing existing files. In GitHub-only workflows, keep changes isolated on a feature branch so the previous commit remains recoverable.
 4. Identify the smallest coherent change that solves the problem. Avoid unrelated rewrites.
@@ -158,7 +161,8 @@ These instructions apply to this repository and should be followed for every cod
 5. Review changed files, imports, nullability, state handling, accessibility, and edge cases.
 6. Run static checks/tests/build in GitHub Actions.
 7. Inspect CI results and artifact.
-8. Report exactly what changed, what was verified, any unresolved issue, and the branch/PR links.
+8. Update `docs/WORK_LOG.md` and `README.md` (when modules, counts, docs, or project status changed) so the next session has an accurate handoff state.
+9. Report exactly what changed, what was verified, any unresolved issue, and the branch/PR links.
 
 ## 7. First-screen scope
 The initial home screen is a foundation, not the complete app. Keep learning modules clearly marked by readiness. Do not fake progress, store user data without a persistence design, or present placeholder material as verified curriculum.
