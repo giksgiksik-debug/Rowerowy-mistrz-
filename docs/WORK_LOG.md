@@ -39,9 +39,12 @@
      - 3D-столбики с миниатюрами реальных SVG-знаков (`RoadSignSvg`, включая составные `D-1 + T-6a` и `C-12 + A-7`) и графическим светофором (`S-1` / `S-2`);
      - 3D-модели велосипедиста, автомобиля, трамвая и пешехода с сортировкой глубины и плавной анимацией проезда по фазам после ответа (`↺ Powtórz ruch`).
 
-5. **`1133a12` и правило ведения журнала в `AGENTS.md`**
+5. **`1133a12` и `56f3843` — Журнал разработки и правила в `AGENTS.md`**
    - Создан `docs/WORK_LOG.md` и добавлена ссылка в `README.md`.
    - В `AGENTS.md` закреплено обязательное правило: перед началом любой задачи сверяться с `docs/WORK_LOG.md` и `README.md`, а по завершении работы обновлять `docs/WORK_LOG.md` и `README.md`.
+
+6. **Подключение плагина скиллов `Superpowers` (`obra/superpowers` v7.0.2)**
+   - В `.agents/plugins/superpowers/` установлены `plugin.json`, `LICENSE` (MIT), `README.md`, `assets/antigravity-logo.png` и `15` скиллов (`brainstorming`, `diagnosing-superpowers`, `dispatching-parallel-agents`, `executing-plans`, `finishing-a-development-branch`, `receiving-code-review`, `requesting-code-review`, `subagent-driven-development`, `systematic-debugging`, `test-driven-development`, `using-git-worktrees`, `using-superpowers`, `verification-before-completion`, `writing-plans`, `writing-skills`).
 
 ---
 
