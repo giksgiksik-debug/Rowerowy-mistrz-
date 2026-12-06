@@ -158,14 +158,6 @@ internal fun RoadSignSvg(
     }
 }
 
-internal fun quizSignContentDescription(prompt: String, signCode: String): String {
-    return if (prompt.contains(signCode, ignoreCase = true)) {
-        "Ilustracja znaku $signCode"
-    } else {
-        "Ilustracja znaku drogowego do rozpoznania w pytaniu"
-    }
-}
-
 @Composable
 private fun SignImageFallback(
     message: String,
@@ -240,14 +232,6 @@ internal fun ModuleTopBar(
     }
 }
 
-internal fun quizSignContentDescription(prompt: String, signCode: String): String {
-    return if (prompt.contains(signCode, ignoreCase = true)) {
-        "Ilustracja znaku $signCode"
-    } else {
-        "Ilustracja znaku drogowego do rozpoznania w pytaniu"
-    }
-}
-
 @Composable
 internal fun InfoBlockCard(
     title: String,
@@ -277,14 +261,6 @@ internal fun InfoBlockCard(
                 style = MaterialTheme.typography.bodyMedium
             )
         }
-    }
-}
-
-internal fun quizSignContentDescription(prompt: String, signCode: String): String {
-    return if (prompt.contains(signCode, ignoreCase = true)) {
-        "Ilustracja znaku $signCode"
-    } else {
-        "Ilustracja znaku drogowego do rozpoznania w pytaniu"
     }
 }
 
