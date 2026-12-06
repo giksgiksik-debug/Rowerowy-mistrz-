@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -343,7 +344,8 @@ private fun ScenarioListCard(
                     text = if (completed) "✓" else "🚦",
                     color = if (completed) BrandColors.Forest else BrandColors.BlueAccent,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 18.sp,
+                    modifier = Modifier.clearAndSetSemantics {}
                 )
             }
             Column(
@@ -367,7 +369,12 @@ private fun ScenarioListCard(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            Text("›", color = BrandColors.BlueAccent, fontSize = 24.sp)
+            Text(
+                text = "›",
+                color = BrandColors.BlueAccent,
+                fontSize = 24.sp,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
         }
     }
 }

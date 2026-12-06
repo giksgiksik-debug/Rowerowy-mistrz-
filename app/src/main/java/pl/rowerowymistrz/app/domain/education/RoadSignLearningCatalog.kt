@@ -49,6 +49,13 @@ object RoadSignLearningCatalog {
         url = "https://eli.gov.pl/api/acts/DU/2011/30/151/text.html",
         checkedAt = CHECKED_AT
     )
+    private val helmetAmendmentSource = ContentSource(
+        id = "pl-traffic-law-helmet-2025-1676",
+        title = "Ustawa z dnia 17 października 2025 r. o zmianie ustawy — Prawo o ruchu drogowym oraz niektórych innych ustaw (obowiązkowy kask do 16 lat)",
+        publisher = "Dziennik Ustaw / ELI",
+        url = "https://eli.gov.pl/eli/DU/2025/1676/ogl",
+        checkedAt = "2026-12-06"
+    )
 
     val sources = listOf(
         legalSource,
@@ -56,7 +63,8 @@ object RoadSignLearningCatalog {
         technicalSource,
         trafficLawSource,
         vehicleTechSource,
-        driversActSource
+        driversActSource,
+        helmetAmendmentSource
     )
     private val signSources = setOf(legalSource.id, amendmentSource.id, technicalSource.id)
 
@@ -439,11 +447,11 @@ object RoadSignLearningCatalog {
         ),
         RoadRule(
             id = "pl.rule.helmet_safety_recommendation",
-            titlePl = "Kask rowerowy i odblaski (bezpieczeństwo)",
-            explanationPl = "Zawsze noś dobrze dopasowany kask rowerowy oraz elementy odblaskowe, szczególnie po zmroku i poza obszarem zabudowanym — chronią głowę i pomagają kierowcom wcześniej cię zobaczyć. Przed każdą jazdą sprawdź aktualne wymagania szkolne i przepisy dotyczące obowiązku kasku.",
-            classification = RuleClassification.SAFETY_RECOMMENDATION,
-            sourceIds = setOf(trafficLawSource.id),
-            legalReference = "Zalecenie bezpieczeństwa ruchu drogowego"
+            titlePl = "Obowiązkowy kask ochronny do 16 lat i odblaski",
+            explanationPl = "Od 3 czerwca 2026 r. kierujący rowerem (a także hulajnogą elektryczną lub UTO), który nie ukończył 16 lat, ma obowiązek używać podczas jazdy kasku ochronnego odpowiadającego właściwym warunkom technicznym. Kask jest też obowiązkowy dla dzieci do 7 lat przewożonych na rowerze (z wyjątkami wynikającymi z konstrukcji fotelika lub przyczepki z pasami). Po ukończeniu 16 lat kask nadal jest mocno zalecany, podobnie jak elementy odblaskowe poprawiające widoczność.",
+            classification = RuleClassification.LEGAL_REQUIREMENT,
+            sourceIds = setOf(trafficLawSource.id, helmetAmendmentSource.id),
+            legalReference = "Art. 33 ust. 1b i ust. 2 PoRD (Dz.U. 2025 poz. 1676, obow. od 3.06.2026 r.)"
         ),
         RoadRule(
             id = "pl.rule.hierarchy_of_control",
@@ -631,8 +639,8 @@ object RoadSignLearningCatalog {
                 ),
                 LessonSection(
                     id = "lesson.safety.section-3",
-                    headingPl = "Obowiązkowy sprzęt i bezpieczeństwo",
-                    bodyPl = "Sprawny rower musi mieć z przodu światło białe lub żółte selektywne, z tyłu czerwone światło i czerwony odblask (inny niż trójkąt), co najmniej jeden sprawny hamulec i dzwonek. Dla własnego bezpieczeństwa zawsze zakładaj kask!",
+                    headingPl = "Obowiązkowy sprzęt, kask i bezpieczeństwo",
+                    bodyPl = "Sprawny rower musi mieć z przodu światło białe lub żółte selektywne, z tyłu czerwone światło i czerwony odblask (inny niż trójkąt), co najmniej jeden sprawny hamulec i dzwonek. Od 3 czerwca 2026 r. każdy kierujący rowerem do ukończenia 16 lat ma też obowiązek jazdy w kasku ochronnym.",
                     relatedRuleIds = setOf("pl.rule.mandatory_bike_equipment", "pl.rule.helmet_safety_recommendation")
                 )
             )
@@ -720,6 +728,16 @@ object RoadSignLearningCatalog {
             listOf("a" to "Po drodze dla rowerów", "b" to "Po jezdni obok samochodów", "c" to "Po chodniku dla pieszych"),
             "a", "Jeśli w twoim kierunku wyznaczono drogę dla rowerów lub pas rowerowy, masz obowiązek z nich korzystać.",
             setOf("pl.sign.c_13"), ruleIds = setOf("pl.rule.where_cyclist_rides")),
+        question("q.safety.helmet", "lesson.safety.cyclist-rules-and-bike",
+            "Kto w Polsce ma obowiązek jazdy rowerem w kasku ochronnym (od 3 czerwca 2026 r.)?",
+            listOf(
+                "a" to "Każdy kierujący rowerem, który nie ukończył 16 lat",
+                "b" to "Tylko osoby dorosłe poza obszarem zabudowanym",
+                "c" to "Nikt — kask jest wyłącznie dobrowolny w każdym wieku"
+            ),
+            "a",
+            "Zgodnie z Art. 33 ust. 1b PoRD (Dz.U. 2025 poz. 1676) kierujący rowerem, który nie ukończył 16 lat, musi używać kasku ochronnego. Dla starszych rowerzystów kask nadal jest zalecany dla bezpieczeństwa.",
+            emptySet(), ruleIds = setOf("pl.rule.helmet_safety_recommendation")),
         multiQuestion("q.safety.equipment_multi", "lesson.safety.cyclist-rules-and-bike",
             "Zaznacz WSZYSTKIE elementy obowiązkowego wyposażenia roweru na drodze:",
             listOf(

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -187,7 +188,13 @@ fun HomeScreen(
                             color = BrandColors.MutedInk
                         )
                     }
-                    Text("›", color = BrandColors.Forest, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "›",
+                        color = BrandColors.Forest,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clearAndSetSemantics {}
+                    )
                 }
             }
 
@@ -249,16 +256,22 @@ private fun Header(onOpenInfo: () -> Unit) {
         Surface(
             color = BrandColors.White,
             shape = RoundedCornerShape(50),
-            modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Informacje o aplikacji", onClick = onOpenInfo)
+            modifier = Modifier
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                .clickable(role = Role.Button, onClickLabel = "Informacje o aplikacji", onClick = onOpenInfo)
         ) {
-            Text(
-                text = "ŹRÓDŁA",
-                modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                color = BrandColors.Forest,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
-            )
+            Box(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "ŹRÓDŁA",
+                    color = BrandColors.Forest,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
+            }
         }
     }
 }

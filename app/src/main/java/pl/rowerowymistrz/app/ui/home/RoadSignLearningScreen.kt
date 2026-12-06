@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,6 +66,7 @@ import pl.rowerowymistrz.app.ui.components.InfoBlockCard
 import pl.rowerowymistrz.app.ui.components.ModuleTopBar
 import pl.rowerowymistrz.app.ui.components.QuizOptionCard
 import pl.rowerowymistrz.app.ui.components.RoadSignSvg
+import pl.rowerowymistrz.app.ui.components.quizSignContentDescription
 import pl.rowerowymistrz.app.ui.theme.BrandColors
 
 private enum class LearningPage {
@@ -369,7 +371,12 @@ fun RoadSignLearningScreen(
                                                                 style = MaterialTheme.typography.bodySmall
                                                             )
                                                         }
-                                                        Text("›", color = BrandColors.Forest, fontSize = 20.sp)
+                                                        Text(
+                                                            text = "›",
+                                                            color = BrandColors.Forest,
+                                                            fontSize = 20.sp,
+                                                            modifier = Modifier.clearAndSetSemantics {}
+                                                        )
                                                     }
                                                 }
                                             }
@@ -682,14 +689,25 @@ private fun LearningActionCard(
                 modifier = Modifier.size(42.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text("›", color = accent, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "›",
+                        color = accent,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clearAndSetSemantics {}
+                    )
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, color = BrandColors.Ink, fontWeight = FontWeight.Bold)
                 Text(description, color = BrandColors.MutedInk, style = MaterialTheme.typography.bodySmall)
             }
-            Text("→", color = accent, fontWeight = FontWeight.Bold)
+            Text(
+                text = "→",
+                color = accent,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
         }
     }
 }
@@ -753,7 +771,12 @@ private fun SignListCard(
                     style = MaterialTheme.typography.labelSmall
                 )
             }
-            Text("›", color = BrandColors.Forest, fontSize = 24.sp)
+            Text(
+                text = "›",
+                color = BrandColors.Forest,
+                fontSize = 24.sp,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
         }
     }
 }
@@ -966,7 +989,7 @@ private fun SignQuizContent(
         if (displaySign != null) {
             RoadSignSvg(
                 assetKey = displaySign.imageAssetKey,
-                contentDescription = "Ilustracja znaku w pytaniu",
+                contentDescription = quizSignContentDescription(question.promptPl, displaySign.code),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(170.dp)

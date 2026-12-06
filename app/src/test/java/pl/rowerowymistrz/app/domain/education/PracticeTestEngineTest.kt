@@ -10,7 +10,8 @@ class PracticeTestEngineTest {
     @Test
     fun allPracticeQuestionsHaveUniqueIdsAcrossLessonsAndIntersections() {
         val pool = PracticeTestEngine.allPracticeQuestions()
-        assertTrue(pool.size >= 28)
+        assertTrue(pool.size >= 31)
+        assertTrue(pool.any { it.id == "q.safety.helmet" })
         assertEquals(pool.size, pool.map { it.id }.toSet().size)
         assertTrue(pool.any { it.area == LearningArea.ROAD_SIGNS })
         assertTrue(pool.any { it.area == LearningArea.INTERSECTIONS })

@@ -53,6 +53,7 @@ import pl.rowerowymistrz.app.ui.components.InfoBlockCard
 import pl.rowerowymistrz.app.ui.components.ModuleTopBar
 import pl.rowerowymistrz.app.ui.components.QuizOptionCard
 import pl.rowerowymistrz.app.ui.components.RoadSignSvg
+import pl.rowerowymistrz.app.ui.components.quizSignContentDescription
 import pl.rowerowymistrz.app.ui.intersections.IntersectionDiagramCard
 import pl.rowerowymistrz.app.ui.theme.BrandColors
 
@@ -265,7 +266,7 @@ fun PracticeTestScreen(
                         if (displaySign != null) {
                             RoadSignSvg(
                                 assetKey = displaySign.imageAssetKey,
-                                contentDescription = "Ilustracja znaku w pytaniu",
+                                contentDescription = quizSignContentDescription(question.promptPl, displaySign.code),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(170.dp)

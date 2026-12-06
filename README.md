@@ -6,9 +6,9 @@ Android app to help children aged 9–12 learn Polish road-safety rules and prep
 
 **Feature-complete training release candidate (`1.0.0`, `versionCode = 2`).**
 Implemented offline-first educational modules:
-- **Znaki i zasady**: 5 structured lessons, 102 vertical road signs (`A`, `B`, `C`, `D`, `E`, `F`, `G`, `R`, `T`) with SVG illustrations, search & category filters, plus a separate catalogue of 7 traffic signals and road markings (`S`, `P`) and a 22-question module quiz.
+- **Znaki i zasady**: 5 structured lessons, 102 vertical road signs (`A`, `B`, `C`, `D`, `E`, `F`, `G`, `R`, `T`) with SVG illustrations, search & category filters, plus a separate catalogue of 7 traffic signals and road markings (`S`, `P`) and a 23-question module quiz.
 - **Skrzyżowania**: 8 interactive intersection scenarios with custom top-down diagrams, step-by-step right-of-way explanations, and completion tracking.
-- **Test próbny**: Training simulation with 30-question pool (signs, rules, intersections), 10-question / 20-question / missed-questions review modes, single- and multi-choice questions, and full post-test answer review.
+- **Test próbny**: Training simulation with 31-question pool (signs, rules, intersections), 10-question / 20-question / missed-questions review modes, single- and multi-choice questions, and full post-test answer review.
 - **Local progress persistence**: On-device storage of completed lessons, learned signs, completed scenarios, quiz history, and missed questions (no accounts, ads, or network access).
 
 ## Technology

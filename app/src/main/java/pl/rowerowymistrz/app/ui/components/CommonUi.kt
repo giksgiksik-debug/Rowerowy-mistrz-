@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -157,6 +158,14 @@ internal fun RoadSignSvg(
     }
 }
 
+internal fun quizSignContentDescription(prompt: String, signCode: String): String {
+    return if (prompt.contains(signCode, ignoreCase = true)) {
+        "Ilustracja znaku $signCode"
+    } else {
+        "Ilustracja znaku drogowego do rozpoznania w pytaniu"
+    }
+}
+
 @Composable
 private fun SignImageFallback(
     message: String,
@@ -229,6 +238,14 @@ internal fun ModuleTopBar(
     }
 }
 
+internal fun quizSignContentDescription(prompt: String, signCode: String): String {
+    return if (prompt.contains(signCode, ignoreCase = true)) {
+        "Ilustracja znaku $signCode"
+    } else {
+        "Ilustracja znaku drogowego do rozpoznania w pytaniu"
+    }
+}
+
 @Composable
 internal fun InfoBlockCard(
     title: String,
@@ -257,6 +274,14 @@ internal fun InfoBlockCard(
                 style = MaterialTheme.typography.bodyMedium
             )
         }
+    }
+}
+
+internal fun quizSignContentDescription(prompt: String, signCode: String): String {
+    return if (prompt.contains(signCode, ignoreCase = true)) {
+        "Ilustracja znaku $signCode"
+    } else {
+        "Ilustracja znaku drogowego do rozpoznania w pytaniu"
     }
 }
 
@@ -324,7 +349,8 @@ internal fun QuizOptionCard(
                 text = indicator,
                 color = indicatorColor,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.clearAndSetSemantics {}
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -346,5 +372,13 @@ internal fun QuizOptionCard(
                 }
             }
         }
+    }
+}
+
+internal fun quizSignContentDescription(prompt: String, signCode: String): String {
+    return if (prompt.contains(signCode, ignoreCase = true)) {
+        "Ilustracja znaku $signCode"
+    } else {
+        "Ilustracja znaku drogowego do rozpoznania w pytaniu"
     }
 }

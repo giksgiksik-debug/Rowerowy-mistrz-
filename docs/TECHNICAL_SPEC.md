@@ -21,7 +21,7 @@ Not in the first vertical slice: online accounts, social features, ads, cloud sy
 - Kotlin, Jetpack Compose, Material 3.
 - minSdk = 26; compileSdk = 36; targetSdk = 36.
 - UI state separated from domain rules and persistence.
-- Room for structured lessons/questions/progress; DataStore for simple settings when persistence is introduced.
+- `SharedPreferencesProgressRepository` (`LearningProgressCodec`) for local progress persistence in v1.0; Room and DataStore remain planned for future expansion if structured relational analytics or settings grow.
 - Keep content definitions independent of composable UI so facts can be reviewed and tests can cover rule logic.
 - Build and test through GitHub Actions; APK delivered as a workflow artifact.
 
@@ -66,7 +66,7 @@ Translated Polish labels and learner-facing copy are display content, never prim
 
 ## 8. Legal accuracy / child safety
 - Verify current Polish age-specific bicycle rules, equipment requirements, and signage from authoritative sources before encoding them as learner-facing facts.
-- The helmet requirement for cyclists under 16 was identified in the project brief as effective from 3 June 2026; verify the published legal act and current official guidance before using it in a lesson or question.
+- The mandatory protective helmet requirement for cyclists under 16 (and children up to 7 transported on a bicycle) was verified against `Dz.U. 2025 poz. 1676` (Art. 33 ust. 1b and ust. 2 PoRD, effective 3 June 2026, checked 2026-12-06 via `https://eli.gov.pl/eli/DU/2025/1676/ogl`). For riders aged 16+, helmets remain a safety recommendation.
 - Do not collect personal information from children unless it is essential and an appropriate privacy/legal review is completed.
 - No account, advertising SDK, analytics, or network transmission is required for the initial MVP.
 

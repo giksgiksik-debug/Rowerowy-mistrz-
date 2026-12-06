@@ -13,8 +13,8 @@ class RoadSignLearningCatalogTest {
         val catalog = RoadSignLearningCatalog.catalog
         assertTrue(catalog.signs.size >= 90)
         assertTrue(catalog.lessons.size >= 5)
-        assertTrue(catalog.questions.size >= 20)
-        assertTrue(catalog.rules.size >= 5)
+        assertTrue(catalog.questions.size >= 23)
+        assertTrue(catalog.rules.size >= 6)
         assertTrue(catalog.auxiliaryElements.size >= 7)
         assertTrue(catalog.signs.all { it.reviewStatus == ContentReviewStatus.LEGAL_TEXT_REVIEWED })
         assertTrue(catalog.signs.all { it.sourceIds.isNotEmpty() && it.legalReference.isNotBlank() })
@@ -92,6 +92,39 @@ class RoadSignLearningCatalogTest {
         RoadSignLearningCatalog.auxiliaryElements.forEach { element ->
             assertTrue("${element.code} must not be mixed into vertical signs", element.code !in signCodes)
         }
+    }
+
+    @Test
+    fun noOrphanedSvgFilesRemainInAssets() {
+        val catalog = RoadSignLearningCatalog.catalog
+        val referencedKeys = (catalog.signs.mapNotNull { it.imageAssetKey } +
+            catalog.auxiliaryElements.mapNotNull { it.imageAssetKey }).toSet()
+
+        val assetsDir = File("src/main/assets").takeIf { it.isDirectory }
+            ?: File("app/src/main/assets")
+        val roadSignsDir = File(assetsDir, "road_signs")
+        assertTrue("road_signs asset directory must exist", roadSignsDir.isDirectory)
+
+        val actualKeys = roadSignsDir.walkTopDown()
+            .filter { it.isFile }
+            .map { file ->
+                file.relativeTo(assetsDir).path.replace(File.separatorChar, '/')
+            }
+            .toSet()
+
+        val orphaned = actualKeys - referencedKeys
+        assertEquals("Unexpected unreferenced assets in road_signs: $orphaned", emptySet<String>(), orphaned)
+    }
+
+    @Test
+    fun under16HelmetRuleIsLegalRequirementBackedBy2025Amendment() {
+        val catalog = RoadSignLearningCatalog.catalog
+        val helmetRule = catalog.rules.firstOrNull { it.id == "pl.rule.helmet_safety_recommendation" }
+        assertNotNull(helmetRule)
+        assertEquals(RuleClassification.LEGAL_REQUIREMENT, helmetRule?.classification)
+        assertTrue("Expected Dz.U. 2025 poz. 1676 source", "pl-traffic-law-helmet-2025-1676" in helmetRule!!.sourceIds)
+        assertTrue("Expected Art. 33 PoRD legal reference", helmetRule.legalReference.contains("Art. 33"))
+        assertTrue(catalog.questions.any { it.id == "q.safety.helmet" && "pl.rule.helmet_safety_recommendation" in it.relatedRuleIds })
     }
 }
 
