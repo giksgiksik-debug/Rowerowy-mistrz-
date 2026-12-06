@@ -25,6 +25,7 @@ Open the project in Android Studio, or run the Android CI GitHub Actions workflo
 
 - [Technical specification](docs/TECHNICAL_SPEC.md)
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
+- [Work log & handoff notes](docs/WORK_LOG.md)
 - [Road sign catalog](docs/ROAD_SIGN_CATALOG.md)
 - [Vibe-coding and repository workflow](AGENTS.md)
 

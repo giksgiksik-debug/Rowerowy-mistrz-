@@ -1,0 +1,69 @@
+# Rowerowy Mistrz — Журнал разработки и точка возврата
+
+**Актуально на:** 6 декабря 2026 г.  
+**Рабочая ветка:** `feature/audit-and-completion` (пока не влита в `main`)  
+**Последний кодовый коммит:** `9f6060d`  
+**Статус CI для `9f6060d`:** `success` ([Run #47680079303](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/47680079303), артефакт `Rowerowy-Mistrz-debug-apk`, 12 939 313 байт)
+
+---
+
+## 1. Хронология сделанного на ветке `feature/audit-and-completion`
+
+1. **`e601056` — Базовая сборка модулей (Release Candidate 1.0.0, `versionCode = 2`)**
+   - Расширен каталог знаков (`102` вертикальных знака, `7` элементов `S`/`P`, `5` уроков, `22` вопроса), добавлены модули `Skrzyżowania` (`8` сценариев) и `Test próbny`, локальное хранение прогресса `SharedPreferencesProgressRepository` (`LearningProgressCodec`), экран `AppInfoScreen` и ProGuard-правила для `AndroidSVG`.
+   - Подтверждена установка и запуск debug APK на устройстве.
+
+2. **`1e2ef0a` — Синхронизация документации, закон о шлемах 2026, очистка SVG, TalkBack и R8 CI**
+   - **Правовая проверка шлема:** по официальному акту **Dz.U. 2025 poz. 1676** (`https://eli.gov.pl/eli/DU/2025/1676/ogl`, дата проверки `2026-12-06`) правило `pl.rule.helmet_safety_recommendation` в `RoadSignLearningCatalog.kt` обновлено с `SAFETY_RECOMMENDATION` на `LEGAL_REQUIREMENT` (Art. 33 ust. 1b i ust. 2 PoRD — обязательный шлем для велосипедистов до 16 лет и перевозимых детей до 7 лет с 3 июня 2026 г.). Добавлен вопрос `q.safety.helmet` (теперь `23` вопроса в модуле знаков и `31` в общем пуле теста).
+   - **Очистка ассетов:** удалено `267` неиспользуемых SVG из `app/src/main/assets/road_signs/` (архивы сохранены в `assets/road-signs/archives/` и в истории Git). В APK попадают ровно `109` используемых SVG (`1.4M` вместо `2.9M`). Добавлен тест `noOrphanedSvgFilesRemainInAssets()`.
+   - **Доступность (TalkBack) и касания:** скрыты декоративные символы и стрелки (`clearAndSetSemantics {}`), кнопка `ŹRÓDŁA` увеличена минимум до `48.dp × 48.dp`, добавлен хелпер `quizSignContentDescription()` (не раскрывает ответ в вопросах на узнавание знака).
+   - **CI:** в `.github/workflows/android-ci.yml` добавлена проверка `gradle --no-daemon assembleRelease` для контроля R8/ProGuard.
+   - **Документация:** актуализированы `docs/DEVELOPMENT_PLAN.md`, `docs/TECHNICAL_SPEC.md` и `README.md`.
+
+3. **`b1da492` и `80abf06` — Детский редизайн, система мотивации и анимированные схемы**
+   - **Палитра и карточки:** обновлены цвета в `RowerowyMistrzTheme.kt` (светлый фон `#F6FAFC`, изумрудный `#1D8A56`, солнечный `#FFC83D`, чёткие рамки `CardBorder` и скруглённые карточки).
+   - **Мотивация (строго на реальном `LearningProgress`):** добавлен `LearningMotivation.kt` и тесты `LearningMotivationTest.kt`:
+     - `5` рангов велосипедиста (*Start na ścieżce* → *Rowerowy Mistrz*) с подсчётом очков и шкалой прогресса;
+     - `7` отрываемых наклеек-достижений (`AchievementBadgeSticker`);
+     - умная карточка `NASTĘPNY KROK` (приоритет: повтор ошибок → следующая лекция → следующий сценарий → полный тест).
+   - **Пошаговая анимация перекрёстков:** в `IntersectionDiagramSpec` добавлено поле `movementPhases` для всех 8 сценариев (проверяется в `IntersectionCatalogTest`).
+   - *(В `80abf06` устранено дублирование `quizSignContentDescription` в `CommonUi.kt`; сборка `#47673554457` прошла успешно.)*
+
+4. **`9f6060d` — 3D-иллюстрации и 2.5D изометрические перекрёстки**
+   - Сгенерированы и добавлены в `app/src/main/res/drawable-nodpi/`:
+     - `hero_cyclist_3d.jpg` — 3D-иллюстрация ребёнка в шлеме на велосипеде для баннера `WelcomeHeroCard` в `HomeScreen.kt`;
+     - `module_signs_3d.jpg` — 3D-иконка дорожных знаков для карточки модуля `Znaki drogowe`.
+   - Для модулей `Skrzyżowania`, `Test próbny`, наград и медалей в `AppIllustrations.kt` выполнена глянцевая 3D-стилизация на Compose `Canvas` с градиентами и тенями *(дополнительная генерация растровых картинок была остановлена из-за временной квоты модели генерации)*.
+   - `IntersectionDiagram.kt` полностью переписан на **2.5D наклонную изометрическую диораму** (`IsoProjector`):
+     - земляная основа с бордюрами, приподнятые тротуары, 3D-деревья, клумба на кольце, рельсы, стоп-линии и переходы (`P-10`, `P-11`);
+     - 3D-столбики с миниатюрами реальных SVG-знаков (`RoadSignSvg`, включая составные `D-1 + T-6a` и `C-12 + A-7`) и графическим светофором (`S-1` / `S-2`);
+     - 3D-модели велосипедиста, автомобиля, трамвая и пешехода с сортировкой глубины и плавной анимацией проезда по фазам после ответа (`↺ Powtórz ruch`).
+
+---
+
+## 2. Ключевые файлы проекта для быстрого возврата
+
+- Главный экран, мотивация и навигация: `app/src/main/java/pl/rowerowymistrz/app/ui/home/HomeScreen.kt`, `app/src/main/java/pl/rowerowymistrz/app/MainActivity.kt`
+- 3D-графика и общие компоненты: `app/src/main/java/pl/rowerowymistrz/app/ui/components/AppIllustrations.kt`, `CommonUi.kt`, `app/src/main/res/drawable-nodpi/`
+- Изометрические схемы перекрёстков: `app/src/main/java/pl/rowerowymistrz/app/ui/intersections/IntersectionDiagram.kt`, `IntersectionLearningScreen.kt`
+- Модели и логика мотивации/прогресса: `app/src/main/java/pl/rowerowymistrz/app/domain/progress/LearningMotivation.kt`, `LearningProgress.kt`, `LearningProgressRepository.kt`
+- Образовательный контент: `app/src/main/java/pl/rowerowymistrz/app/domain/education/RoadSignLearningCatalog.kt`, `IntersectionScenarios.kt`, `PracticeTestEngine.kt`, `RoadSignSvgAssets.kt`
+- Тесты и CI: `app/src/test/java/pl/rowerowymistrz/app/...`, `.github/workflows/android-ci.yml`
+
+---
+
+## 3. Что осталось сделать дальше (чек-лист возврата)
+
+1. **Протестировать сборку `#47680079303` (`9f6060d`) на реальном устройстве:**
+   - проверить внешний вид `HomeScreen` с 3D-баннером, карточкой `NASTĘPNY KROK` и лентой наклеек;
+   - проверить все 8 сценариев в изометрии (не перекрывают ли знаки дороги/транспорт на узких экранах и при крупном системном шрифте, как работает анимация проезда);
+   - проверить работу в модуле `Test próbny` и с TalkBack.
+2. **Доработать графику по итогам теста (по желанию):**
+   - догенерировать отдельные 3D-рендеры для модулей `Skrzyżowania`, `Test próbny` и кубка на экран результатов, когда обновится квота генератора изображений;
+   - при необходимости оптимизировать тяжёлые SVG `pl_road_sign_g_1b.svg` и `pl_road_sign_g_1c.svg` (~180 КБ каждый) с визуальной проверкой.
+3. **Юридическая и редакционная финализация:**
+   - провести поштучную проверку всех знаков и ассетов до статуса `ContentReviewStatus.READY` (сейчас `LEGAL_TEXT_REVIEWED`);
+   - сверить точный школьный объём экзамена на *karta rowerowa*.
+4. **Интеграция и релиз:**
+   - по готовности открыть PR и влить `feature/audit-and-completion` в `main`;
+   - в версии `1.1+` рассмотреть добавление сценариев перекрёстков/разметки, Compose UI-тестов (`androidTest`), миграцию прогресса на Room/DataStore и настройку release signing при публикации.
