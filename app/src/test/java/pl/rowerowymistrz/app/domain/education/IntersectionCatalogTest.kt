@@ -35,6 +35,22 @@ class IntersectionCatalogTest {
                     )
                 }
             }
+            assertTrue("Scenario ${scenario.id} needs interactiveSteps", scenario.interactiveSteps.isNotEmpty())
+            assertTrue("Scenario ${scenario.id} needs mapActions", scenario.mapActions.size >= 2)
         }
+    }
+
+    @Test
+    fun interactiveMapEngineEvaluatesSingleAndMultiStepScenarios() {
+        val stopScenario = IntersectionCatalog.scenarios.first { it.id == "intersection.stop_b20" }
+        val prematureGo = InteractiveMapEngine.evaluateAction(stopScenario, 0, "go_cyclist")
+        assertTrue(!prematureGo.isCorrect && !prematureGo.completedScenario)
+
+        val step1 = InteractiveMapEngine.evaluateAction(stopScenario, 0, "stop_at_line")
+        assertTrue(step1.isCorrect && step1.animateStopAtLine && !step1.completedScenario)
+        assertEquals(1, step1.nextStepIndex)
+
+        val step2 = InteractiveMapEngine.evaluateAction(stopScenario, step1.nextStepIndex, "go_cyclist")
+        assertTrue(step2.isCorrect && step2.completedScenario && step2.animateFullPassage)
     }
 }

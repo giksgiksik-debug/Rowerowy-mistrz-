@@ -63,6 +63,35 @@ data class DiagramSignal(
     val hasGreenArrowRight: Boolean = false
 )
 
+enum class MapActionTargetKind {
+    STOP_LINE,
+    PARTICIPANT,
+    CYCLIST_GO
+}
+
+data class InteractiveMapAction(
+    val id: String,
+    val kind: MapActionTargetKind,
+    val targetParticipantId: String? = null,
+    val labelPl: String
+)
+
+data class InteractiveMapStep(
+    val promptPl: String,
+    val correctActionId: String,
+    val wrongFeedbackByActionId: Map<String, String> = emptyMap(),
+    val stopsCyclistAtLine: Boolean = false
+)
+
+data class MapActionOutcome(
+    val isCorrect: Boolean,
+    val completedScenario: Boolean,
+    val nextStepIndex: Int,
+    val feedbackPl: String,
+    val animateStopAtLine: Boolean,
+    val animateFullPassage: Boolean
+)
+
 data class IntersectionDiagramSpec(
     val layout: IntersectionLayout,
     val priorityPattern: PriorityRoadPattern,
@@ -87,7 +116,9 @@ data class IntersectionScenario(
     val stepByStepPl: List<String>,
     val explanationPl: String,
     val legalReference: String,
-    val sourceIds: Set<String>
+    val sourceIds: Set<String>,
+    val mapActions: List<InteractiveMapAction> = emptyList(),
+    val interactiveSteps: List<InteractiveMapStep> = emptyList()
 ) {
     init {
         require(id.isNotBlank() && titlePl.isNotBlank() && situationPl.isNotBlank())
@@ -98,6 +129,69 @@ data class IntersectionScenario(
         require(correctOptionIds.size == 1 && optionIds.containsAll(correctOptionIds))
         require(stepByStepPl.isNotEmpty())
         require(sourceIds.isNotEmpty())
+        val actionIds = mapActions.map { it.id }.toSet()
+        require(actionIds.size == mapActions.size) { "Duplicate map action IDs in $id" }
+        val participantIds = diagram.participants.map { it.id }.toSet()
+        mapActions.forEach { action ->
+            if (action.targetParticipantId != null) {
+                require(action.targetParticipantId in participantIds) {
+                    "Unknown participant ${action.targetParticipantId} in action ${action.id}"
+                }
+            }
+        }
+        interactiveSteps.forEach { step ->
+            require(step.correctActionId in actionIds) {
+                "Unknown correctActionId ${step.correctActionId} in $id"
+            }
+            require(actionIds.containsAll(step.wrongFeedbackByActionId.keys)) {
+                "Unknown wrongFeedback action key in $id"
+            }
+        }
+    }
+}
+
+object InteractiveMapEngine {
+    fun evaluateAction(
+        scenario: IntersectionScenario,
+        stepIndex: Int,
+        actionId: String
+    ): MapActionOutcome {
+        val step = scenario.interactiveSteps.getOrNull(stepIndex)
+            ?: return MapActionOutcome(
+                isCorrect = false,
+                completedScenario = false,
+                nextStepIndex = stepIndex,
+                feedbackPl = scenario.explanationPl,
+                animateStopAtLine = false,
+                animateFullPassage = false
+            )
+
+        if (actionId == step.correctActionId) {
+            val isLast = stepIndex + 1 >= scenario.interactiveSteps.size
+            return MapActionOutcome(
+                isCorrect = true,
+                completedScenario = isLast,
+                nextStepIndex = if (isLast) stepIndex else stepIndex + 1,
+                feedbackPl = if (isLast) {
+                    scenario.explanationPl
+                } else {
+                    "Świetnie! Rower zatrzymany przed linią. Teraz wykonaj kolejny krok na mapie."
+                },
+                animateStopAtLine = step.stopsCyclistAtLine,
+                animateFullPassage = isLast
+            )
+        }
+
+        val specificFeedback = step.wrongFeedbackByActionId[actionId]
+            ?: scenario.explanationPl
+        return MapActionOutcome(
+            isCorrect = false,
+            completedScenario = false,
+            nextStepIndex = stepIndex,
+            feedbackPl = specificFeedback,
+            animateStopAtLine = false,
+            animateFullPassage = false
+        )
     }
 }
 
@@ -134,7 +228,20 @@ object IntersectionCatalog {
             ),
             explanationPl = "Na skrzyżowaniu równorzędnym obowiązuje zasada prawej ręki (Art. 25 ust. 1 PoRD). Ponieważ samochód nadjeżdża z twojej prawej strony, musisz mu ustąpić pierwszeństwa.",
             legalReference = "Art. 25 ust. 1 PoRD; § 5 rozporządzenia o znakach",
-            sourceIds = sourceIds
+            sourceIds = sourceIds,
+            mapActions = listOf(
+                InteractiveMapAction("yield_car_east", MapActionTargetKind.PARTICIPANT, "car_east", "Przepuść auto z prawej"),
+                InteractiveMapAction("go_cyclist", MapActionTargetKind.CYCLIST_GO, "you", "Jedź pierwszy")
+            ),
+            interactiveSteps = listOf(
+                InteractiveMapStep(
+                    promptPl = "Dotknij na mapie, kto powinien przejechać pierwszy!",
+                    correctActionId = "yield_car_east",
+                    wrongFeedbackByActionId = mapOf(
+                        "go_cyclist" to "Uwaga! To skrzyżowanie równorzędne — samochód nadjeżdża z twojej prawej strony, więc musisz go przepuścić."
+                    )
+                )
+            )
         ),
         IntersectionScenario(
             id = "intersection.equal_free_right",
@@ -164,7 +271,20 @@ object IntersectionCatalog {
             ),
             explanationPl = "Na skrzyżowaniu równorzędnym rowerzysta ma takie same prawa jak kierowca samochodu. Samochód ma cię po swojej prawej stronie, więc musi ustąpić ci pierwszeństwa.",
             legalReference = "Art. 25 ust. 1 PoRD",
-            sourceIds = sourceIds
+            sourceIds = sourceIds,
+            mapActions = listOf(
+                InteractiveMapAction("go_cyclist", MapActionTargetKind.CYCLIST_GO, "you", "Jedź pierwszy"),
+                InteractiveMapAction("yield_car_west", MapActionTargetKind.PARTICIPANT, "car_west", "Przepuść auto z lewej")
+            ),
+            interactiveSteps = listOf(
+                InteractiveMapStep(
+                    promptPl = "Dotknij na mapie, kto ma pierwszeństwo i rusza pierwszy!",
+                    correctActionId = "go_cyclist",
+                    wrongFeedbackByActionId = mapOf(
+                        "yield_car_west" to "Nie musisz ustępować! Masz wolną prawą stronę — to kierowca z lewej ma cię po swojej prawej stronie."
+                    )
+                )
+            )
         ),
         IntersectionScenario(
             id = "intersection.priority_a7_vs_d1",
@@ -198,7 +318,20 @@ object IntersectionCatalog {
             ),
             explanationPl = "Gdy przed wlotem stoi znak A-7, nie stosujesz reguły prawej ręki — ustępujesz pojazdom na drodze z pierwszeństwem niezależnie od tego, czy jadą z lewej, czy z prawej strony.",
             legalReference = "Art. 5 PoRD; § 5 rozporządzenia o znakach",
-            sourceIds = sourceIds
+            sourceIds = sourceIds,
+            mapActions = listOf(
+                InteractiveMapAction("yield_car_west", MapActionTargetKind.PARTICIPANT, "car_west", "Przepuść auto na D-1"),
+                InteractiveMapAction("go_cyclist", MapActionTargetKind.CYCLIST_GO, "you", "Jedź pierwszy")
+            ),
+            interactiveSteps = listOf(
+                InteractiveMapStep(
+                    promptPl = "Masz znak A-7 — wskaż na mapie, kto przejeżdża pierwszy!",
+                    correctActionId = "yield_car_west",
+                    wrongFeedbackByActionId = mapOf(
+                        "go_cyclist" to "Uwaga na znak A-7! Przed wlotem ustępujesz pojazdom jadącym drogą z pierwszeństwem (D-1)."
+                    )
+                )
+            )
         ),
         IntersectionScenario(
             id = "intersection.stop_b20",
@@ -231,7 +364,25 @@ object IntersectionCatalog {
             ),
             explanationPl = "Znak B-20 STOP zawsze wymaga całkowitego zatrzymania pojazdu — nawet wtedy, gdy na drodze poprzecznej nie widać samochodów.",
             legalReference = "§ 21 rozporządzenia o znakach",
-            sourceIds = sourceIds
+            sourceIds = sourceIds,
+            mapActions = listOf(
+                InteractiveMapAction("stop_at_line", MapActionTargetKind.STOP_LINE, null, "Zatrzymaj się przed linią"),
+                InteractiveMapAction("go_cyclist", MapActionTargetKind.CYCLIST_GO, "you", "Jedź w prawo")
+            ),
+            interactiveSteps = listOf(
+                InteractiveMapStep(
+                    promptPl = "Krok 1/2: Widzisz znak B-20 STOP. Co robisz przed wjazdem? Dotknij linii na drodze!",
+                    correctActionId = "stop_at_line",
+                    wrongFeedbackByActionId = mapOf(
+                        "go_cyclist" to "STOP! Znak B-20 wymaga bezwzględnego zatrzymania kół przed linią, nawet gdy droga poprzeczna jest pusta."
+                    ),
+                    stopsCyclistAtLine = true
+                ),
+                InteractiveMapStep(
+                    promptPl = "Krok 2/2: Koła zatrzymane i droga wolna — dotknij swojego roweru lub strzałki, aby pojechać!",
+                    correctActionId = "go_cyclist"
+                )
+            )
         ),
         IntersectionScenario(
             id = "intersection.bent_priority_t6a",
@@ -265,7 +416,20 @@ object IntersectionCatalog {
             ),
             explanationPl = "Gdy obaj kierujący wjeżdżają z odcinków oznaczonych jako droga z pierwszeństwem (gruba linia na T-6a), o kolejności między nimi decyduje zasada prawej ręki.",
             legalReference = "§ 2 ust. 5 i § 43 rozporządzenia o znakach; Art. 25 PoRD",
-            sourceIds = sourceIds
+            sourceIds = sourceIds,
+            mapActions = listOf(
+                InteractiveMapAction("yield_car_east", MapActionTargetKind.PARTICIPANT, "car_east", "Przepuść auto z prawej"),
+                InteractiveMapAction("go_cyclist", MapActionTargetKind.CYCLIST_GO, "you", "Jedź pierwszy")
+            ),
+            interactiveSteps = listOf(
+                InteractiveMapStep(
+                    promptPl = "Obaj jesteście na drodze z pierwszeństwem (T-6a). Dotknij na mapie, kto jedzie pierwszy!",
+                    correctActionId = "yield_car_east",
+                    wrongFeedbackByActionId = mapOf(
+                        "go_cyclist" to "Między dwoma pojazdami na drodze z pierwszeństwem działa reguła prawej ręki — auto z prawej jedzie pierwsze."
+                    )
+                )
+            )
         ),
         IntersectionScenario(
             id = "intersection.roundabout_c12_a7",
@@ -296,7 +460,20 @@ object IntersectionCatalog {
             ),
             explanationPl = "Kombinacja C-12 + A-7 oznacza, że pierwszeństwo mają pojazdy znajdujące się już na skrzyżowaniu o ruchu okrężnym. Zawsze jedziesz w prawo wokół wyspy.",
             legalReference = "§ 5 i § 36 rozporządzenia o znakach",
-            sourceIds = sourceIds
+            sourceIds = sourceIds,
+            mapActions = listOf(
+                InteractiveMapAction("yield_car_circ", MapActionTargetKind.PARTICIPANT, "car_circ", "Przepuść auto na rondzie"),
+                InteractiveMapAction("go_cyclist", MapActionTargetKind.CYCLIST_GO, "you", "Wjedź pierwszy na rondo")
+            ),
+            interactiveSteps = listOf(
+                InteractiveMapStep(
+                    promptPl = "Przed rondem stoją C-12 i A-7. Dotknij na mapie, kto ma pierwszeństwo!",
+                    correctActionId = "yield_car_circ",
+                    wrongFeedbackByActionId = mapOf(
+                        "go_cyclist" to "Uwaga na A-7 przed rondem! Wjeżdżający na rondo ustępuje pojazdom, które już po nim jadą."
+                    )
+                )
+            )
         ),
         IntersectionScenario(
             id = "intersection.traffic_lights_s2",
@@ -330,7 +507,30 @@ object IntersectionCatalog {
             ),
             explanationPl = "Sygnalizator S-2 z zieloną strzałką wymaga bezwzględnego zatrzymania się przed sygnalizatorem i ustąpienia pierwszeństwa pieszym oraz pojazdom, dla których ruch jest otwarty.",
             legalReference = "§ 96 rozporządzenia o znakach i sygnałach drogowych",
-            sourceIds = sourceIds
+            sourceIds = sourceIds,
+            mapActions = listOf(
+                InteractiveMapAction("stop_at_line", MapActionTargetKind.STOP_LINE, null, "Zatrzymaj się przed linią"),
+                InteractiveMapAction("yield_ped", MapActionTargetKind.PARTICIPANT, "ped", "Przepuść pieszych"),
+                InteractiveMapAction("go_cyclist", MapActionTargetKind.CYCLIST_GO, "you", "Skręć od razu")
+            ),
+            interactiveSteps = listOf(
+                InteractiveMapStep(
+                    promptPl = "Krok 1/2: Pali się czerwone + zielona strzałka S-2. Co robisz najpierw? Dotknij linii zatrzymania!",
+                    correctActionId = "stop_at_line",
+                    wrongFeedbackByActionId = mapOf(
+                        "go_cyclist" to "Przy zielonej strzałce S-2 musisz najpierw zatrzymać się przed sygnalizatorem!",
+                        "yield_ped" to "Dobrze myślisz o pieszych, ale przed strzałką S-2 najpierw musisz zatrzymać się przed linią!"
+                    ),
+                    stopsCyclistAtLine = true
+                ),
+                InteractiveMapStep(
+                    promptPl = "Krok 2/2: Zatrzymałeś się! Teraz wskaż na mapie, komu ustępujesz przed skrętem w prawo!",
+                    correctActionId = "yield_ped",
+                    wrongFeedbackByActionId = mapOf(
+                        "go_cyclist" to "Nie jedź jeszcze! Na pasach idą piesi — przy strzałce S-2 mają pierwszeństwo."
+                    )
+                )
+            )
         ),
         IntersectionScenario(
             id = "intersection.tram_and_left_turn",
@@ -361,7 +561,20 @@ object IntersectionCatalog {
             ),
             explanationPl = "Skręcając w lewo, ustępujesz pojazdom jadącym z przeciwnego kierunku na wprost lub w prawo. Ponadto tramwaj na skrzyżowaniu równorzędnym ma pierwszeństwo bez względu na stronę, z której nadjeżdża.",
             legalReference = "Art. 25 ust. 1 i 2 PoRD",
-            sourceIds = sourceIds
+            sourceIds = sourceIds,
+            mapActions = listOf(
+                InteractiveMapAction("yield_tram", MapActionTargetKind.PARTICIPANT, "tram", "Przepuść tramwaj"),
+                InteractiveMapAction("go_cyclist", MapActionTargetKind.CYCLIST_GO, "you", "Skręć pierwszy w lewo")
+            ),
+            interactiveSteps = listOf(
+                InteractiveMapStep(
+                    promptPl = "Skręcasz w lewo przed torem tramwaju. Dotknij na mapie, kto przejeżdża pierwszy!",
+                    correctActionId = "yield_tram",
+                    wrongFeedbackByActionId = mapOf(
+                        "go_cyclist" to "Niebezpiecznie! Skręcając w lewo, ustępujesz pojazdom z przeciwka — a tramwaj ma pierwszeństwo i długą drogę hamowania."
+                    )
+                )
+            )
         )
     )
 }

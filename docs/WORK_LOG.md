@@ -46,8 +46,13 @@
 6. **`2cb5432` — Подключение плагина скиллов `Superpowers` (`obra/superpowers` v7.0.2)**
    - В `.agents/plugins/superpowers/` установлены `plugin.json`, `LICENSE` (MIT), `README.md`, `assets/antigravity-logo.png` и `15` скиллов (`brainstorming`, `diagnosing-superpowers`, `dispatching-parallel-agents`, `executing-plans`, `finishing-a-development-branch`, `receiving-code-review`, `requesting-code-review`, `subagent-driven-development`, `systematic-debugging`, `test-driven-development`, `using-git-worktrees`, `using-superpowers`, `verification-before-completion`, `writing-plans`, `writing-skills`).
 
-7. **Подключение набора скиллов `UI/UX Pro Max` (`nextlevelbuilder/ui-ux-pro-max-skill` v2.15.0)**
+7. **`60c23cc` — Подключение набора скиллов `UI/UX Pro Max` (`nextlevelbuilder/ui-ux-pro-max-skill` v2.15.0)**
    - В `.agents/skills/` установлен основной скилл `ui-ux-pro-max` (`SKILL.md` для Antigravity, базы `data/` включая `stacks/jetpack-compose.csv`, скрипты поиска `scripts/search.py`, лицензия MIT) и `6` сопутствующих скиллов (`banner-design`, `brand`, `design`, `design-system`, `slides`, `ui-styling`).
+
+8. **Интерактивные полноширинные карты перекрёстков (симулятор действий велосипедиста)**
+   - В `IntersectionScenarios.kt` добавлена доменная модель прямых действий на карте (`InteractiveMapAction`, `InteractiveMapStep`, `InteractiveMapEngine`) и тесты в `IntersectionCatalogTest.kt`.
+   - В `CommonUi.kt` (`RoadSignSvg` с `contentPadding` и прозрачным фоном) и `IntersectionDiagram.kt` (`InteractiveIntersectionMap`) изометрическая камера приближена (`scale * 0.50f`), убрана внешняя белая рамка и белые таблички под знаками — настоящие SVG-знаки стоят прямо на столбиках и показывают подсказку при нажатии.
+   - В `IntersectionLearningScreen.kt` выбор текстовых вариантов A/B/C заменён на прямое взаимодействие с картой (нажатие на участника, линию `STOP` или велосипед/стрелку + дублирующие чипы действий для удобства и TalkBack); в `PracticeTestScreen.kt` поведение пробного теста сохранено без изменений.
 
 ---
 

@@ -2,11 +2,16 @@ package pl.rowerowymistrz.app.ui.intersections
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +54,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,10 +67,13 @@ import pl.rowerowymistrz.app.domain.education.CompassDirection
 import pl.rowerowymistrz.app.domain.education.DiagramParticipant
 import pl.rowerowymistrz.app.domain.education.DiagramSignal
 import pl.rowerowymistrz.app.domain.education.DiagramSign
+import pl.rowerowymistrz.app.domain.education.InteractiveMapAction
 import pl.rowerowymistrz.app.domain.education.IntersectionDiagramSpec
 import pl.rowerowymistrz.app.domain.education.IntersectionLayout
+import pl.rowerowymistrz.app.domain.education.MapActionTargetKind
 import pl.rowerowymistrz.app.domain.education.ParticipantKind
 import pl.rowerowymistrz.app.domain.education.PriorityRoadPattern
+import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
 import pl.rowerowymistrz.app.domain.education.RoadSignSvgAssets
 import pl.rowerowymistrz.app.domain.education.TurnIntent
 import pl.rowerowymistrz.app.ui.components.RoadSignSvg
@@ -74,16 +84,14 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val DioramaSkyTop = Color(0xFFDDF2FF)
-private val DioramaSkyBottom = Color(0xFFF3FAFE)
-private val SlabEarthFront = Color(0xFF8C6E54)
-private val SlabEarthSide = Color(0xFF735842)
-private val ParkGrassTop = Color(0xFFAEE08E)
+private val DioramaSkyTop = Color(0xFFD9EFFC)
+private val DioramaSkyBottom = Color(0xFFEEF8FE)
+private val ParkGrassTop = Color(0xFFA7DE86)
 private val SidewalkTop = Color(0xFFE7EDF1)
-private val CurbWallFront = Color(0xFFC0CCD4)
-private val CurbWallSide = Color(0xFFAAB8C1)
-private val AsphaltSurface = Color(0xFF434E52)
-private val AsphaltCenterTint = Color(0xFF3B4549)
+private val CurbWallFront = Color(0xFFB9C6CE)
+private val CurbWallSide = Color(0xFFA4B3BC)
+private val AsphaltSurface = Color(0xFF424E52)
+private val AsphaltCenterTint = Color(0xFF394347)
 private val MarkingWhite = Color(0xFFF6FAF8)
 private val PriorityGold = Color(0xFFFFC83D)
 private val BikeLaneRed = Color(0xFFD9534F)
@@ -108,7 +116,7 @@ private data class WorldCurve(
 )
 
 /**
- * 2.5D tilted isometric projector keeping SOUTH at bottom, NORTH at top, WEST on left, EAST on right.
+ * Close-up 2.5D isometric projector keeping SOUTH at bottom, NORTH at top, WEST on left, EAST on right.
  */
 private class IsoProjector(
     private val centerX: Float,
@@ -117,8 +125,8 @@ private class IsoProjector(
 ) {
     private val cosYaw = 0.96126f // ~16 deg yaw
     private val sinYaw = 0.27564f
-    private val pitchY = 0.62f
-    private val heightScale = 0.85f
+    private val pitchY = 0.64f
+    private val heightScale = 0.88f
 
     fun project(wx: Float, wy: Float, wz: Float = 0f): Offset {
         val rx = wx * cosYaw - wy * sinYaw
@@ -132,6 +140,366 @@ private class IsoProjector(
     fun project(pt: WorldPoint): Offset = project(pt.x, pt.y, pt.z)
 }
 
+/**
+ * Full-bleed, zoomed-in interactive isometric intersection map where children act directly on vehicles,
+ * the stop line, or their own cyclist/route arrow, and can tap signs to inspect their meanings.
+ */
+@Composable
+internal fun InteractiveIntersectionMap(
+    spec: IntersectionDiagramSpec,
+    actions: List<InteractiveMapAction>,
+    cyclistStoppedAtLine: Boolean,
+    completed: Boolean,
+    wrongAttemptTick: Int,
+    lastWrongParticipantId: String?,
+    enabled: Boolean,
+    onActionSelected: (InteractiveMapAction) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var replayTrigger by remember(spec) { mutableIntStateOf(0) }
+    var inspectedSignInfo by remember(spec) { mutableStateOf<String?>(null) }
+
+    val phaseProgress = remember(spec) { Animatable(0f) }
+    val stopProgress = remember(spec) { Animatable(0f) }
+    val wrongNudge = remember(spec) { Animatable(0f) }
+    var activePhaseIndex by remember(spec) { mutableIntStateOf(-1) }
+
+    val pulseTransition = rememberInfiniteTransition(label = "hotspot_pulse")
+    val pulseScale by pulseTransition.animateFloat(
+        initialValue = 0.88f,
+        targetValue = 1.14f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse_scale"
+    )
+
+    // Animate cyclist approaching and stopping at the white stop line
+    LaunchedEffect(spec, cyclistStoppedAtLine, completed) {
+        if (cyclistStoppedAtLine && !completed) {
+            stopProgress.animateTo(1f, tween(durationMillis = 650, easing = FastOutSlowInEasing))
+        } else if (!cyclistStoppedAtLine) {
+            stopProgress.snapTo(0f)
+        }
+    }
+
+    // Animate brief warning nudge + return when an unsafe move is tapped
+    LaunchedEffect(wrongAttemptTick) {
+        if (wrongAttemptTick > 0 && !completed) {
+            wrongNudge.snapTo(0f)
+            wrongNudge.animateTo(1f, tween(durationMillis = 320, easing = FastOutSlowInEasing))
+            delay(180L)
+            wrongNudge.animateTo(0f, tween(durationMillis = 320, easing = FastOutSlowInEasing))
+        }
+    }
+
+    val phases = spec.movementPhases
+    LaunchedEffect(spec, completed, replayTrigger) {
+        if (!completed || phases.isEmpty()) {
+            activePhaseIndex = -1
+            phaseProgress.snapTo(0f)
+            return@LaunchedEffect
+        }
+        for (idx in phases.indices) {
+            activePhaseIndex = idx
+            phaseProgress.snapTo(0f)
+            delay(180L)
+            phaseProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing)
+            )
+            delay(220L)
+        }
+    }
+
+    val activeIds = if (completed && activePhaseIndex in phases.indices) phases[activePhaseIndex] else emptySet()
+    val completedIds = if (completed && activePhaseIndex > 0) phases.take(activePhaseIndex).flatten().toSet() else emptySet()
+
+    val accessibilitySummary = buildString {
+        append("Interaktywna mapa skrzyżowania. ")
+        spec.signs.forEach { append("Znak ${it.code}. ") }
+        spec.signals.forEach { append("Sygnalizator: ${it.stateLabelPl}. ") }
+        spec.participants.forEach { append("${it.labelPl}: ${it.turn.labelPl}. ") }
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.96f)
+                .clip(RoundedCornerShape(22.dp))
+                .background(Brush.verticalGradient(listOf(DioramaSkyTop, DioramaSkyBottom)))
+                .semantics { contentDescription = accessibilitySummary }
+        ) {
+            val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
+            val heightPx = with(LocalDensity.current) { maxHeight.toPx() }
+            val iso = remember(widthPx, heightPx) {
+                IsoProjector(
+                    centerX = widthPx * 0.50f,
+                    centerY = heightPx * 0.52f,
+                    scale = minOf(widthPx, heightPx) * 0.50f
+                )
+            }
+
+            val curves = remember(spec) {
+                spec.participants.associate { p -> p.id to worldCurveFor(p, spec) }
+            }
+
+            val hasStopAction = actions.any { it.kind == MapActionTargetKind.STOP_LINE }
+            val stopLineCenter = iso.project(0.135f, 0.35f, 0.01f)
+
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawIsometricCloseUpBase(iso, spec)
+                drawPriorityHighlights(iso, spec)
+                drawTramRails(iso, spec)
+                drawCrossingsAndStopLines(
+                    iso = iso,
+                    spec = spec,
+                    highlightStopLine = enabled && !completed && hasStopAction && !cyclistStoppedAtLine,
+                    stopConfirmed = cyclistStoppedAtLine,
+                    pulse = pulseScale
+                )
+                drawSceneryAndSignPosts(iso, spec)
+                drawTrajectoriesAnd3DParticipants(
+                    iso = iso,
+                    spec = spec,
+                    curves = curves,
+                    completed = completed,
+                    cyclistStoppedAtLine = cyclistStoppedAtLine,
+                    stopT = stopProgress.value,
+                    wrongNudgeT = wrongNudge.value,
+                    lastWrongParticipantId = lastWrongParticipantId,
+                    activeIds = activeIds,
+                    completedIds = completedIds,
+                    phaseT = phaseProgress.value,
+                    showInteractivePulse = enabled && !completed,
+                    pulseScale = pulseScale
+                )
+            }
+
+            // Frameless SVG road signs mounted directly on top of their 3D poles (tap to inspect)
+            spec.signs.forEach { sign ->
+                val polePos = signPoleWorldPos(sign.approach)
+                val poleTop = iso.project(polePos.x, polePos.y, 0.25f)
+                val codes = sign.code.split(" + ").map { it.trim() }.filter { it.isNotEmpty() }
+                val stackHeight = (codes.size * 38).dp
+
+                Box(
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                x = (poleTop.x - 24.dp.toPx()).roundToInt().coerceIn(4, (widthPx - 52.dp.toPx()).roundToInt().coerceAtLeast(4)),
+                                y = (poleTop.y - stackHeight.toPx() + 4.dp.toPx()).roundToInt().coerceIn(4, (heightPx - 52.dp.toPx()).roundToInt().coerceAtLeast(4))
+                            )
+                        }
+                        .size(width = 48.dp, height = stackHeight.coerceAtLeast(48.dp))
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "Sprawdź znak ${sign.code}"
+                        ) {
+                            inspectedSignInfo = describeSignCodes(codes)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        codes.forEach { singleCode ->
+                            RoadSignSvg(
+                                assetKey = RoadSignSvgAssets.pathFor(singleCode),
+                                contentDescription = "Znak $singleCode na skrzyżowaniu",
+                                plateColor = Color.Transparent,
+                                contentPadding = 0.dp,
+                                modifier = Modifier.size(38.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Slender 3D traffic signal housing mounted directly on top of its pole (tap to inspect)
+            spec.signals.forEach { signal ->
+                val polePos = signPoleWorldPos(signal.approach)
+                val poleTop = iso.project(polePos.x, polePos.y, 0.27f)
+                SlenderTrafficLightOnPole(
+                    signal = signal,
+                    modifier = Modifier.offset {
+                        IntOffset(
+                            x = (poleTop.x - 24.dp.toPx()).roundToInt().coerceIn(4, (widthPx - 52.dp.toPx()).roundToInt().coerceAtLeast(4)),
+                            y = (poleTop.y - 46.dp.toPx()).roundToInt().coerceIn(4, (heightPx - 54.dp.toPx()).roundToInt().coerceAtLeast(4))
+                        )
+                    },
+                    onClick = {
+                        inspectedSignInfo = if (signal.hasGreenArrowRight) {
+                            "S-2 (zielona strzałka): najpierw zatrzymaj się przed sygnalizatorem, ustąp pieszym i innym pojazdom, potem skręć w prawo."
+                        } else {
+                            "Sygnalizator S-1: ${signal.stateLabelPl}."
+                        }
+                    }
+                )
+            }
+
+            // Interactive touch hotspots directly over map objects (minimum 52-60dp touch targets)
+            if (enabled && !completed) {
+                actions.forEach { action ->
+                    when (action.kind) {
+                        MapActionTargetKind.STOP_LINE -> {
+                            Box(
+                                modifier = Modifier
+                                    .offset {
+                                        IntOffset(
+                                            x = (stopLineCenter.x - 30.dp.toPx()).roundToInt(),
+                                            y = (stopLineCenter.y - 26.dp.toPx()).roundToInt()
+                                        )
+                                    }
+                                    .size(width = 60.dp, height = 52.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable(role = Role.Button, onClickLabel = action.labelPl) {
+                                        onActionSelected(action)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Surface(
+                                    color = if (cyclistStoppedAtLine) BrandColors.Forest else BrandColors.ErrorInk,
+                                    shape = RoundedCornerShape(8.dp),
+                                    shadowElevation = 2.dp
+                                ) {
+                                    Text(
+                                        text = if (cyclistStoppedAtLine) "STOP ✓" else "STOP",
+                                        color = Color.White,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                        MapActionTargetKind.PARTICIPANT -> {
+                            val participant = spec.participants.firstOrNull { it.id == action.targetParticipantId }
+                            val curve = participant?.let { curves[it.id] }
+                            if (curve != null) {
+                                val screenPos = iso.project(curve.start.x, curve.start.y, 0.05f)
+                                Box(
+                                    modifier = Modifier
+                                        .offset {
+                                            IntOffset(
+                                                x = (screenPos.x - 30.dp.toPx()).roundToInt(),
+                                                y = (screenPos.y - 30.dp.toPx()).roundToInt()
+                                            )
+                                        }
+                                        .size(60.dp)
+                                        .clip(CircleShape)
+                                        .clickable(role = Role.Button, onClickLabel = action.labelPl) {
+                                            onActionSelected(action)
+                                        }
+                                )
+                            }
+                        }
+                        MapActionTargetKind.CYCLIST_GO -> {
+                            val cyclist = spec.participants.firstOrNull { it.isUserCyclist }
+                            val curve = cyclist?.let { curves[it.id] }
+                            if (curve != null) {
+                                val tPos = if (cyclistStoppedAtLine) 0.26f else 0f
+                                val bikeWorld = evalWorldCurve(curve, tPos)
+                                val bikeScreen = iso.project(bikeWorld.x, bikeWorld.y, 0.06f)
+                                val arrowWorld = evalWorldCurve(curve, 0.72f)
+                                val arrowScreen = iso.project(arrowWorld.x, arrowWorld.y, 0.02f)
+
+                                listOf(bikeScreen, arrowScreen).forEach { pt ->
+                                    Box(
+                                        modifier = Modifier
+                                            .offset {
+                                                IntOffset(
+                                                    x = (pt.x - 30.dp.toPx()).roundToInt(),
+                                                    y = (pt.y - 30.dp.toPx()).roundToInt()
+                                                )
+                                            }
+                                            .size(60.dp)
+                                            .clip(CircleShape)
+                                            .clickable(role = Role.Button, onClickLabel = action.labelPl) {
+                                                onActionSelected(action)
+                                            }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Optional floating tooltip when child taps a road sign or signal
+            if (inspectedSignInfo != null) {
+                Surface(
+                    color = BrandColors.Ink.copy(alpha = 0.92f),
+                    shape = RoundedCornerShape(14.dp),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(10.dp)
+                        .clickable { inspectedSignInfo = null }
+                ) {
+                    Text(
+                        text = "${inspectedSignInfo!!}  ✕",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
+
+        if (completed && phases.isNotEmpty()) {
+            val activeNames = spec.participants
+                .filter { it.id in activeIds }
+                .joinToString(", ") { it.labelPl }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = BrandColors.GreenTint,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = if (activeNames.isNotBlank()) {
+                            "Krok ${activePhaseIndex + 1}/${phases.size}: jedzie $activeNames"
+                        } else {
+                            "Bezpieczny przejazd!"
+                        },
+                        color = BrandColors.ForestDark,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
+                OutlinedButton(
+                    onClick = { replayTrigger++ },
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(start = 8.dp)
+                ) {
+                    Text(
+                        text = "↺ Powtórz ruch",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Diagram card preserved for PracticeTestScreen (no changes to practice test behavior).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun IntersectionDiagramCard(
@@ -163,31 +531,23 @@ internal fun IntersectionDiagramCard(
     }
 
     val accessibilitySummary = buildString {
-        append("Izometryczny schemat skrzyżowania. ")
+        append("Schemat skrzyżowania. ")
         spec.signs.forEach { append("Znak ${it.code}. ") }
         spec.signals.forEach { append("Sygnalizator: ${it.stateLabelPl}. ") }
         spec.participants.forEach { append("${it.labelPl}: ${it.turn.labelPl}. ") }
     }
 
-    val activeIds = if (revealSolution && activePhaseIndex in phases.indices) {
-        phases[activePhaseIndex]
-    } else {
-        emptySet()
-    }
-    val completedIds = if (revealSolution && activePhaseIndex > 0) {
-        phases.take(activePhaseIndex).flatten().toSet()
-    } else {
-        emptySet()
-    }
+    val activeIds = if (revealSolution && activePhaseIndex in phases.indices) phases[activePhaseIndex] else emptySet()
+    val completedIds = if (revealSolution && activePhaseIndex > 0) phases.take(activePhaseIndex).flatten().toSet() else emptySet()
 
     Surface(
         color = BrandColors.White,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(22.dp),
         border = BorderStroke(1.5.dp, BrandColors.CardBorder),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -196,9 +556,8 @@ internal fun IntersectionDiagramCard(
                     .widthIn(max = 400.dp)
                     .fillMaxWidth()
                     .aspectRatio(1.06f)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(Brush.verticalGradient(listOf(DioramaSkyTop, DioramaSkyBottom)))
-                    .border(1.5.dp, BrandColors.Sky, RoundedCornerShape(18.dp))
                     .semantics { contentDescription = accessibilitySummary }
             ) {
                 val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
@@ -206,51 +565,72 @@ internal fun IntersectionDiagramCard(
                 val iso = remember(widthPx, heightPx) {
                     IsoProjector(
                         centerX = widthPx * 0.50f,
-                        centerY = heightPx * 0.54f,
-                        scale = minOf(widthPx, heightPx) * 0.37f
+                        centerY = heightPx * 0.52f,
+                        scale = minOf(widthPx, heightPx) * 0.48f
                     )
+                }
+                val curves = remember(spec) {
+                    spec.participants.associate { p -> p.id to worldCurveFor(p, spec) }
                 }
 
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawIsometricDioramaBase(iso, spec)
+                    drawIsometricCloseUpBase(iso, spec)
                     drawPriorityHighlights(iso, spec)
                     drawTramRails(iso, spec)
-                    drawCrossingsAndStopLines(iso, spec)
+                    drawCrossingsAndStopLines(iso, spec, highlightStopLine = false, stopConfirmed = false, pulse = 1f)
                     drawSceneryAndSignPosts(iso, spec)
                     drawTrajectoriesAnd3DParticipants(
                         iso = iso,
                         spec = spec,
-                        revealSolution = revealSolution,
+                        curves = curves,
+                        completed = revealSolution,
+                        cyclistStoppedAtLine = false,
+                        stopT = 0f,
+                        wrongNudgeT = 0f,
+                        lastWrongParticipantId = null,
                         activeIds = activeIds,
                         completedIds = completedIds,
-                        phaseT = phaseProgress.value
+                        phaseT = phaseProgress.value,
+                        showInteractivePulse = false,
+                        pulseScale = 1f
                     )
                 }
 
-                // Overlay crisp SVG road signs anchored near their 3D poles
                 spec.signs.forEach { sign ->
                     val polePos = signPoleWorldPos(sign.approach)
-                    val anchor = iso.project(polePos.x, polePos.y, 0.25f)
-                    RoadsideSignBadge(
-                        sign = sign,
+                    val poleTop = iso.project(polePos.x, polePos.y, 0.25f)
+                    val codes = sign.code.split(" + ").map { it.trim() }.filter { it.isNotEmpty() }
+                    val stackHeight = (codes.size * 32).dp
+                    Column(
                         modifier = Modifier.offset {
                             IntOffset(
-                                x = (anchor.x - 26.dp.toPx()).roundToInt().coerceIn(8, (widthPx - 70.dp.toPx()).roundToInt().coerceAtLeast(8)),
-                                y = (anchor.y - 34.dp.toPx()).roundToInt().coerceIn(8, (heightPx - 68.dp.toPx()).roundToInt().coerceAtLeast(8))
+                                x = (poleTop.x - 16.dp.toPx()).roundToInt().coerceIn(4, (widthPx - 40.dp.toPx()).roundToInt().coerceAtLeast(4)),
+                                y = (poleTop.y - stackHeight.toPx() + 4.dp.toPx()).roundToInt().coerceIn(4, (heightPx - 40.dp.toPx()).roundToInt().coerceAtLeast(4))
+                            )
+                        },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        codes.forEach { singleCode ->
+                            RoadSignSvg(
+                                assetKey = RoadSignSvgAssets.pathFor(singleCode),
+                                contentDescription = "Znak $singleCode",
+                                plateColor = Color.Transparent,
+                                contentPadding = 0.dp,
+                                modifier = Modifier.size(32.dp)
                             )
                         }
-                    )
+                    }
                 }
 
-                // Overlay crisp 3D traffic light box anchored near its pole
                 spec.signals.forEach { signal ->
-                    val poleTop = iso.project(signPoleWorldPos(signal.approach).x, signPoleWorldPos(signal.approach).y, 0.26f)
-                    TrafficLightMastBadge(
+                    val polePos = signPoleWorldPos(signal.approach)
+                    val poleTop = iso.project(polePos.x, polePos.y, 0.27f)
+                    SlenderTrafficLightOnPole(
                         signal = signal,
                         modifier = Modifier.offset {
                             IntOffset(
-                                x = (poleTop.x - 24.dp.toPx()).roundToInt().coerceIn(8, (widthPx - 66.dp.toPx()).roundToInt().coerceAtLeast(8)),
-                                y = (poleTop.y - 36.dp.toPx()).roundToInt().coerceIn(8, (heightPx - 68.dp.toPx()).roundToInt().coerceAtLeast(8))
+                                x = (poleTop.x - 18.dp.toPx()).roundToInt().coerceIn(4, (widthPx - 44.dp.toPx()).roundToInt().coerceAtLeast(4)),
+                                y = (poleTop.y - 42.dp.toPx()).roundToInt().coerceIn(4, (heightPx - 48.dp.toPx()).roundToInt().coerceAtLeast(4))
                             )
                         }
                     )
@@ -261,7 +641,6 @@ internal fun IntersectionDiagramCard(
                 val activeNames = spec.participants
                     .filter { it.id in activeIds }
                     .joinToString(", ") { it.labelPl }
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -273,11 +652,7 @@ internal fun IntersectionDiagramCard(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = if (activeNames.isNotBlank()) {
-                                "Krok ${activePhaseIndex + 1}/${phases.size}: jedzie $activeNames"
-                            } else {
-                                "Kolejność przejazdu"
-                            },
+                            text = if (activeNames.isNotBlank()) "Krok ${activePhaseIndex + 1}/${phases.size}: jedzie $activeNames" else "Kolejność przejazdu",
                             color = BrandColors.ForestDark,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
@@ -290,11 +665,7 @@ internal fun IntersectionDiagramCard(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier.padding(start = 8.dp)
                     ) {
-                        Text(
-                            text = "↺ Powtórz ruch",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Text("↺ Powtórz ruch", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -315,76 +686,49 @@ internal fun IntersectionDiagramCard(
     }
 }
 
+private fun describeSignCodes(codes: List<String>): String {
+    return codes.joinToString(" • ") { code ->
+        val sign = RoadSignLearningCatalog.signs.firstOrNull { it.code == code }
+        if (sign != null) "$code (${sign.namePl})" else code
+    }
+}
+
 private fun signPoleWorldPos(approach: CompassDirection): Offset {
     return when (approach) {
-        CompassDirection.SOUTH -> Offset(0.46f, 0.56f)
-        CompassDirection.WEST -> Offset(-0.58f, 0.46f)
-        CompassDirection.NORTH -> Offset(-0.46f, -0.56f)
-        CompassDirection.EAST -> Offset(0.58f, -0.46f)
+        CompassDirection.SOUTH -> Offset(0.40f, 0.44f)
+        CompassDirection.WEST -> Offset(-0.46f, 0.40f)
+        CompassDirection.NORTH -> Offset(-0.40f, -0.44f)
+        CompassDirection.EAST -> Offset(0.46f, -0.40f)
     }
 }
 
 @Composable
-private fun RoadsideSignBadge(
-    sign: DiagramSign,
-    modifier: Modifier = Modifier
-) {
-    val codes = sign.code.split(" + ").map { it.trim() }.filter { it.isNotEmpty() }
-    Surface(
-        color = BrandColors.White.copy(alpha = 0.96f),
-        shape = RoundedCornerShape(11.dp),
-        border = BorderStroke(1.5.dp, BrandColors.CardBorder),
-        shadowElevation = 4.dp,
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            codes.forEach { singleCode ->
-                val assetKey = RoadSignSvgAssets.pathFor(singleCode)
-                if (assetKey != null) {
-                    RoadSignSvg(
-                        assetKey = assetKey,
-                        contentDescription = "Znak $singleCode",
-                        plateColor = BrandColors.White,
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-            }
-            Text(
-                text = sign.code,
-                color = BrandColors.Ink,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
-    }
-}
-
-@Composable
-private fun TrafficLightMastBadge(
+private fun SlenderTrafficLightOnPole(
     signal: DiagramSignal,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
 ) {
-    Surface(
-        color = Color(0xFF1F2B28),
-        shape = RoundedCornerShape(11.dp),
-        border = BorderStroke(1.5.dp, Color(0xFF455752)),
-        shadowElevation = 4.dp,
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+    val boxModifier = if (onClick != null) {
+        modifier
+            .size(width = 48.dp, height = 48.dp)
+            .clickable(role = Role.Button, onClickLabel = "Sprawdź sygnalizator", onClick = onClick)
+    } else {
+        modifier
+    }
+
+    Box(modifier = boxModifier, contentAlignment = Alignment.Center) {
+        Surface(
+            color = Color(0xFF1F2B28),
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, Color(0xFF4B5E58)),
+            shadowElevation = 3.dp
         ) {
             Row(
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.5.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     SignalLamp(color = if (!signal.isGreen) Color(0xFFFF4D4F) else Color(0xFF4D2424))
                     SignalLamp(color = Color(0xFF4A3D1D))
                     SignalLamp(color = if (signal.isGreen) Color(0xFF2FD16B) else Color(0xFF1E402B))
@@ -392,7 +736,7 @@ private fun TrafficLightMastBadge(
                 if (signal.hasGreenArrowRight) {
                     Box(
                         modifier = Modifier
-                            .size(15.dp)
+                            .size(12.dp)
                             .clip(CircleShape)
                             .background(Color(0xFF142E1E))
                             .border(1.dp, Color(0xFF2FD16B), CircleShape),
@@ -401,19 +745,13 @@ private fun TrafficLightMastBadge(
                         Text(
                             text = "→",
                             color = Color(0xFF39E67A),
-                            fontSize = 9.sp,
+                            fontSize = 8.sp,
                             fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.clearAndSetSemantics {}
                         )
                     }
                 }
             }
-            Text(
-                text = if (signal.hasGreenArrowRight) "S-2" else "S-1",
-                color = BrandColors.Sunflower,
-                fontSize = 8.sp,
-                fontWeight = FontWeight.Bold
-            )
         }
     }
 }
@@ -422,7 +760,7 @@ private fun TrafficLightMastBadge(
 private fun SignalLamp(color: Color) {
     Box(
         modifier = Modifier
-            .size(9.dp)
+            .size(8.dp)
             .clip(CircleShape)
             .background(color)
     )
@@ -512,7 +850,6 @@ private fun DrawScope.drawIsoExtrudedBlock(
     southWallColor: Color,
     eastWallColor: Color
 ) {
-    // South-facing front wall (y = maxY)
     drawIsoQuad(
         iso,
         WorldPoint(minX, maxY, baseZ),
@@ -521,7 +858,6 @@ private fun DrawScope.drawIsoExtrudedBlock(
         WorldPoint(minX, maxY, topZ),
         southWallColor
     )
-    // East-facing side wall (x = maxX)
     drawIsoQuad(
         iso,
         WorldPoint(maxX, minY, baseZ),
@@ -530,7 +866,6 @@ private fun DrawScope.drawIsoExtrudedBlock(
         WorldPoint(maxX, minY, topZ),
         eastWallColor
     )
-    // Top face
     drawIsoQuad(
         iso,
         WorldPoint(minX, minY, topZ),
@@ -541,28 +876,23 @@ private fun DrawScope.drawIsoExtrudedBlock(
     )
 }
 
-private fun DrawScope.drawIsometricDioramaBase(iso: IsoProjector, spec: IntersectionDiagramSpec) {
+private fun DrawScope.drawIsometricCloseUpBase(iso: IsoProjector, spec: IntersectionDiagramSpec) {
     val roadHalf = 0.28f
     val curbPad = 0.08f
     val blockEdge = roadHalf + curbPad
-    val slabDepth = -0.10f
+    val worldSpan = 1.25f
     val curbHeight = 0.032f
 
-    // 1. 3D Tabletop Diorama Base Slab [-1..1] x [-1..1]
-    drawIsoExtrudedBlock(
-        iso = iso,
-        minX = -1.0f,
-        maxX = 1.0f,
-        minY = -1.0f,
-        maxY = 1.0f,
-        baseZ = slabDepth,
-        topZ = 0f,
-        topColor = AsphaltSurface,
-        southWallColor = SlabEarthFront,
-        eastWallColor = SlabEarthSide
+    // Continuous asphalt street ground filling close-up viewport
+    drawIsoQuad(
+        iso,
+        WorldPoint(-worldSpan, -worldSpan, 0f),
+        WorldPoint(worldSpan, -worldSpan, 0f),
+        WorldPoint(worldSpan, worldSpan, 0f),
+        WorldPoint(-worldSpan, worldSpan, 0f),
+        AsphaltSurface
     )
 
-    // Subtle darker center junction asphalt patch
     drawIsoQuad(
         iso,
         WorldPoint(-roadHalf, -roadHalf, 0f),
@@ -572,41 +902,33 @@ private fun DrawScope.drawIsometricDioramaBase(iso: IsoProjector, spec: Intersec
         AsphaltCenterTint
     )
 
-    // 2. Raised 3D Sidewalk + Grass Park Corner Blocks
     if (spec.layout == IntersectionLayout.T_JUNCTION) {
-        // Full northern park strip (since there is no north road leg)
         drawIsoExtrudedBlock(
-            iso, -1.0f, 1.0f, -1.0f, -roadHalf,
+            iso, -worldSpan, worldSpan, -worldSpan, -roadHalf,
             baseZ = 0f, topZ = curbHeight,
             topColor = SidewalkTop, southWallColor = CurbWallFront, eastWallColor = CurbWallSide
         )
         drawIsoQuad(
             iso,
-            WorldPoint(-0.97f, -0.97f, curbHeight + 0.002f),
-            WorldPoint(0.97f, -0.97f, curbHeight + 0.002f),
-            WorldPoint(0.97f, -blockEdge, curbHeight + 0.002f),
-            WorldPoint(-0.97f, -blockEdge, curbHeight + 0.002f),
+            WorldPoint(-worldSpan, -worldSpan, curbHeight + 0.002f),
+            WorldPoint(worldSpan, -worldSpan, curbHeight + 0.002f),
+            WorldPoint(worldSpan, -blockEdge, curbHeight + 0.002f),
+            WorldPoint(-worldSpan, -blockEdge, curbHeight + 0.002f),
             ParkGrassTop
         )
     } else {
-        // NW park block
-        drawParkCornerBlock(iso, -1.0f, -roadHalf, -1.0f, -roadHalf, -blockEdge, -blockEdge, isWest = true, isNorth = true, curbHeight = curbHeight)
-        // NE park block
-        drawParkCornerBlock(iso, roadHalf, 1.0f, -1.0f, -roadHalf, blockEdge, -blockEdge, isWest = false, isNorth = true, curbHeight = curbHeight)
+        drawParkCornerBlock(iso, -worldSpan, -roadHalf, -worldSpan, -roadHalf, -blockEdge, -blockEdge, isWest = true, isNorth = true, curbHeight = curbHeight)
+        drawParkCornerBlock(iso, roadHalf, worldSpan, -worldSpan, -roadHalf, blockEdge, -blockEdge, isWest = false, isNorth = true, curbHeight = curbHeight)
     }
-    // SW park block
-    drawParkCornerBlock(iso, -1.0f, -roadHalf, roadHalf, 1.0f, -blockEdge, blockEdge, isWest = true, isNorth = false, curbHeight = curbHeight)
-    // SE park block
-    drawParkCornerBlock(iso, roadHalf, 1.0f, roadHalf, 1.0f, blockEdge, blockEdge, isWest = false, isNorth = false, curbHeight = curbHeight)
+    drawParkCornerBlock(iso, -worldSpan, -roadHalf, roadHalf, worldSpan, -blockEdge, blockEdge, isWest = true, isNorth = false, curbHeight = curbHeight)
+    drawParkCornerBlock(iso, roadHalf, worldSpan, roadHalf, worldSpan, blockEdge, blockEdge, isWest = false, isNorth = false, curbHeight = curbHeight)
 
-    // 3. Roundabout asphalt ring & 3D central landscaped island
     if (spec.layout == IntersectionLayout.ROUNDABOUT) {
         val outerR = 0.56f
         val innerR = 0.25f
         drawIsoDisc(iso, 0f, 0f, 0.001f, outerR, AsphaltCenterTint)
         drawIsoRingOutline(iso, 0f, 0f, 0.003f, (outerR + innerR) / 2f, MarkingWhite.copy(alpha = 0.6f), dashed = true)
 
-        // 3D central island
         drawIsoExtrudedCylinder(
             iso = iso,
             cx = 0f,
@@ -618,18 +940,17 @@ private fun DrawScope.drawIsometricDioramaBase(iso: IsoProjector, spec: Intersec
             wallColor = CurbWallFront
         )
         drawIsoDisc(iso, 0f, 0f, curbHeight + 0.012f, innerR * 0.80f, ParkGrassTop)
-        drawIsoTree(iso, 0f, 0f, curbHeight + 0.014f, scale = 0.85f)
+        drawIsoTree(iso, 0f, 0f, curbHeight + 0.014f, scale = 0.90f)
     }
 
-    // 4. Road lane dashed center lines
     val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
     val gap = if (spec.layout == IntersectionLayout.ROUNDABOUT) 0.58f else 0.36f
-    drawIsoLine(iso, WorldPoint(-0.96f, 0f, 0.002f), WorldPoint(-gap, 0f, 0.002f), MarkingWhite, 2.8f, dash)
-    drawIsoLine(iso, WorldPoint(gap, 0f, 0.002f), WorldPoint(0.96f, 0f, 0.002f), MarkingWhite, 2.8f, dash)
+    drawIsoLine(iso, WorldPoint(-1.15f, 0f, 0.002f), WorldPoint(-gap, 0f, 0.002f), MarkingWhite, 3.2f, dash)
+    drawIsoLine(iso, WorldPoint(gap, 0f, 0.002f), WorldPoint(1.15f, 0f, 0.002f), MarkingWhite, 3.2f, dash)
     if (spec.layout != IntersectionLayout.T_JUNCTION) {
-        drawIsoLine(iso, WorldPoint(0f, -0.96f, 0.002f), WorldPoint(0f, -gap, 0.002f), MarkingWhite, 2.8f, dash)
+        drawIsoLine(iso, WorldPoint(0f, -1.15f, 0.002f), WorldPoint(0f, -gap, 0.002f), MarkingWhite, 3.2f, dash)
     }
-    drawIsoLine(iso, WorldPoint(0f, gap, 0.002f), WorldPoint(0f, 0.96f, 0.002f), MarkingWhite, 2.8f, dash)
+    drawIsoLine(iso, WorldPoint(0f, gap, 0.002f), WorldPoint(0f, 1.15f, 0.002f), MarkingWhite, 3.2f, dash)
 }
 
 private fun DrawScope.drawParkCornerBlock(
@@ -656,10 +977,10 @@ private fun DrawScope.drawParkCornerBlock(
         southWallColor = CurbWallFront,
         eastWallColor = CurbWallSide
     )
-    val gMinX = if (isWest) minX + 0.02f else grassEdgeX
-    val gMaxX = if (isWest) grassEdgeX else maxX - 0.02f
-    val gMinY = if (isNorth) minY + 0.02f else grassEdgeY
-    val gMaxY = if (isNorth) grassEdgeY else maxY - 0.02f
+    val gMinX = if (isWest) minX else grassEdgeX
+    val gMaxX = if (isWest) grassEdgeX else maxX
+    val gMinY = if (isNorth) minY else grassEdgeY
+    val gMaxY = if (isNorth) grassEdgeY else maxY
     drawIsoQuad(
         iso,
         WorldPoint(gMinX, gMinY, curbHeight + 0.002f),
@@ -674,23 +995,23 @@ private fun DrawScope.drawPriorityHighlights(iso: IsoProjector, spec: Intersecti
     val edge = 0.255f
     when (spec.priorityPattern) {
         PriorityRoadPattern.HORIZONTAL_MAIN -> {
-            drawIsoLine(iso, WorldPoint(-0.98f, -edge, 0.004f), WorldPoint(0.98f, -edge, 0.004f), PriorityGold, 4.5f)
-            drawIsoLine(iso, WorldPoint(-0.98f, edge, 0.004f), WorldPoint(0.98f, edge, 0.004f), PriorityGold, 4.5f)
+            drawIsoLine(iso, WorldPoint(-1.15f, -edge, 0.004f), WorldPoint(1.15f, -edge, 0.004f), PriorityGold, 5f)
+            drawIsoLine(iso, WorldPoint(-1.15f, edge, 0.004f), WorldPoint(1.15f, edge, 0.004f), PriorityGold, 5f)
         }
         PriorityRoadPattern.VERTICAL_MAIN -> {
-            drawIsoLine(iso, WorldPoint(-edge, -0.98f, 0.004f), WorldPoint(-edge, 0.98f, 0.004f), PriorityGold, 4.5f)
-            drawIsoLine(iso, WorldPoint(edge, -0.98f, 0.004f), WorldPoint(edge, 0.98f, 0.004f), PriorityGold, 4.5f)
+            drawIsoLine(iso, WorldPoint(-edge, -1.15f, 0.004f), WorldPoint(-edge, 1.15f, 0.004f), PriorityGold, 5f)
+            drawIsoLine(iso, WorldPoint(edge, -1.15f, 0.004f), WorldPoint(edge, 1.15f, 0.004f), PriorityGold, 5f)
         }
         PriorityRoadPattern.BENT_SOUTH_TO_EAST -> {
             val outer = listOf(
-                iso.project(-edge, 0.98f, 0.004f),
+                iso.project(-edge, 1.15f, 0.004f),
                 iso.project(-edge, -edge, 0.004f),
-                iso.project(0.98f, -edge, 0.004f)
+                iso.project(1.15f, -edge, 0.004f)
             )
             val inner = listOf(
-                iso.project(edge, 0.98f, 0.004f),
+                iso.project(edge, 1.15f, 0.004f),
                 iso.project(edge, edge, 0.004f),
-                iso.project(0.98f, edge, 0.004f)
+                iso.project(1.15f, edge, 0.004f)
             )
             listOf(outer, inner).forEach { pts ->
                 val path = Path().apply {
@@ -698,7 +1019,7 @@ private fun DrawScope.drawPriorityHighlights(iso: IsoProjector, spec: Intersecti
                     lineTo(pts[1].x, pts[1].y)
                     lineTo(pts[2].x, pts[2].y)
                 }
-                drawPath(path, PriorityGold, style = Stroke(width = 4.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(path, PriorityGold, style = Stroke(width = 5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
         PriorityRoadPattern.NONE_EQUAL,
@@ -708,30 +1029,45 @@ private fun DrawScope.drawPriorityHighlights(iso: IsoProjector, spec: Intersecti
 
 private fun DrawScope.drawTramRails(iso: IsoProjector, spec: IntersectionDiagramSpec) {
     if (spec.participants.none { it.kind == ParticipantKind.TRAM }) return
-    var y = -0.94f
-    while (y <= 0.94f) {
-        drawIsoLine(iso, WorldPoint(-0.06f, y, 0.002f), WorldPoint(0.06f, y, 0.002f), Color(0xFF5D666A), 3f)
+    var y = -1.10f
+    while (y <= 1.10f) {
+        drawIsoLine(iso, WorldPoint(-0.06f, y, 0.002f), WorldPoint(0.06f, y, 0.002f), Color(0xFF5D666A), 3.2f)
         y += 0.11f
     }
-    drawIsoLine(iso, WorldPoint(-0.04f, -0.98f, 0.004f), WorldPoint(-0.04f, 0.98f, 0.004f), Color(0xFFC2CDD1), 2.8f)
-    drawIsoLine(iso, WorldPoint(0.04f, -0.98f, 0.004f), WorldPoint(0.04f, 0.98f, 0.004f), Color(0xFFC2CDD1), 2.8f)
+    drawIsoLine(iso, WorldPoint(-0.04f, -1.15f, 0.004f), WorldPoint(-0.04f, 1.15f, 0.004f), Color(0xFFC2CDD1), 3f)
+    drawIsoLine(iso, WorldPoint(0.04f, -1.15f, 0.004f), WorldPoint(0.04f, 1.15f, 0.004f), Color(0xFFC2CDD1), 3f)
 }
 
-private fun DrawScope.drawCrossingsAndStopLines(iso: IsoProjector, spec: IntersectionDiagramSpec) {
+private fun DrawScope.drawCrossingsAndStopLines(
+    iso: IsoProjector,
+    spec: IntersectionDiagramSpec,
+    highlightStopLine: Boolean,
+    stopConfirmed: Boolean,
+    pulse: Float
+) {
     val hasStopSouth = spec.signs.any { it.approach == CompassDirection.SOUTH && it.code.contains("B-20") } ||
         spec.signals.any { it.approach == CompassDirection.SOUTH }
     val hasYieldSouth = spec.signs.any { it.approach == CompassDirection.SOUTH && it.code.contains("A-7") }
 
     val stopY = 0.35f
     if (hasStopSouth) {
-        drawIsoLine(iso, WorldPoint(0.02f, stopY, 0.004f), WorldPoint(0.25f, stopY, 0.004f), MarkingWhite, 5f)
+        val lineColor = when {
+            stopConfirmed -> Color(0xFF39E67A)
+            highlightStopLine -> PriorityGold
+            else -> MarkingWhite
+        }
+        drawIsoLine(iso, WorldPoint(0.02f, stopY, 0.004f), WorldPoint(0.25f, stopY, 0.004f), lineColor, if (highlightStopLine) 7f else 5.5f)
+        if (highlightStopLine) {
+            val mid = iso.project(0.135f, stopY, 0.006f)
+            drawCircle(PriorityGold.copy(alpha = 0.25f), radius = 26f * pulse, center = mid)
+        }
     } else if (hasYieldSouth) {
         drawIsoLine(
             iso,
             WorldPoint(0.02f, stopY, 0.004f),
             WorldPoint(0.25f, stopY, 0.004f),
             MarkingWhite,
-            4f,
+            4.5f,
             PathEffect.dashPathEffect(floatArrayOf(9f, 7f), 0f)
         )
     }
@@ -772,31 +1108,29 @@ private fun DrawScope.drawSceneryAndSignPosts(iso: IsoProjector, spec: Intersect
     val curbZ = 0.034f
     val signedApproaches = (spec.signs.map { it.approach } + spec.signals.map { it.approach }).toSet()
 
-    // Put lush 3D trees in corners that aren't occupied by a sign post
     if (CompassDirection.NORTH !in signedApproaches) {
-        drawIsoTree(iso, -0.74f, -0.72f, curbZ, scale = 1.0f)
+        drawIsoTree(iso, -0.62f, -0.58f, curbZ, scale = 1.05f)
     }
     if (CompassDirection.EAST !in signedApproaches) {
-        drawIsoTree(iso, 0.74f, -0.72f, curbZ, scale = 0.95f)
+        drawIsoTree(iso, 0.62f, -0.56f, curbZ, scale = 1.0f)
     }
     if (CompassDirection.WEST !in signedApproaches) {
-        drawIsoTree(iso, -0.74f, 0.74f, curbZ, scale = 0.95f)
+        drawIsoTree(iso, -0.62f, 0.58f, curbZ, scale = 1.0f)
     }
     if (CompassDirection.SOUTH !in signedApproaches) {
-        drawIsoTree(iso, 0.76f, 0.74f, curbZ, scale = 0.9f)
+        drawIsoTree(iso, 0.62f, 0.58f, curbZ, scale = 0.95f)
     }
 
-    // Draw 3D signpost poles at signed/signaled approaches
     signedApproaches.forEach { approach ->
         val pos = signPoleWorldPos(approach)
         val base = iso.project(pos.x, pos.y, curbZ)
         val top = iso.project(pos.x, pos.y, 0.25f)
         drawOval(
-            color = Color.Black.copy(alpha = 0.18f),
+            color = Color.Black.copy(alpha = 0.20f),
             topLeft = Offset(base.x - 8f, base.y - 4f),
             size = Size(16f, 8f)
         )
-        drawLine(Color(0xFF6B7B82), base, top, strokeWidth = 5f, cap = StrokeCap.Round)
+        drawLine(Color(0xFF5D6D73), base, top, strokeWidth = 5.5f, cap = StrokeCap.Round)
     }
 }
 
@@ -810,37 +1144,41 @@ private fun DrawScope.drawIsoTree(
     val shadowCenter = iso.project(wx + 0.03f, wy + 0.02f, baseZ)
     drawOval(
         color = Color.Black.copy(alpha = 0.14f),
-        topLeft = Offset(shadowCenter.x - 16f * scale, shadowCenter.y - 8f * scale),
-        size = Size(32f * scale, 16f * scale)
+        topLeft = Offset(shadowCenter.x - 18f * scale, shadowCenter.y - 9f * scale),
+        size = Size(36f * scale, 18f * scale)
     )
     val trunkBottom = iso.project(wx, wy, baseZ)
-    val trunkTop = iso.project(wx, wy, baseZ + 0.07f * scale)
-    drawLine(TreeTrunk, trunkBottom, trunkTop, strokeWidth = 6f * scale, cap = StrokeCap.Round)
+    val trunkTop = iso.project(wx, wy, baseZ + 0.075f * scale)
+    drawLine(TreeTrunk, trunkBottom, trunkTop, strokeWidth = 6.5f * scale, cap = StrokeCap.Round)
 
-    val canopyLow = iso.project(wx, wy, baseZ + 0.11f * scale)
-    val canopyHigh = iso.project(wx, wy, baseZ + 0.16f * scale)
-    drawCircle(color = TreeLeafDark, radius = 15f * scale, center = canopyLow)
-    drawCircle(color = TreeLeafLight, radius = 12f * scale, center = canopyHigh)
+    val canopyLow = iso.project(wx, wy, baseZ + 0.115f * scale)
+    val canopyHigh = iso.project(wx, wy, baseZ + 0.165f * scale)
+    drawCircle(color = TreeLeafDark, radius = 17f * scale, center = canopyLow)
+    drawCircle(color = TreeLeafLight, radius = 13.5f * scale, center = canopyHigh)
 }
 
 private fun DrawScope.drawTrajectoriesAnd3DParticipants(
     iso: IsoProjector,
     spec: IntersectionDiagramSpec,
-    revealSolution: Boolean,
+    curves: Map<String, WorldCurve>,
+    completed: Boolean,
+    cyclistStoppedAtLine: Boolean,
+    stopT: Float,
+    wrongNudgeT: Float,
+    lastWrongParticipantId: String?,
     activeIds: Set<String>,
     completedIds: Set<String>,
-    phaseT: Float
+    phaseT: Float,
+    showInteractivePulse: Boolean,
+    pulseScale: Float
 ) {
-    val curves = spec.participants.associate { p -> p.id to worldCurveFor(p, spec) }
-
-    // 1. Projected smooth trajectory curves on the road surface
     spec.participants.forEach { p ->
         val curve = curves.getValue(p.id)
         val isActive = p.id in activeIds
         val lineColor = when {
             p.isUserCyclist -> PriorityGold
             isActive -> Color(0xFF4BE88D)
-            else -> Color.White.copy(alpha = 0.85f)
+            else -> Color.White.copy(alpha = 0.88f)
         }
         val path = Path()
         val steps = 20
@@ -853,7 +1191,7 @@ private fun DrawScope.drawTrajectoriesAnd3DParticipants(
             path = path,
             color = lineColor.copy(alpha = if (isActive || p.isUserCyclist) 0.96f else 0.72f),
             style = Stroke(
-                width = if (isActive || p.isUserCyclist) 5f else 3.6f,
+                width = if (isActive || p.isUserCyclist) 5.5f else 4f,
                 cap = StrokeCap.Round,
                 pathEffect = if (p.isUserCyclist || isActive) null else PathEffect.dashPathEffect(floatArrayOf(11f, 9f), 0f)
             )
@@ -867,14 +1205,19 @@ private fun DrawScope.drawTrajectoriesAnd3DParticipants(
         drawScreenArrowHead(tipScreen, screenAngle, lineColor)
     }
 
-    // 2. Depth-sort 3D participants back-to-front by screen Y for proper isometric occlusion!
     val positioned = spec.participants.map { p ->
         val curve = curves.getValue(p.id)
+        val baseStopOffset = if (p.isUserCyclist && cyclistStoppedAtLine) 0.26f * stopT else 0f
+        val wrongBoost = if (!completed && wrongNudgeT > 0f && (p.id == lastWrongParticipantId || p.isUserCyclist)) {
+            0.20f * wrongNudgeT
+        } else {
+            0f
+        }
         val t = when {
-            !revealSolution -> 0f
+            !completed -> (baseStopOffset + wrongBoost).coerceIn(0f, 0.95f)
             p.id in completedIds -> 1f
-            p.id in activeIds -> phaseT
-            else -> 0f
+            p.id in activeIds -> (baseStopOffset + (1f - baseStopOffset) * phaseT).coerceIn(0f, 1f)
+            else -> baseStopOffset
         }
         val pos = evalWorldCurve(curve, t)
         val heading = worldTangentAngle(curve, t)
@@ -884,15 +1227,30 @@ private fun DrawScope.drawTrajectoriesAnd3DParticipants(
 
     positioned.forEach { (p, posHeading, _) ->
         val (worldPos, headingRad) = posHeading
-        val isActive = revealSolution && p.id in activeIds
+        val isActive = completed && p.id in activeIds
+        val isWrongFlash = !completed && wrongNudgeT > 0.1f && (p.id == lastWrongParticipantId || p.isUserCyclist)
         val groundCenter = iso.project(worldPos.x, worldPos.y, 0.005f)
-        if (p.isUserCyclist || isActive) {
+
+        if (isWrongFlash) {
             drawOval(
-                color = (if (isActive) Color(0xFF39E67A) else PriorityGold).copy(alpha = 0.30f),
-                topLeft = Offset(groundCenter.x - 24f, groundCenter.y - 14f),
-                size = Size(48f, 28f)
+                color = BrandColors.ErrorInk.copy(alpha = 0.42f),
+                topLeft = Offset(groundCenter.x - 30f, groundCenter.y - 18f),
+                size = Size(60f, 36f)
+            )
+        } else if (p.isUserCyclist || isActive || showInteractivePulse) {
+            val haloColor = when {
+                isActive -> Color(0xFF39E67A)
+                p.isUserCyclist -> PriorityGold
+                else -> Color.White
+            }
+            val rScale = if (showInteractivePulse) pulseScale else 1f
+            drawOval(
+                color = haloColor.copy(alpha = if (showInteractivePulse) 0.28f else 0.34f),
+                topLeft = Offset(groundCenter.x - 26f * rScale, groundCenter.y - 15f * rScale),
+                size = Size(52f * rScale, 30f * rScale)
             )
         }
+
         when (p.kind) {
             ParticipantKind.CYCLIST -> drawIsoCyclist(iso, worldPos.x, worldPos.y, headingRad, p.isUserCyclist)
             ParticipantKind.CAR -> drawIsoCar(iso, worldPos.x, worldPos.y, headingRad)
@@ -913,9 +1271,9 @@ private fun worldCurveFor(p: DiagramParticipant, spec: IntersectionDiagramSpec):
     }
     if (p.kind == ParticipantKind.TRAM && p.from == CompassDirection.NORTH) {
         return WorldCurve(
-            start = Offset(0f, -0.76f),
+            start = Offset(0f, -0.68f),
             control = Offset(0f, 0f),
-            end = Offset(0f, 0.78f)
+            end = Offset(0f, 0.72f)
         )
     }
     if (spec.layout == IntersectionLayout.ROUNDABOUT) {
@@ -931,7 +1289,7 @@ private fun worldCurveFor(p: DiagramParticipant, spec: IntersectionDiagramSpec):
             )
         } else {
             WorldCurve(
-                start = Offset(lane * 0.85f, 0.78f),
+                start = Offset(lane * 0.85f, 0.72f),
                 control = Offset(lane * 0.95f, ringR * 0.98f),
                 end = Offset(ringR * 0.92f, lane * 0.25f)
             )
@@ -940,35 +1298,35 @@ private fun worldCurveFor(p: DiagramParticipant, spec: IntersectionDiagramSpec):
 
     return when (p.from) {
         CompassDirection.SOUTH -> {
-            val s = Offset(lane, 0.76f)
+            val s = Offset(lane, 0.68f)
             when (p.turn) {
-                TurnIntent.STRAIGHT -> WorldCurve(s, Offset(lane, 0f), Offset(lane, -0.78f))
-                TurnIntent.RIGHT -> WorldCurve(s, Offset(lane, lane), Offset(0.78f, lane))
-                TurnIntent.LEFT -> WorldCurve(s, Offset(lane, -lane), Offset(-0.78f, -lane))
+                TurnIntent.STRAIGHT -> WorldCurve(s, Offset(lane, 0f), Offset(lane, -0.72f))
+                TurnIntent.RIGHT -> WorldCurve(s, Offset(lane, lane), Offset(0.72f, lane))
+                TurnIntent.LEFT -> WorldCurve(s, Offset(lane, -lane), Offset(-0.72f, -lane))
             }
         }
         CompassDirection.NORTH -> {
-            val s = Offset(-lane, -0.76f)
+            val s = Offset(-lane, -0.68f)
             when (p.turn) {
-                TurnIntent.STRAIGHT -> WorldCurve(s, Offset(-lane, 0f), Offset(-lane, 0.78f))
-                TurnIntent.RIGHT -> WorldCurve(s, Offset(-lane, -lane), Offset(-0.78f, -lane))
-                TurnIntent.LEFT -> WorldCurve(s, Offset(-lane, lane), Offset(0.78f, lane))
+                TurnIntent.STRAIGHT -> WorldCurve(s, Offset(-lane, 0f), Offset(-lane, 0.72f))
+                TurnIntent.RIGHT -> WorldCurve(s, Offset(-lane, -lane), Offset(-0.72f, -lane))
+                TurnIntent.LEFT -> WorldCurve(s, Offset(-lane, lane), Offset(0.72f, lane))
             }
         }
         CompassDirection.WEST -> {
-            val s = Offset(-0.76f, lane)
+            val s = Offset(-0.68f, lane)
             when (p.turn) {
-                TurnIntent.STRAIGHT -> WorldCurve(s, Offset(0f, lane), Offset(0.78f, lane))
-                TurnIntent.RIGHT -> WorldCurve(s, Offset(-lane, lane), Offset(-lane, 0.78f))
-                TurnIntent.LEFT -> WorldCurve(s, Offset(lane, lane), Offset(lane, -0.78f))
+                TurnIntent.STRAIGHT -> WorldCurve(s, Offset(0f, lane), Offset(0.72f, lane))
+                TurnIntent.RIGHT -> WorldCurve(s, Offset(-lane, lane), Offset(-lane, 0.72f))
+                TurnIntent.LEFT -> WorldCurve(s, Offset(lane, lane), Offset(lane, -0.72f))
             }
         }
         CompassDirection.EAST -> {
-            val s = Offset(0.76f, -lane)
+            val s = Offset(0.68f, -lane)
             when (p.turn) {
-                TurnIntent.STRAIGHT -> WorldCurve(s, Offset(0f, -lane), Offset(-0.78f, -lane))
-                TurnIntent.RIGHT -> WorldCurve(s, Offset(lane, -lane), Offset(lane, -0.78f))
-                TurnIntent.LEFT -> WorldCurve(s, Offset(-lane, -lane), Offset(-lane, 0.78f))
+                TurnIntent.STRAIGHT -> WorldCurve(s, Offset(0f, -lane), Offset(-0.72f, -lane))
+                TurnIntent.RIGHT -> WorldCurve(s, Offset(lane, -lane), Offset(lane, -0.72f))
+                TurnIntent.LEFT -> WorldCurve(s, Offset(-lane, -lane), Offset(-lane, 0.72f))
             }
         }
     }
@@ -994,10 +1352,10 @@ private fun DrawScope.drawScreenArrowHead(tip: Offset, angleDeg: Float, color: C
     val sinA = sin(rad).toFloat()
     fun pt(lx: Float, ly: Float) = Offset(tip.x + lx * cosA - ly * sinA, tip.y + lx * sinA + ly * cosA)
     val head = Path().apply {
-        val p0 = pt(4f, 0f)
-        val p1 = pt(-9f, -6f)
-        val p2 = pt(-6f, 0f)
-        val p3 = pt(-9f, 6f)
+        val p0 = pt(5f, 0f)
+        val p1 = pt(-10f, -7f)
+        val p2 = pt(-7f, 0f)
+        val p3 = pt(-10f, 7f)
         moveTo(p0.x, p0.y)
         lineTo(p1.x, p1.y)
         lineTo(p2.x, p2.y)
@@ -1007,9 +1365,6 @@ private fun DrawScope.drawScreenArrowHead(tip: Offset, angleDeg: Float, color: C
     drawPath(head, color = color)
 }
 
-/**
- * Draws an oriented 3D isometric box in world space, sorting side faces automatically by screen Y.
- */
 private fun DrawScope.drawOrientedIsoBox(
     iso: IsoProjector,
     cx: Float,
@@ -1072,50 +1427,46 @@ private fun DrawScope.drawOrientedIsoBox(
 
 private fun DrawScope.drawIsoCar(iso: IsoProjector, wx: Float, wy: Float, headingRad: Float) {
     val shadow = iso.project(wx, wy, 0.003f)
-    drawOval(color = Color.Black.copy(alpha = 0.25f), topLeft = Offset(shadow.x - 18f, shadow.y - 10f), size = Size(36f, 20f))
+    drawOval(color = Color.Black.copy(alpha = 0.25f), topLeft = Offset(shadow.x - 22f, shadow.y - 12f), size = Size(44f, 24f))
 
-    // Lower body
     drawOrientedIsoBox(
         iso = iso, cx = wx, cy = wy, headingRad = headingRad,
-        halfLen = 0.115f, halfWid = 0.068f, baseZ = 0.012f, topZ = 0.062f,
+        halfLen = 0.125f, halfWid = 0.072f, baseZ = 0.012f, topZ = 0.066f,
         topColor = CarTopBlue, wallColorA = CarSideBlue, wallColorB = Color(0xFF1F5D8C)
     )
-    // Cabin roof
     drawOrientedIsoBox(
         iso = iso, cx = wx - cos(headingRad) * 0.012f, cy = wy - sin(headingRad) * 0.012f, headingRad = headingRad,
-        halfLen = 0.065f, halfWid = 0.056f, baseZ = 0.062f, topZ = 0.105f,
+        halfLen = 0.070f, halfWid = 0.058f, baseZ = 0.066f, topZ = 0.112f,
         topColor = CarRoofBlue, wallColorA = CarGlass, wallColorB = Color(0xFFA2D4F5)
     )
-    // Headlights at front
     val ch = cos(headingRad)
     val sh = sin(headingRad)
-    val hl1 = iso.project(wx + 0.115f * ch - 0.04f * sh, wy + 0.115f * sh + 0.04f * ch, 0.04f)
-    val hl2 = iso.project(wx + 0.115f * ch + 0.04f * sh, wy + 0.115f * sh - 0.04f * ch, 0.04f)
-    drawCircle(PriorityGold, 2.8f, hl1)
-    drawCircle(PriorityGold, 2.8f, hl2)
+    val hl1 = iso.project(wx + 0.125f * ch - 0.042f * sh, wy + 0.125f * sh + 0.042f * ch, 0.042f)
+    val hl2 = iso.project(wx + 0.125f * ch + 0.042f * sh, wy + 0.125f * sh - 0.042f * ch, 0.042f)
+    drawCircle(PriorityGold, 3.2f, hl1)
+    drawCircle(PriorityGold, 3.2f, hl2)
 }
 
 private fun DrawScope.drawIsoTram(iso: IsoProjector, wx: Float, wy: Float, headingRad: Float) {
     val shadow = iso.project(wx, wy, 0.003f)
-    drawOval(color = Color.Black.copy(alpha = 0.25f), topLeft = Offset(shadow.x - 18f, shadow.y - 14f), size = Size(36f, 28f))
+    drawOval(color = Color.Black.copy(alpha = 0.25f), topLeft = Offset(shadow.x - 22f, shadow.y - 16f), size = Size(44f, 32f))
 
     drawOrientedIsoBox(
         iso = iso, cx = wx, cy = wy, headingRad = headingRad,
-        halfLen = 0.175f, halfWid = 0.068f, baseZ = 0.014f, topZ = 0.115f,
+        halfLen = 0.185f, halfWid = 0.070f, baseZ = 0.014f, topZ = 0.120f,
         topColor = TramTopRed, wallColorA = TramSideRed, wallColorB = Color(0xFF912722)
     )
-    // Cream roof stripe / AC unit
     drawOrientedIsoBox(
         iso = iso, cx = wx, cy = wy, headingRad = headingRad,
-        halfLen = 0.12f, halfWid = 0.040f, baseZ = 0.115f, topZ = 0.132f,
+        halfLen = 0.125f, halfWid = 0.042f, baseZ = 0.120f, topZ = 0.138f,
         topColor = Color(0xFFFFEFEA), wallColorA = Color(0xFFE3C8C2), wallColorB = Color(0xFFCBB0AA)
     )
     val ch = cos(headingRad)
     val sh = sin(headingRad)
-    val hl1 = iso.project(wx + 0.175f * ch - 0.04f * sh, wy + 0.175f * sh + 0.04f * ch, 0.045f)
-    val hl2 = iso.project(wx + 0.175f * ch + 0.04f * sh, wy + 0.175f * sh - 0.04f * ch, 0.045f)
-    drawCircle(PriorityGold, 3f, hl1)
-    drawCircle(PriorityGold, 3f, hl2)
+    val hl1 = iso.project(wx + 0.185f * ch - 0.042f * sh, wy + 0.185f * sh + 0.042f * ch, 0.048f)
+    val hl2 = iso.project(wx + 0.185f * ch + 0.042f * sh, wy + 0.185f * sh - 0.042f * ch, 0.048f)
+    drawCircle(PriorityGold, 3.5f, hl1)
+    drawCircle(PriorityGold, 3.5f, hl2)
 }
 
 private fun DrawScope.drawIsoCyclist(
@@ -1126,52 +1477,49 @@ private fun DrawScope.drawIsoCyclist(
     isUser: Boolean
 ) {
     val shadow = iso.project(wx, wy, 0.003f)
-    drawOval(color = Color.Black.copy(alpha = 0.22f), topLeft = Offset(shadow.x - 13f, shadow.y - 7f), size = Size(26f, 14f))
+    drawOval(color = Color.Black.copy(alpha = 0.22f), topLeft = Offset(shadow.x - 16f, shadow.y - 8f), size = Size(32f, 16f))
 
     val ch = cos(headingRad)
     val sh = sin(headingRad)
-    val rearWheel = iso.project(wx - 0.055f * ch, wy - 0.055f * sh, 0.025f)
-    val frontWheel = iso.project(wx + 0.055f * ch, wy + 0.055f * sh, 0.025f)
+    val rearWheel = iso.project(wx - 0.060f * ch, wy - 0.060f * sh, 0.028f)
+    val frontWheel = iso.project(wx + 0.060f * ch, wy + 0.060f * sh, 0.028f)
     val frameColor = if (isUser) PriorityGold else BrandColors.GreenTint
 
-    drawCircle(Color(0xFF1A2220), 6.2f, rearWheel)
-    drawCircle(Color.White, 6.2f, rearWheel, style = Stroke(1.6f))
-    drawCircle(Color(0xFF1A2220), 6.2f, frontWheel)
-    drawCircle(Color.White, 6.2f, frontWheel, style = Stroke(1.6f))
+    drawCircle(Color(0xFF1A2220), 7.2f, rearWheel)
+    drawCircle(Color.White, 7.2f, rearWheel, style = Stroke(1.8f))
+    drawCircle(Color(0xFF1A2220), 7.2f, frontWheel)
+    drawCircle(Color.White, 7.2f, frontWheel, style = Stroke(1.8f))
 
-    val frameCenter = iso.project(wx, wy, 0.045f)
-    val handleCenter = iso.project(wx + 0.045f * ch, wy + 0.045f * sh, 0.068f)
-    drawLine(frameColor, rearWheel, frameCenter, strokeWidth = 3.5f, cap = StrokeCap.Round)
-    drawLine(frameColor, frameCenter, handleCenter, strokeWidth = 3.5f, cap = StrokeCap.Round)
-    drawLine(frameColor, handleCenter, frontWheel, strokeWidth = 3.5f, cap = StrokeCap.Round)
+    val frameCenter = iso.project(wx, wy, 0.050f)
+    val handleCenter = iso.project(wx + 0.048f * ch, wy + 0.048f * sh, 0.074f)
+    drawLine(frameColor, rearWheel, frameCenter, strokeWidth = 4f, cap = StrokeCap.Round)
+    drawLine(frameColor, frameCenter, handleCenter, strokeWidth = 4f, cap = StrokeCap.Round)
+    drawLine(frameColor, handleCenter, frontWheel, strokeWidth = 4f, cap = StrokeCap.Round)
 
-    // Handlebars
-    val hL = iso.project(wx + 0.045f * ch - 0.04f * sh, wy + 0.045f * sh + 0.04f * ch, 0.072f)
-    val hR = iso.project(wx + 0.045f * ch + 0.04f * sh, wy + 0.045f * sh - 0.04f * ch, 0.072f)
-    drawLine(Color.White, hL, hR, strokeWidth = 3f, cap = StrokeCap.Round)
+    val hL = iso.project(wx + 0.048f * ch - 0.045f * sh, wy + 0.048f * sh + 0.045f * ch, 0.078f)
+    val hR = iso.project(wx + 0.048f * ch + 0.045f * sh, wy + 0.048f * sh - 0.045f * ch, 0.078f)
+    drawLine(Color.White, hL, hR, strokeWidth = 3.5f, cap = StrokeCap.Round)
 
-    // Rider torso & bright yellow helmet
-    val torso = iso.project(wx - 0.01f * ch, wy - 0.01f * sh, 0.078f)
-    val head = iso.project(wx + 0.005f * ch, wy + 0.005f * sh, 0.118f)
-    drawCircle(if (isUser) BrandColors.Forest else BrandColors.BlueAccent, 7.5f, torso)
-    drawCircle(if (isUser) PriorityGold else Color.White, 6.5f, head)
-    drawCircle(BrandColors.ForestDark, 6.5f, head, style = Stroke(1.8f))
+    val torso = iso.project(wx - 0.01f * ch, wy - 0.01f * sh, 0.086f)
+    val head = iso.project(wx + 0.005f * ch, wy + 0.005f * sh, 0.130f)
+    drawCircle(if (isUser) BrandColors.Forest else BrandColors.BlueAccent, 9f, torso)
+    drawCircle(if (isUser) PriorityGold else Color.White, 7.5f, head)
+    drawCircle(BrandColors.ForestDark, 7.5f, head, style = Stroke(2f))
 }
 
 private fun DrawScope.drawIsoPedestrian(iso: IsoProjector, wx: Float, wy: Float) {
     val shadow = iso.project(wx, wy, 0.003f)
-    drawOval(color = Color.Black.copy(alpha = 0.22f), topLeft = Offset(shadow.x - 9f, shadow.y - 5f), size = Size(18f, 10f))
+    drawOval(color = Color.Black.copy(alpha = 0.22f), topLeft = Offset(shadow.x - 11f, shadow.y - 6f), size = Size(22f, 12f))
 
-    val legs = iso.project(wx, wy, 0.025f)
-    val torso = iso.project(wx, wy, 0.065f)
-    val head = iso.project(wx, wy, 0.105f)
-    drawLine(Color(0xFF284866), shadow, torso, strokeWidth = 5f, cap = StrokeCap.Round)
-    drawCircle(PedOrange, 7f, torso)
-    drawCircle(Color.White, 7f, torso, style = Stroke(1.6f))
-    drawCircle(PedSkin, 5.2f, head)
-    drawCircle(BrandColors.Ink, 5.2f, head, style = Stroke(1.2f))
-    // Keep legs variable used cleanly for stride visual
-    drawCircle(Color(0xFF284866), 2.5f, legs)
+    val legs = iso.project(wx, wy, 0.028f)
+    val torso = iso.project(wx, wy, 0.072f)
+    val head = iso.project(wx, wy, 0.118f)
+    drawLine(Color(0xFF284866), shadow, torso, strokeWidth = 6f, cap = StrokeCap.Round)
+    drawCircle(PedOrange, 8.5f, torso)
+    drawCircle(Color.White, 8.5f, torso, style = Stroke(1.8f))
+    drawCircle(PedSkin, 6.2f, head)
+    drawCircle(BrandColors.Ink, 6.2f, head, style = Stroke(1.4f))
+    drawCircle(Color(0xFF284866), 3f, legs)
 }
 
 private fun DrawScope.drawIsoDisc(

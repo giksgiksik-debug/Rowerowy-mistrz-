@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.caverock.androidsvg.SVG
@@ -62,7 +63,8 @@ internal fun RoadSignSvg(
     assetKey: String?,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    plateColor: Color = BrandColors.SignPlateBg
+    plateColor: Color = BrandColors.SignPlateBg,
+    contentPadding: Dp = 6.dp
 ) {
     if (assetKey == null) {
         SignImageFallback(
@@ -131,12 +133,20 @@ internal fun RoadSignSvg(
         return
     }
 
-    Box(
-        modifier = modifier
+    val containerModifier = if (plateColor == Color.Transparent) {
+        modifier
+            .padding(contentPadding)
+            .semantics { this.contentDescription = contentDescription }
+    } else {
+        modifier
             .clip(RoundedCornerShape(14.dp))
             .background(plateColor)
-            .padding(6.dp)
-            .semantics { this.contentDescription = contentDescription },
+            .padding(contentPadding)
+            .semantics { this.contentDescription = contentDescription }
+    }
+
+    Box(
+        modifier = containerModifier,
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
