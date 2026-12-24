@@ -62,149 +62,19 @@ internal fun ModuleVectorIcon(
     module: StudyModule,
     modifier: Modifier = Modifier
 ) {
-    if (module == StudyModule.ROAD_SIGNS) {
-        Image(
-            painter = painterResource(id = R.drawable.module_signs_3d),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-                .fillMaxSize()
-                .clearAndSetSemantics {}
-        )
-        return
+    val drawableRes = when (module) {
+        StudyModule.ROAD_SIGNS -> R.drawable.module_signs_3d
+        StudyModule.INTERSECTIONS -> R.drawable.module_intersections_3d
+        StudyModule.PRACTICE_TEST -> R.drawable.module_practice_test_3d
     }
-
-    Canvas(modifier = modifier.padding(6.dp).clearAndSetSemantics {}) {
-        val w = size.width
-        val h = size.height
-        when (module) {
-            StudyModule.ROAD_SIGNS -> Unit
-            StudyModule.INTERSECTIONS -> {
-                // Glossy 3D isometric junction tile
-                val slab = Path().apply {
-                    moveTo(w * 0.50f, h * 0.14f)
-                    lineTo(w * 0.90f, h * 0.42f)
-                    lineTo(w * 0.50f, h * 0.72f)
-                    lineTo(w * 0.10f, h * 0.42f)
-                    close()
-                }
-                val earthLeft = Path().apply {
-                    moveTo(w * 0.10f, h * 0.42f)
-                    lineTo(w * 0.50f, h * 0.72f)
-                    lineTo(w * 0.50f, h * 0.86f)
-                    lineTo(w * 0.10f, h * 0.56f)
-                    close()
-                }
-                val earthRight = Path().apply {
-                    moveTo(w * 0.50f, h * 0.72f)
-                    lineTo(w * 0.90f, h * 0.42f)
-                    lineTo(w * 0.90f, h * 0.56f)
-                    lineTo(w * 0.50f, h * 0.86f)
-                    close()
-                }
-                drawPath(earthLeft, color = Color(0xFF7B5D45))
-                drawPath(earthRight, color = Color(0xFF937359))
-                drawPath(
-                    slab,
-                    brush = Brush.linearGradient(
-                        colors = listOf(Color(0xFF4F5D62), Color(0xFF344044)),
-                        start = Offset(0f, 0f),
-                        end = Offset(w, h)
-                    )
-                )
-                // Green park triangles on corners
-                val northCorner = Path().apply {
-                    moveTo(w * 0.50f, h * 0.16f)
-                    lineTo(w * 0.64f, h * 0.26f)
-                    lineTo(w * 0.50f, h * 0.36f)
-                    lineTo(w * 0.36f, h * 0.26f)
-                    close()
-                }
-                drawPath(northCorner, color = Color(0xFF72C96B))
-                // Mini crosswalk stripes
-                drawLine(Color.White, Offset(w * 0.42f, h * 0.52f), Offset(w * 0.50f, h * 0.58f), strokeWidth = 4f, cap = StrokeCap.Round)
-                drawLine(Color.White, Offset(w * 0.48f, h * 0.48f), Offset(w * 0.56f, h * 0.54f), strokeWidth = 4f, cap = StrokeCap.Round)
-
-                // Glossy 3D blue car & yellow cyclist orbs
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFF6BC0FF), Color(0xFF1D6FA5)),
-                        center = Offset(w * 0.30f, h * 0.40f),
-                        radius = w * 0.14f
-                    ),
-                    radius = w * 0.10f,
-                    center = Offset(w * 0.32f, h * 0.43f)
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFFFFE57F), Color(0xFFE09E00)),
-                        center = Offset(w * 0.62f, h * 0.42f),
-                        radius = w * 0.13f
-                    ),
-                    radius = w * 0.09f,
-                    center = Offset(w * 0.64f, h * 0.45f)
-                )
-                // Mini traffic light glow
-                drawRoundRect(
-                    color = Color(0xFF1F2B28),
-                    topLeft = Offset(w * 0.68f, h * 0.12f),
-                    size = Size(w * 0.14f, h * 0.24f),
-                    cornerRadius = CornerRadius(6f, 6f)
-                )
-                drawCircle(Color(0xFF39E67A), radius = w * 0.042f, center = Offset(w * 0.75f, h * 0.28f))
-            }
-            StudyModule.PRACTICE_TEST -> {
-                // Soft shadow under 3D quiz card
-                drawRoundRect(
-                    color = Color(0x22000000),
-                    topLeft = Offset(w * 0.22f, h * 0.18f),
-                    size = Size(w * 0.58f, h * 0.70f),
-                    cornerRadius = CornerRadius(14f, 14f)
-                )
-                drawRoundRect(
-                    brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFF3F6F8))),
-                    topLeft = Offset(w * 0.18f, h * 0.12f),
-                    size = Size(w * 0.58f, h * 0.70f),
-                    cornerRadius = CornerRadius(14f, 14f)
-                )
-                drawRoundRect(
-                    color = Color(0xFFE5B84B),
-                    topLeft = Offset(w * 0.18f, h * 0.12f),
-                    size = Size(w * 0.58f, h * 0.70f),
-                    cornerRadius = CornerRadius(14f, 14f),
-                    style = Stroke(width = 3f)
-                )
-                drawStar3D(
-                    center = Offset(w * 0.47f, h * 0.40f),
-                    outerRadius = w * 0.18f,
-                    innerRadius = w * 0.085f
-                )
-                drawLine(
-                    color = BrandColors.Forest,
-                    start = Offset(w * 0.30f, h * 0.66f),
-                    end = Offset(w * 0.56f, h * 0.66f),
-                    strokeWidth = 5f,
-                    cap = StrokeCap.Round
-                )
-                // Glossy emerald checkmark sphere
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFF47D188), BrandColors.Forest),
-                        center = Offset(w * 0.72f, h * 0.68f),
-                        radius = w * 0.20f
-                    ),
-                    radius = w * 0.16f,
-                    center = Offset(w * 0.74f, h * 0.72f)
-                )
-                val check = Path().apply {
-                    moveTo(w * 0.67f, h * 0.72f)
-                    lineTo(w * 0.72f, h * 0.78f)
-                    lineTo(w * 0.82f, h * 0.66f)
-                }
-                drawPath(check, color = Color.White, style = Stroke(width = 4.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-        }
-    }
+    Image(
+        painter = painterResource(id = drawableRes),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .fillMaxSize()
+            .clearAndSetSemantics {}
+    )
 }
 
 @Composable
@@ -307,6 +177,18 @@ internal fun AchievementBadgeSticker(
 }
 
 @Composable
+internal fun CelebrationTrophyIllustration(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(id = R.drawable.celebration_trophy_3d),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clearAndSetSemantics {}
+    )
+}
+
+@Composable
 internal fun CelebrationStarBurst(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.clearAndSetSemantics {}) {
         val c = Offset(size.width / 2f, size.height / 2f)
@@ -319,35 +201,21 @@ internal fun CelebrationStarBurst(modifier: Modifier = Modifier) {
             radius = size.minDimension * 0.50f,
             center = c
         )
-        drawStar3D(
-            center = c,
+        drawStar(
+            center = Offset(c.x, c.y + size.minDimension * 0.045f),
             outerRadius = size.minDimension * 0.37f,
-            innerRadius = size.minDimension * 0.18f
+            innerRadius = size.minDimension * 0.18f,
+            color = Color(0x40B06A00)
+        )
+        drawPath(
+            path = buildStarPath(c, size.minDimension * 0.37f, size.minDimension * 0.18f),
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFFFF0A3), BrandColors.Sunflower, Color(0xFFE09700)),
+                center = Offset(c.x - size.minDimension * 0.07f, c.y - size.minDimension * 0.09f),
+                radius = size.minDimension * 0.52f
+            )
         )
     }
-}
-
-private fun DrawScope.drawStar3D(
-    center: Offset,
-    outerRadius: Float,
-    innerRadius: Float
-) {
-    // Drop shadow
-    drawStar(
-        center = Offset(center.x, center.y + outerRadius * 0.12f),
-        outerRadius = outerRadius,
-        innerRadius = innerRadius,
-        color = Color(0x40B06A00)
-    )
-    val path = buildStarPath(center, outerRadius, innerRadius)
-    drawPath(
-        path = path,
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0xFFFFF0A3), BrandColors.Sunflower, Color(0xFFE09700)),
-            center = Offset(center.x - outerRadius * 0.2f, center.y - outerRadius * 0.25f),
-            radius = outerRadius * 1.4f
-        )
-    )
 }
 
 private fun DrawScope.drawStar(

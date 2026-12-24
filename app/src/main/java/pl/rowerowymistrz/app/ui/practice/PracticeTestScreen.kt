@@ -53,7 +53,7 @@ import pl.rowerowymistrz.app.domain.education.PracticeTestSummary
 import pl.rowerowymistrz.app.domain.education.QuestionType
 import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
-import pl.rowerowymistrz.app.ui.components.CelebrationStarBurst
+import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
 import pl.rowerowymistrz.app.ui.components.InfoBlockCard
 import pl.rowerowymistrz.app.ui.components.ModuleTopBar
 import pl.rowerowymistrz.app.ui.components.QuizOptionCard
@@ -440,7 +440,7 @@ fun PracticeTestScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                CelebrationStarBurst(modifier = Modifier.size(64.dp))
+                                CelebrationTrophyIllustration(modifier = Modifier.size(72.dp))
                                 Column(
                                     modifier = Modifier.weight(1f),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)

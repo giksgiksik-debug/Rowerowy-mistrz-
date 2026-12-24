@@ -63,7 +63,7 @@ import pl.rowerowymistrz.app.domain.education.RuleClassification
 import pl.rowerowymistrz.app.domain.education.SignLearningPriority
 import pl.rowerowymistrz.app.domain.education.TrainingQuestion
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
-import pl.rowerowymistrz.app.ui.components.CelebrationStarBurst
+import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
 import pl.rowerowymistrz.app.ui.components.InfoBlockCard
 import pl.rowerowymistrz.app.ui.components.ModuleTopBar
 import pl.rowerowymistrz.app.ui.components.QuizOptionCard
@@ -623,7 +623,7 @@ fun RoadSignLearningScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            CelebrationStarBurst(modifier = Modifier.size(62.dp))
+                            CelebrationTrophyIllustration(modifier = Modifier.size(66.dp))
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)

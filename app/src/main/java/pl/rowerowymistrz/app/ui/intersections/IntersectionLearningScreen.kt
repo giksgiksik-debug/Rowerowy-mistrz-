@@ -55,7 +55,7 @@ import pl.rowerowymistrz.app.domain.education.IntersectionCategory
 import pl.rowerowymistrz.app.domain.education.IntersectionScenario
 import pl.rowerowymistrz.app.domain.education.TurnOrderGameEngine
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
-import pl.rowerowymistrz.app.ui.components.CelebrationStarBurst
+import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
 import pl.rowerowymistrz.app.ui.components.InfoBlockCard
 import pl.rowerowymistrz.app.ui.components.ModuleTopBar
 import pl.rowerowymistrz.app.ui.theme.BrandColors
@@ -351,7 +351,7 @@ fun IntersectionLearningScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            CelebrationStarBurst(modifier = Modifier.size(38.dp))
+                            CelebrationTrophyIllustration(modifier = Modifier.size(46.dp))
                             Column {
                                 Text(
                                     text = if (awardedPointsThisRun) {

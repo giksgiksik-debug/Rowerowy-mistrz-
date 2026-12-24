@@ -2,6 +2,7 @@ package pl.rowerowymistrz.app.ui.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +57,7 @@ import pl.rowerowymistrz.app.domain.progress.RankProgress
 import pl.rowerowymistrz.app.domain.progress.RecommendedActionArea
 import pl.rowerowymistrz.app.ui.components.AchievementBadgeSticker
 import pl.rowerowymistrz.app.ui.components.CelebrationStarBurst
+import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
 import pl.rowerowymistrz.app.ui.components.HeroCyclistIllustration
 import pl.rowerowymistrz.app.ui.components.ModuleVectorIcon
 import pl.rowerowymistrz.app.ui.intersections.IntersectionLearningScreen
@@ -589,12 +591,13 @@ private fun RankAndProgressCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(50.dp)
+                        .size(54.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(BrandColors.YellowTint),
+                        .background(BrandColors.YellowTint)
+                        .border(1.dp, BrandColors.Sunflower.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    CelebrationStarBurst(modifier = Modifier.size(34.dp))
+                    CelebrationTrophyIllustration(modifier = Modifier.fillMaxSize())
                 }
                 Column(
                     modifier = Modifier.weight(1f),
@@ -674,9 +677,10 @@ private fun ModuleCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(72.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(tint),
+                        .background(tint)
+                        .border(1.dp, accentColor.copy(alpha = 0.22f), RoundedCornerShape(20.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     ModuleVectorIcon(

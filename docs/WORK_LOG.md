@@ -2,7 +2,7 @@
 
 **Актуально на:** 24 декабря 2026 г.
 **Рабочая ветка:** `feature/audit-and-completion` (пока не влита в `main`)
-**Последний подтверждённый CI-запуск:** `success` для `2f2e90e` ([Run #51661518604](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/51661518604), артефакт `Rowerowy-Mistrz-debug-apk`, 12 989 772 байт; APK проверен на устройстве)
+**Последний подтверждённый CI-запуск:** `success` для `602229a` ([Run #51665926273](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/51665926273), артефакт `Rowerowy-Mistrz-debug-apk`, 13 008 130 байт)
 
 ---
 
@@ -61,11 +61,19 @@
    - `RoadSignLearningScreen.kt`: дополнен `contentDescription` на миниатюре связанного знака (`Znak ${sign.code}: ${sign.namePl}`).
    - Артефакт `Rowerowy-Mistrz-debug-apk` (`12 989 772` Б, `app-debug.apk` `13 496 645` Б) скачан в `/storage/emulated/0/Download/Rowerowy-Mistrz-1.0.0-vc2-2f2e90e-debug.apk` и подтверждён запуском на устройстве.
 
-10. **Полная переработка перекрёстков: 2D вид сверху + пошаговая игра «1., 2., 3.» (не проверено в CI / на устройстве до push)**
+10. **Полная переработка перекрёстков: 2D вид сверху + пошаговая игра «1., 2., 3.» (`602229a`, CI `#51665926273` — `success`, артефакт `Rowerowy-Mistrz-debug-apk`, `13 008 130` Б)**
     - `IntersectionScenarios.kt`: добавлен `TurnOrderGameEngine` (`STOP` при необходимости → поочерёдный выбор `1.`, `2.`, `3.`) и 2 новых сценария с 3 участниками (`intersection.equal_three_vehicles` и `intersection.priority_three_vehicles`), всего `10` сценариев (`33` вопроса в пуле `Test próbny`).
     - `IntersectionDiagram.kt`: 2.5D изометрическая диорама полностью заменена на чистый и читаемый 2D-вид сверху (как в учебнике): чёткие полосы, зебра, трамвайные рельсы, кольцо с направляющими стрелками, жёлтая лента главной дороги (`D-1` / `T-6a`), знаки и светофоры строго на углах вне дороги, различимые цвета каждого автомобиля/велосипедиста/трамвая/пешехода, мгновенная анимация проезда каждого выбранного участника и зелёные номера `1`, `2`, `3` на карте.
     - `IntersectionLearningScreen.kt`: пошаговый трекер (`STOP` → `1.` → `2.` → `3.`), кнопки участников с цветами 1:1 к карте, защита от случайных повторных нажатий, понятные подсказки при ошибке, повтор анимации и подробное правовое объяснение после финала.
     - `IntersectionCatalogTest.kt`: добавлен тест `turnOrderGameEngineHandlesThreeParticipantsAndStopPrerequisite()`.
+
+11. **Единый пластилиновый 3D-стиль иллюстраций (локально, не проверено в CI / на устройстве до push)**
+    - Сгенерированы и добавлены в `app/src/main/res/drawable-nodpi/`:
+      - `module_intersections_3d.jpg` (461 КБ) — 3D-мини-диорама перекрёстка со светофором, синим авто и мятным велосипедом;
+      - `module_practice_test_3d.jpg` (425 КБ) — 3D-планшет теста с галочкой и жёлтым карандашом;
+      - `celebration_trophy_3d.jpg` (440 КБ) — 3D-кубок победителя со звёздами.
+    - `AppIllustrations.kt`: `ModuleVectorIcon` полностью переведён на единые 3D-рендеры (`module_signs_3d`, `module_intersections_3d`, `module_practice_test_3d`), добавлен `CelebrationTrophyIllustration`.
+    - `HomeScreen.kt`, `RoadSignLearningScreen.kt`, `IntersectionLearningScreen.kt`, `PracticeTestScreen.kt`: кубок используется на карточке ранга и всех экранах результатов/завершения; карточки модулей увеличены до `72.dp` с аккуратной рамкой.
 
 ---
 
