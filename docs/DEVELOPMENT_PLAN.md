@@ -39,7 +39,7 @@ This plan starts from an empty repository. Estimates are planning assumptions, n
 - [x] Test scoring and question randomization deterministically.
 
 ## Stage 4 — Intersection scenarios
-- [x] Implement intersection scenarios end-to-end (`IntersectionCatalog`, `IntersectionDiagram`, `IntersectionLearningScreen`, 8 scenarios).
+- [x] Implement intersection scenarios end-to-end (`IntersectionCatalog`, 2D top-down `IntersectionDiagram`, turn-by-turn `IntersectionLearningScreen`, 10 scenarios).
 - [x] Model participants, signs/signals, paths, and right-of-way rules explicitly.
 - [x] Validate answers against current official sources.
 - [ ] Check drawing performance and touch interaction across small phones and tablets.

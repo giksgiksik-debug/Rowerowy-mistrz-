@@ -3,12 +3,11 @@ package pl.rowerowymistrz.app.ui.intersections
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -42,25 +42,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import pl.rowerowymistrz.app.domain.education.InteractiveMapAction
-import pl.rowerowymistrz.app.domain.education.InteractiveMapEngine
+import pl.rowerowymistrz.app.domain.education.DiagramParticipant
 import pl.rowerowymistrz.app.domain.education.IntersectionCatalog
 import pl.rowerowymistrz.app.domain.education.IntersectionCategory
 import pl.rowerowymistrz.app.domain.education.IntersectionScenario
-import pl.rowerowymistrz.app.domain.education.MapActionTargetKind
+import pl.rowerowymistrz.app.domain.education.TurnOrderGameEngine
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
 import pl.rowerowymistrz.app.ui.components.CelebrationStarBurst
 import pl.rowerowymistrz.app.ui.components.InfoBlockCard
 import pl.rowerowymistrz.app.ui.components.ModuleTopBar
 import pl.rowerowymistrz.app.ui.theme.BrandColors
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun IntersectionLearningScreen(
     progress: LearningProgress,
@@ -71,15 +70,15 @@ fun IntersectionLearningScreen(
     var selectedScenarioId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedCategoryName by rememberSaveable { mutableStateOf("ALL") }
 
-    var stepIndex by rememberSaveable(selectedScenarioId) { mutableIntStateOf(0) }
+    var clearedPhaseCount by rememberSaveable(selectedScenarioId) { mutableIntStateOf(0) }
     var cyclistStoppedAtLine by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
     var scenarioSolved by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
+    var awardedPointsThisRun by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
     var wrongAttemptTick by rememberSaveable(selectedScenarioId) { mutableIntStateOf(0) }
     var lastWrongParticipantId by rememberSaveable(selectedScenarioId) { mutableStateOf<String?>(null) }
     var feedbackMessage by rememberSaveable(selectedScenarioId) { mutableStateOf<String?>(null) }
     var feedbackIsError by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
     var showSituationDetails by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
-    var awardedPointsThisRun by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
 
     val selectedScenario = scenarios.firstOrNull { it.id == selectedScenarioId }
 
@@ -114,12 +113,12 @@ fun IntersectionLearningScreen(
 
         if (selectedScenario == null) {
             Text(
-                text = "Analizuj sytuacje na skrzyżowaniach",
+                text = "Ustal kolejność przejazdu",
                 color = BrandColors.Ink,
                 style = MaterialTheme.typography.headlineSmall
             )
             Text(
-                text = "Sprawdź znaki, światła i kierunek jazdy innych uczestników, zanim zdecydujesz, kto jedzie pierwszy.",
+                text = "Sprawdź znaki i światła na mapie z góry, a potem wybieraj po kolei, kto jedzie 1., 2. i 3.",
                 color = BrandColors.MutedInk,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -154,10 +153,9 @@ fun IntersectionLearningScreen(
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
                 items(visibleScenarios, key = { it.id }) { scenario ->
-                    val done = scenario.id in progress.completedScenarioIds
                     ScenarioListCard(
                         scenario = scenario,
-                        completed = done,
+                        completed = scenario.id in progress.completedScenarioIds,
                         onClick = { selectedScenarioId = scenario.id }
                     )
                 }
@@ -165,20 +163,37 @@ fun IntersectionLearningScreen(
         } else {
             val currentIndex = scenarios.indexOfFirst { it.id == selectedScenario.id }
             val nextScenario = scenarios.getOrNull(currentIndex + 1)
-            val currentStep = selectedScenario.interactiveSteps.getOrNull(stepIndex)
+            val requiresStop = TurnOrderGameEngine.requiresStopBeforeMoving(selectedScenario)
+            val totalPhases = TurnOrderGameEngine.totalPhases(selectedScenario)
+            val clearedOrder = TurnOrderGameEngine.clearedOrderByParticipant(selectedScenario, clearedPhaseCount)
+            val promptText = TurnOrderGameEngine.currentPrompt(
+                scenario = selectedScenario,
+                stoppedAtLine = cyclistStoppedAtLine,
+                clearedPhaseCount = clearedPhaseCount
+            )
 
-            fun handleMapAction(action: InteractiveMapAction) {
+            fun handleStopTap() {
                 if (scenarioSolved) return
-                val outcome = InteractiveMapEngine.evaluateAction(
+                val outcome = TurnOrderGameEngine.evaluateStop(selectedScenario, cyclistStoppedAtLine)
+                if (outcome.isCorrect) {
+                    cyclistStoppedAtLine = true
+                    lastWrongParticipantId = null
+                    feedbackMessage = outcome.feedbackPl
+                    feedbackIsError = false
+                }
+            }
+
+            fun handleParticipantPick(participantId: String) {
+                if (scenarioSolved) return
+                val outcome = TurnOrderGameEngine.evaluateParticipantPick(
                     scenario = selectedScenario,
-                    stepIndex = stepIndex,
-                    actionId = action.id
+                    stoppedAtLine = cyclistStoppedAtLine,
+                    clearedPhaseCount = clearedPhaseCount,
+                    participantId = participantId
                 )
                 if (outcome.isCorrect) {
-                    if (outcome.animateStopAtLine) {
-                        cyclistStoppedAtLine = true
-                    }
-                    stepIndex = outcome.nextStepIndex
+                    clearedPhaseCount = outcome.nextClearedPhaseCount
+                    lastWrongParticipantId = null
                     feedbackMessage = outcome.feedbackPl
                     feedbackIsError = false
                     if (outcome.completedScenario) {
@@ -188,7 +203,7 @@ fun IntersectionLearningScreen(
                     }
                 } else {
                     wrongAttemptTick++
-                    lastWrongParticipantId = action.targetParticipantId
+                    lastWrongParticipantId = participantId
                     feedbackMessage = outcome.feedbackPl
                     feedbackIsError = true
                 }
@@ -227,66 +242,77 @@ fun IntersectionLearningScreen(
                     }
                 }
 
+                // Compact step tracker: [STOP] -> [1.] -> [2.] -> [3.]
+                OrderStepTracker(
+                    requiresStop = requiresStop,
+                    stoppedAtLine = cyclistStoppedAtLine,
+                    totalPhases = totalPhases,
+                    clearedPhaseCount = clearedPhaseCount
+                )
+
                 InteractiveIntersectionMap(
                     spec = selectedScenario.diagram,
-                    actions = selectedScenario.mapActions,
-                    cyclistStoppedAtLine = cyclistStoppedAtLine,
+                    requiresStop = requiresStop,
+                    stoppedAtLine = cyclistStoppedAtLine,
+                    clearedPhaseCount = clearedPhaseCount,
+                    clearedOrderByParticipant = clearedOrder,
                     completed = scenarioSolved,
                     wrongAttemptTick = wrongAttemptTick,
                     lastWrongParticipantId = lastWrongParticipantId,
-                    enabled = !scenarioSolved,
-                    onActionSelected = ::handleMapAction
+                    onStopTapped = ::handleStopTap,
+                    onParticipantTapped = ::handleParticipantPick
                 )
 
                 if (!scenarioSolved) {
-                    if (currentStep != null) {
-                        Surface(
-                            color = BrandColors.BlueTint,
-                            shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.dp, BrandColors.Sky),
-                            modifier = Modifier.fillMaxWidth()
+                    Surface(
+                        color = BrandColors.BlueTint,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, BrandColors.Sky),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = promptText,
+                            color = BrandColors.Ink,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        )
+                    }
+
+                    if (requiresStop) {
+                        OutlinedButton(
+                            onClick = ::handleStopTap,
+                            enabled = !cyclistStoppedAtLine,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(
+                                width = 1.5.dp,
+                                color = if (cyclistStoppedAtLine) BrandColors.Forest else BrandColors.ErrorInk
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .sizeIn(minHeight = 48.dp)
                         ) {
                             Text(
-                                text = currentStep.promptPl,
-                                color = BrandColors.Ink,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                text = if (cyclistStoppedAtLine) "✓ Rower zatrzymany przed linią STOP" else "🛑 Zatrzymaj się przed linią STOP",
+                                color = if (cyclistStoppedAtLine) BrandColors.Forest else BrandColors.ErrorInk,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
 
-                    // Quick-action chips matching the map hotspots for comfortable tapping and TalkBack
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        selectedScenario.mapActions.forEach { action ->
-                            val isCompletedStop = action.kind == MapActionTargetKind.STOP_LINE && cyclistStoppedAtLine
-                            OutlinedButton(
-                                onClick = { handleMapAction(action) },
-                                enabled = !isCompletedStop,
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(
-                                    width = 1.5.dp,
-                                    color = if (isCompletedStop) BrandColors.Forest else BrandColors.CardBorder
-                                ),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                                modifier = Modifier.sizeIn(minHeight = 48.dp)
-                            ) {
-                                Text(
-                                    text = if (isCompletedStop) "✓ ${action.labelPl}" else action.labelPl,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isCompletedStop) BrandColors.Forest else BrandColors.Ink
-                                )
-                            }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        selectedScenario.diagram.participants.forEach { participant ->
+                            ParticipantOrderButton(
+                                participant = participant,
+                                clearedOrder = clearedOrder[participant.id],
+                                onClick = { handleParticipantPick(participant.id) }
+                            )
                         }
                     }
 
                     if (feedbackMessage != null) {
                         InfoBlockCard(
-                            title = if (feedbackIsError) "Uważaj — spróbuj jeszcze raz" else "Krok wykonany!",
+                            title = if (feedbackIsError) "Uważaj — spróbuj jeszcze raz" else "Świetnie!",
                             body = feedbackMessage!!,
                             accentColor = if (feedbackIsError) BrandColors.ErrorInk else BrandColors.Forest,
                             containerColor = if (feedbackIsError) BrandColors.ErrorBg else BrandColors.GreenTint
@@ -300,7 +326,7 @@ fun IntersectionLearningScreen(
                         modifier = Modifier.sizeIn(minHeight = 44.dp)
                     ) {
                         Text(
-                            text = if (showSituationDetails) "Ukryj opis i podpowiedź o znakach" else "Pokaż opis sytuacji (dotknij też znak na mapie)",
+                            text = if (showSituationDetails) "Ukryj opis sytuacji" else "Pokaż opis sytuacji (dotknij też znak na mapie)",
                             style = MaterialTheme.typography.labelMedium,
                             color = BrandColors.MutedInk
                         )
@@ -329,16 +355,16 @@ fun IntersectionLearningScreen(
                             Column {
                                 Text(
                                     text = if (awardedPointsThisRun) {
-                                        "Brawo! Bezpieczny przejazd (+15 pkt)"
+                                        "Brawo! Kolejność ustalona (+15 pkt)"
                                     } else {
-                                        "Brawo! Bezpieczny przejazd (powtórka)"
+                                        "Brawo! Kolejność ustalona (powtórka)"
                                     },
                                     color = BrandColors.AmberAccent,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.ExtraBold
                                 )
                                 Text(
-                                    text = "Sprawdź powyżej animację lub odtwórz ją ponownie.",
+                                    text = "Przejrzyj wyjaśnienie lub naciśnij „Powtórz ruch” na mapie.",
                                     color = BrandColors.Ink,
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -347,7 +373,7 @@ fun IntersectionLearningScreen(
                     }
 
                     InfoBlockCard(
-                        title = "Dlaczego tak?",
+                        title = "Dlaczego taka kolejność?",
                         body = selectedScenario.explanationPl + "\n\nPodstawa: ${selectedScenario.legalReference}",
                         accentColor = BrandColors.Forest,
                         containerColor = BrandColors.GreenTint
@@ -386,7 +412,7 @@ fun IntersectionLearningScreen(
                     ) {
                         OutlinedButton(
                             onClick = {
-                                stepIndex = 0
+                                clearedPhaseCount = 0
                                 cyclistStoppedAtLine = false
                                 scenarioSolved = false
                                 awardedPointsThisRun = false
@@ -424,6 +450,150 @@ fun IntersectionLearningScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun OrderStepTracker(
+    requiresStop: Boolean,
+    stoppedAtLine: Boolean,
+    totalPhases: Int,
+    clearedPhaseCount: Int
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (requiresStop) {
+            StepPill(
+                label = if (stoppedAtLine) "STOP ✓" else "STOP",
+                done = stoppedAtLine,
+                active = !stoppedAtLine,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        for (idx in 0 until totalPhases) {
+            val done = idx < clearedPhaseCount
+            val active = (!requiresStop || stoppedAtLine) && idx == clearedPhaseCount
+            StepPill(
+                label = if (done) "${idx + 1}. ✓" else "${idx + 1}.",
+                done = done,
+                active = active,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepPill(
+    label: String,
+    done: Boolean,
+    active: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val bg = when {
+        done -> BrandColors.Forest
+        active -> BrandColors.Sunflower
+        else -> BrandColors.SoftCardBg
+    }
+    val fg = when {
+        done -> Color.White
+        active -> BrandColors.Ink
+        else -> BrandColors.MutedInk
+    }
+    Surface(
+        color = bg,
+        shape = RoundedCornerShape(50),
+        border = BorderStroke(1.dp, if (active) BrandColors.AmberAccent else Color.Transparent),
+        modifier = modifier
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                color = fg,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+    }
+}
+
+@Composable
+private fun ParticipantOrderButton(
+    participant: DiagramParticipant,
+    clearedOrder: Int?,
+    onClick: () -> Unit
+) {
+    val isCleared = clearedOrder != null
+    val dotColor = participantAccentColor(participant)
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .sizeIn(minHeight = 52.dp)
+            .clickable(
+                enabled = !isCleared,
+                role = Role.Button,
+                onClickLabel = "Wybierz ${participant.labelPl}",
+                onClick = onClick
+            ),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isCleared) BrandColors.GreenTint else BrandColors.White
+        ),
+        border = BorderStroke(
+            width = 1.5.dp,
+            color = if (isCleared) BrandColors.Forest.copy(alpha = 0.55f) else BrandColors.CardBorder
+        ),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(if (isCleared) BrandColors.Forest else dotColor)
+                    .border(1.5.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                if (isCleared) {
+                    Text(
+                        text = "$clearedOrder",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = participant.labelPl,
+                    color = BrandColors.Ink,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = if (isCleared) "Przejeżdża jako $clearedOrder." else participant.turn.labelPl,
+                    color = if (isCleared) BrandColors.Forest else BrandColors.MutedInk,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Text(
+                text = if (isCleared) "✓" else "→",
+                color = if (isCleared) BrandColors.Forest else BrandColors.BlueAccent,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.clearAndSetSemantics {}
+            )
         }
     }
 }
@@ -481,7 +651,7 @@ private fun ScenarioListCard(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = if (completed) "Rozwiązano poprawnie" else "Kliknij, aby przeanalizować sytuację",
+                    text = if (completed) "Rozwiązano poprawnie" else "${scenario.diagram.participants.size} uczestn. • ustal kolejność",
                     color = if (completed) BrandColors.Forest else BrandColors.MutedInk,
                     style = MaterialTheme.typography.bodySmall
                 )

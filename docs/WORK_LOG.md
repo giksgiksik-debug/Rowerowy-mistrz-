@@ -2,8 +2,7 @@
 
 **Актуально на:** 24 декабря 2026 г.
 **Рабочая ветка:** `feature/audit-and-completion` (пока не влита в `main`)
-**Последний кодовый коммит на origin:** `f6ce86e` (плюс локальные правки после аудита, ещё не запушены и не проверены в CI)
-**Последний подтверждённый CI-запуск (из истории журнала):** `success` для `9f6060d` ([Run #47680079303](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/47680079303), артефакт `Rowerowy-Mistrz-debug-apk`, 12 939 313 байт)
+**Последний подтверждённый CI-запуск:** `success` для `2f2e90e` ([Run #51661518604](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/51661518604), артефакт `Rowerowy-Mistrz-debug-apk`, 12 989 772 байт; APK проверен на устройстве)
 
 ---
 
@@ -54,13 +53,19 @@
    - В `CommonUi.kt` (`RoadSignSvg` с `contentPadding` и прозрачным фоном) и `IntersectionDiagram.kt` (`InteractiveIntersectionMap`) изометрическая камера приближена (`scale * 0.50f`), убрана внешняя белая рамка и белые таблички под знаками — настоящие SVG-знаки стоят прямо на столбиках и показывают подсказку при нажатии.
    - В `IntersectionLearningScreen.kt` выбор текстовых вариантов A/B/C заменён на прямое взаимодействие с картой (нажатие на участника, линию `STOP` или велосипед/стрелку + дублирующие чипы действий для удобства и TalkBack); в `PracticeTestScreen.kt` поведение пробного теста сохранено без изменений.
 
-9. **Точечные исправления после аудита (локально, не запушено / не проверено в CI)**
+9. **Точечные исправления после аудита (`2f2e90e`, CI `#51661518604` — `success`, APK проверен на устройстве)**
    - `PracticeTestScreen.kt`: сохранение `answersMap` и `sessionMissedIds` через `rememberSaveable` (`AnswersMapSaver`), детерминированный `Random(sessionSeed)` в `selectQuestions(...)`, пересчёт `summary` на экране `RESULT` после поворота экрана, фильтрация `missedQuestionIds` по актуальному пулу, учёт лимита `15` в `MISTAKES_REVIEW` и польское склонение `pluralPytania`.
-   - `IntersectionDiagram.kt`: отключено повторное нажатие на хотспот `STOP ✓` после остановки (`enabled = !cyclistStoppedAtLine`); координаты интерактивных зон (`STOP_LINE`, `PARTICIPANT`, `CYCLIST_GO`) ограничены границами карты через `coerceIn(...)`.
+   - `IntersectionDiagram.kt`: отключено повторное нажатие на хотспот `STOP ✓` после остановки; координаты интерактивных зон ограничены границами карты через `coerceIn(...)`.
    - `IntersectionLearningScreen.kt`: подпись `(+15 pkt)` показывается только при первом завершении сценария (`awardedPointsThisRun`).
    - `RoadSignGraphicLibrary.kt`: значение по умолчанию `reuseRightsVerified` изменено на `false` до индивидуальной проверки лицензий.
    - `RoadSignLearningScreen.kt`: дополнен `contentDescription` на миниатюре связанного знака (`Znak ${sign.code}: ${sign.namePl}`).
-   - `docs/WORK_LOG.md`: убраны хвостовые пробелы в шапке и актуализирована запись состояния ветки (`f6ce86e`).
+   - Артефакт `Rowerowy-Mistrz-debug-apk` (`12 989 772` Б, `app-debug.apk` `13 496 645` Б) скачан в `/storage/emulated/0/Download/Rowerowy-Mistrz-1.0.0-vc2-2f2e90e-debug.apk` и подтверждён запуском на устройстве.
+
+10. **Полная переработка перекрёстков: 2D вид сверху + пошаговая игра «1., 2., 3.» (не проверено в CI / на устройстве до push)**
+    - `IntersectionScenarios.kt`: добавлен `TurnOrderGameEngine` (`STOP` при необходимости → поочерёдный выбор `1.`, `2.`, `3.`) и 2 новых сценария с 3 участниками (`intersection.equal_three_vehicles` и `intersection.priority_three_vehicles`), всего `10` сценариев (`33` вопроса в пуле `Test próbny`).
+    - `IntersectionDiagram.kt`: 2.5D изометрическая диорама полностью заменена на чистый и читаемый 2D-вид сверху (как в учебнике): чёткие полосы, зебра, трамвайные рельсы, кольцо с направляющими стрелками, жёлтая лента главной дороги (`D-1` / `T-6a`), знаки и светофоры строго на углах вне дороги, различимые цвета каждого автомобиля/велосипедиста/трамвая/пешехода, мгновенная анимация проезда каждого выбранного участника и зелёные номера `1`, `2`, `3` на карте.
+    - `IntersectionLearningScreen.kt`: пошаговый трекер (`STOP` → `1.` → `2.` → `3.`), кнопки участников с цветами 1:1 к карте, защита от случайных повторных нажатий, понятные подсказки при ошибке, повтор анимации и подробное правовое объяснение после финала.
+    - `IntersectionCatalogTest.kt`: добавлен тест `turnOrderGameEngineHandlesThreeParticipantsAndStopPrerequisite()`.
 
 ---
 

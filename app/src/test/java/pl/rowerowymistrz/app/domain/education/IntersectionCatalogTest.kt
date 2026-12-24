@@ -53,4 +53,39 @@ class IntersectionCatalogTest {
         val step2 = InteractiveMapEngine.evaluateAction(stopScenario, step1.nextStepIndex, "go_cyclist")
         assertTrue(step2.isCorrect && step2.completedScenario && step2.animateFullPassage)
     }
+
+    @Test
+    fun turnOrderGameEngineHandlesThreeParticipantsAndStopPrerequisite() {
+        val equalThree = IntersectionCatalog.scenarios.first { it.id == "intersection.equal_three_vehicles" }
+        assertTrue(!TurnOrderGameEngine.requiresStopBeforeMoving(equalThree))
+        assertEquals(3, TurnOrderGameEngine.totalPhases(equalThree))
+
+        val wrongFirst = TurnOrderGameEngine.evaluateParticipantPick(equalThree, false, 0, "you")
+        assertTrue(!wrongFirst.isCorrect && !wrongFirst.completedScenario)
+        assertEquals(0, wrongFirst.nextClearedPhaseCount)
+
+        val step1 = TurnOrderGameEngine.evaluateParticipantPick(equalThree, false, 0, "car_east")
+        assertTrue(step1.isCorrect && !step1.completedScenario && step1.nextClearedPhaseCount == 1)
+        assertEquals(0, step1.animatedPhaseIndex)
+
+        val wrongSecond = TurnOrderGameEngine.evaluateParticipantPick(equalThree, false, 1, "car_west")
+        assertTrue(!wrongSecond.isCorrect && wrongSecond.nextClearedPhaseCount == 1)
+
+        val step2 = TurnOrderGameEngine.evaluateParticipantPick(equalThree, false, 1, "you")
+        assertTrue(step2.isCorrect && !step2.completedScenario && step2.nextClearedPhaseCount == 2)
+
+        val step3 = TurnOrderGameEngine.evaluateParticipantPick(equalThree, false, 2, "car_west")
+        assertTrue(step3.isCorrect && step3.completedScenario && step3.nextClearedPhaseCount == 3)
+
+        val stopS2 = IntersectionCatalog.scenarios.first { it.id == "intersection.traffic_lights_s2" }
+        assertTrue(TurnOrderGameEngine.requiresStopBeforeMoving(stopS2))
+        val skipStop = TurnOrderGameEngine.evaluateParticipantPick(stopS2, false, 0, "ped")
+        assertTrue(!skipStop.isCorrect && !skipStop.stopCompleted)
+        val doStop = TurnOrderGameEngine.evaluateStop(stopS2, false)
+        assertTrue(doStop.isCorrect && doStop.stopCompleted)
+        val yieldPed = TurnOrderGameEngine.evaluateParticipantPick(stopS2, true, 0, "ped")
+        assertTrue(yieldPed.isCorrect && !yieldPed.completedScenario)
+        val goYou = TurnOrderGameEngine.evaluateParticipantPick(stopS2, true, 1, "you")
+        assertTrue(goYou.isCorrect && goYou.completedScenario)
+    }
 }
