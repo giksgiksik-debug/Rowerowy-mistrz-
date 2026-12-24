@@ -20,7 +20,7 @@ data class RoadSignGraphicEntry(
     val assetName: String?,
     val reviewStatus: GraphicReviewStatus,
     val sourceDocument: String = "Imported Polish road-sign SVG source pack",
-    val reuseRightsVerified: Boolean = true
+    val reuseRightsVerified: Boolean = false
 )
 
 object RoadSignGraphicLibrary {

@@ -1,9 +1,9 @@
 # Rowerowy Mistrz — Журнал разработки и точка возврата
 
-**Актуально на:** 6 декабря 2026 г.  
-**Рабочая ветка:** `feature/audit-and-completion` (пока не влита в `main`)  
-**Последний кодовый коммит:** `9f6060d`  
-**Статус CI для `9f6060d`:** `success` ([Run #47680079303](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/47680079303), артефакт `Rowerowy-Mistrz-debug-apk`, 12 939 313 байт)
+**Актуально на:** 24 декабря 2026 г.
+**Рабочая ветка:** `feature/audit-and-completion` (пока не влита в `main`)
+**Последний кодовый коммит на origin:** `f6ce86e` (плюс локальные правки после аудита, ещё не запушены и не проверены в CI)
+**Последний подтверждённый CI-запуск (из истории журнала):** `success` для `9f6060d` ([Run #47680079303](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/47680079303), артефакт `Rowerowy-Mistrz-debug-apk`, 12 939 313 байт)
 
 ---
 
@@ -53,6 +53,14 @@
    - В `IntersectionScenarios.kt` добавлена доменная модель прямых действий на карте (`InteractiveMapAction`, `InteractiveMapStep`, `InteractiveMapEngine`) и тесты в `IntersectionCatalogTest.kt`.
    - В `CommonUi.kt` (`RoadSignSvg` с `contentPadding` и прозрачным фоном) и `IntersectionDiagram.kt` (`InteractiveIntersectionMap`) изометрическая камера приближена (`scale * 0.50f`), убрана внешняя белая рамка и белые таблички под знаками — настоящие SVG-знаки стоят прямо на столбиках и показывают подсказку при нажатии.
    - В `IntersectionLearningScreen.kt` выбор текстовых вариантов A/B/C заменён на прямое взаимодействие с картой (нажатие на участника, линию `STOP` или велосипед/стрелку + дублирующие чипы действий для удобства и TalkBack); в `PracticeTestScreen.kt` поведение пробного теста сохранено без изменений.
+
+9. **Точечные исправления после аудита (локально, не запушено / не проверено в CI)**
+   - `PracticeTestScreen.kt`: сохранение `answersMap` и `sessionMissedIds` через `rememberSaveable` (`AnswersMapSaver`), детерминированный `Random(sessionSeed)` в `selectQuestions(...)`, пересчёт `summary` на экране `RESULT` после поворота экрана, фильтрация `missedQuestionIds` по актуальному пулу, учёт лимита `15` в `MISTAKES_REVIEW` и польское склонение `pluralPytania`.
+   - `IntersectionDiagram.kt`: отключено повторное нажатие на хотспот `STOP ✓` после остановки (`enabled = !cyclistStoppedAtLine`); координаты интерактивных зон (`STOP_LINE`, `PARTICIPANT`, `CYCLIST_GO`) ограничены границами карты через `coerceIn(...)`.
+   - `IntersectionLearningScreen.kt`: подпись `(+15 pkt)` показывается только при первом завершении сценария (`awardedPointsThisRun`).
+   - `RoadSignGraphicLibrary.kt`: значение по умолчанию `reuseRightsVerified` изменено на `false` до индивидуальной проверки лицензий.
+   - `RoadSignLearningScreen.kt`: дополнен `contentDescription` на миниатюре связанного знака (`Znak ${sign.code}: ${sign.namePl}`).
+   - `docs/WORK_LOG.md`: убраны хвостовые пробелы в шапке и актуализирована запись состояния ветки (`f6ce86e`).
 
 ---
 

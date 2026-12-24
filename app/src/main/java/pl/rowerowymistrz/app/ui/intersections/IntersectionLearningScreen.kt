@@ -79,6 +79,7 @@ fun IntersectionLearningScreen(
     var feedbackMessage by rememberSaveable(selectedScenarioId) { mutableStateOf<String?>(null) }
     var feedbackIsError by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
     var showSituationDetails by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
+    var awardedPointsThisRun by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
 
     val selectedScenario = scenarios.firstOrNull { it.id == selectedScenarioId }
 
@@ -181,6 +182,7 @@ fun IntersectionLearningScreen(
                     feedbackMessage = outcome.feedbackPl
                     feedbackIsError = false
                     if (outcome.completedScenario) {
+                        awardedPointsThisRun = selectedScenario.id !in progress.completedScenarioIds
                         scenarioSolved = true
                         onScenarioCompleted(selectedScenario.id)
                     }
@@ -326,7 +328,11 @@ fun IntersectionLearningScreen(
                             CelebrationStarBurst(modifier = Modifier.size(38.dp))
                             Column {
                                 Text(
-                                    text = "Brawo! Bezpieczny przejazd (+15 pkt)",
+                                    text = if (awardedPointsThisRun) {
+                                        "Brawo! Bezpieczny przejazd (+15 pkt)"
+                                    } else {
+                                        "Brawo! Bezpieczny przejazd (powtórka)"
+                                    },
                                     color = BrandColors.AmberAccent,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.ExtraBold
@@ -383,6 +389,7 @@ fun IntersectionLearningScreen(
                                 stepIndex = 0
                                 cyclistStoppedAtLine = false
                                 scenarioSolved = false
+                                awardedPointsThisRun = false
                                 wrongAttemptTick = 0
                                 lastWrongParticipantId = null
                                 feedbackMessage = null

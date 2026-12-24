@@ -356,7 +356,7 @@ fun RoadSignLearningScreen(
                                                     ) {
                                                         RoadSignSvg(
                                                             assetKey = sign.imageAssetKey,
-                                                            contentDescription = "Znak ${sign.code}",
+                                                            contentDescription = "Znak ${sign.code}: ${sign.namePl}",
                                                             modifier = Modifier.size(44.dp),
                                                             plateColor = BrandColors.White
                                                         )

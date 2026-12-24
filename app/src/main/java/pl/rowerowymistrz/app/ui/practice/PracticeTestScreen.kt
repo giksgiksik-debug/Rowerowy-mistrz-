@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.random.Random
 import pl.rowerowymistrz.app.domain.education.LearningArea
 import pl.rowerowymistrz.app.domain.education.PracticeQuestion
 import pl.rowerowymistrz.app.domain.education.PracticeTestEngine
@@ -62,6 +64,24 @@ import pl.rowerowymistrz.app.ui.theme.BrandColors
 
 private enum class PracticeStage { MENU, ACTIVE, RESULT }
 
+private val AnswersMapSaver: Saver<Map<String, Set<String>>, HashMap<String, ArrayList<String>>> =
+    Saver(
+        save = { map ->
+            HashMap<String, ArrayList<String>>(map.size).apply {
+                map.forEach { (key, values) -> put(key, ArrayList(values)) }
+            }
+        },
+        restore = { saved ->
+            saved.mapValues { (_, values) -> values.toSet() }
+        }
+    )
+
+private fun pluralPytania(count: Int): String = when {
+    count == 1 -> "pytanie"
+    count % 10 in 2..4 && count % 100 !in 12..14 -> "pytania"
+    else -> "pytań"
+}
+
 @Composable
 fun PracticeTestScreen(
     progress: LearningProgress,
@@ -77,25 +97,34 @@ fun PracticeTestScreen(
     var stage by rememberSaveable { mutableStateOf(PracticeStage.MENU) }
     var activeModeName by rememberSaveable { mutableStateOf(PracticeTestMode.QUICK_10.name) }
     var sessionSeed by rememberSaveable { mutableIntStateOf(0) }
+    var sessionMissedIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
     var questionIndex by rememberSaveable { mutableIntStateOf(0) }
     var selectedIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
     var answerSubmitted by rememberSaveable { mutableStateOf(false) }
-    var answersMap by remember { mutableStateOf<Map<String, Set<String>>>(emptyMap()) }
+    var answersMap by rememberSaveable(stateSaver = AnswersMapSaver) {
+        mutableStateOf<Map<String, Set<String>>>(emptyMap())
+    }
     var summary by remember { mutableStateOf<PracticeTestSummary?>(null) }
+
+    val allQuestionsPool = remember { PracticeTestEngine.allPracticeQuestions() }
+    val allQuestionIds = remember(allQuestionsPool) { allQuestionsPool.map { it.id }.toSet() }
 
     val activeMode = PracticeTestMode.entries.firstOrNull { it.name == activeModeName }
         ?: PracticeTestMode.QUICK_10
 
-    val activeQuestions: List<PracticeQuestion> = remember(activeMode, sessionSeed) {
+    val activeQuestions: List<PracticeQuestion> = remember(activeMode, sessionSeed, sessionMissedIds, allQuestionsPool) {
         PracticeTestEngine.selectQuestions(
             mode = activeMode,
-            missedQuestionIds = progress.missedQuestionIds
+            missedQuestionIds = sessionMissedIds,
+            random = Random(sessionSeed),
+            pool = allQuestionsPool
         )
     }
 
     fun startTest(mode: PracticeTestMode) {
         activeModeName = mode.name
         sessionSeed++
+        sessionMissedIds = progress.missedQuestionIds.intersect(allQuestionIds)
         questionIndex = 0
         selectedIds = emptySet()
         answerSubmitted = false
@@ -156,10 +185,14 @@ fun PracticeTestScreen(
 
                     PracticeTestMode.entries.forEach { mode ->
                         val extraText = if (mode == PracticeTestMode.MISTAKES_REVIEW) {
-                            val count = progress.missedQuestionIds.size
-                            if (count > 0) "$count pytań do powtórki" else "Brak zaległych pomyłek (użyje zestawu mieszanego)"
+                            val count = progress.missedQuestionIds.count { it in allQuestionIds }
+                            when {
+                                count == 0 -> "Brak zaległych pomyłek (użyje zestawu mieszanego)"
+                                count > mode.questionCount -> "${mode.questionCount} z $count ${pluralPytania(count)} do powtórki"
+                                else -> "$count ${pluralPytania(count)} do powtórki"
+                            }
                         } else {
-                            "${mode.questionCount} pytań z wyjaśnieniami"
+                            "${mode.questionCount} ${pluralPytania(mode.questionCount)} z wyjaśnieniami"
                         }
                         PracticeModeCard(
                             title = mode.titlePl,
@@ -383,7 +416,11 @@ fun PracticeTestScreen(
             }
 
             PracticeStage.RESULT -> {
-                val result = summary
+                val result = summary ?: if (activeQuestions.isNotEmpty()) {
+                    PracticeTestEngine.evaluateQuiz(activeQuestions, answersMap)
+                } else {
+                    null
+                }
                 if (result == null) {
                     stage = PracticeStage.MENU
                 } else {

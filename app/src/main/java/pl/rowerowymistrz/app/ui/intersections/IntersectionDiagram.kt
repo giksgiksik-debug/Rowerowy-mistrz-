@@ -353,13 +353,17 @@ internal fun InteractiveIntersectionMap(
                                 modifier = Modifier
                                     .offset {
                                         IntOffset(
-                                            x = (stopLineCenter.x - 30.dp.toPx()).roundToInt(),
-                                            y = (stopLineCenter.y - 26.dp.toPx()).roundToInt()
+                                            x = (stopLineCenter.x - 30.dp.toPx()).roundToInt().coerceIn(4, (widthPx - 64.dp.toPx()).roundToInt().coerceAtLeast(4)),
+                                            y = (stopLineCenter.y - 26.dp.toPx()).roundToInt().coerceIn(4, (heightPx - 56.dp.toPx()).roundToInt().coerceAtLeast(4))
                                         )
                                     }
                                     .size(width = 60.dp, height = 52.dp)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .clickable(role = Role.Button, onClickLabel = action.labelPl) {
+                                    .clickable(
+                                        enabled = !cyclistStoppedAtLine,
+                                        role = Role.Button,
+                                        onClickLabel = action.labelPl
+                                    ) {
                                         onActionSelected(action)
                                     },
                                 contentAlignment = Alignment.Center
@@ -388,8 +392,8 @@ internal fun InteractiveIntersectionMap(
                                     modifier = Modifier
                                         .offset {
                                             IntOffset(
-                                                x = (screenPos.x - 30.dp.toPx()).roundToInt(),
-                                                y = (screenPos.y - 30.dp.toPx()).roundToInt()
+                                                x = (screenPos.x - 30.dp.toPx()).roundToInt().coerceIn(4, (widthPx - 64.dp.toPx()).roundToInt().coerceAtLeast(4)),
+                                                y = (screenPos.y - 30.dp.toPx()).roundToInt().coerceIn(4, (heightPx - 64.dp.toPx()).roundToInt().coerceAtLeast(4))
                                             )
                                         }
                                         .size(60.dp)
@@ -415,8 +419,8 @@ internal fun InteractiveIntersectionMap(
                                         modifier = Modifier
                                             .offset {
                                                 IntOffset(
-                                                    x = (pt.x - 30.dp.toPx()).roundToInt(),
-                                                    y = (pt.y - 30.dp.toPx()).roundToInt()
+                                                    x = (pt.x - 30.dp.toPx()).roundToInt().coerceIn(4, (widthPx - 64.dp.toPx()).roundToInt().coerceAtLeast(4)),
+                                                    y = (pt.y - 30.dp.toPx()).roundToInt().coerceIn(4, (heightPx - 64.dp.toPx()).roundToInt().coerceAtLeast(4))
                                                 )
                                             }
                                             .size(60.dp)
