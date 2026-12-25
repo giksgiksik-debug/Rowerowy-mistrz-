@@ -8,15 +8,21 @@ import org.junit.Test
 
 class GameCourseTest {
     @Test
-    fun pilotStagesHaveUniqueIdsAndValidCatalogReferences() {
-        val stages = GameCourseCatalog.pilotStages
-        assertEquals(4, stages.size)
+    fun fullCourseHasSixChaptersTwentyUniqueStagesAndCoversAllIntersections() {
+        val chapters = GameCourseCatalog.chapters
+        val stages = GameCourseCatalog.allStages
+
+        assertEquals(6, chapters.size)
+        assertEquals(20, stages.size)
+        assertEquals(chapters.size, chapters.map { it.id }.toSet().size)
         assertEquals(stages.size, stages.map { it.id }.toSet().size)
+        assertEquals((1..20).toList(), stages.map { it.order })
 
         val allStepIds = stages.flatMap { it.steps }.map { it.id }
         assertEquals(allStepIds.size, allStepIds.toSet().size)
 
         val scenarioIds = IntersectionCatalog.scenarios.map { it.id }.toSet()
+        val usedScenarioIds = mutableSetOf<String>()
 
         stages.forEach { stage ->
             assertTrue("Stage ${stage.id} must have learning steps", stage.steps.any { !it.isCheckpoint })
@@ -49,41 +55,42 @@ class GameCourseTest {
                     }
                     is StageStep.IntersectionChallenge -> {
                         assertTrue("Missing scenario ${step.scenarioId} in ${step.id}", step.scenarioId in scenarioIds)
+                        usedScenarioIds.add(step.scenarioId)
                     }
                 }
             }
         }
+
+        // All 10 intersection scenarios must be integrated into the game course.
+        assertEquals(scenarioIds, usedScenarioIds)
     }
 
     @Test
-    fun stagesUnlockStrictlyInSequentialOrder() {
-        val stages = GameCourseCatalog.pilotStages
+    fun stagesUnlockStrictlyInSequentialOrderAcrossChapterBoundaries() {
+        val chapters = GameCourseCatalog.chapters
+        val stages = GameCourseCatalog.allStages
 
-        // Initially only stage 1 is unlocked.
         assertEquals(StageStatus.UNLOCKED, StageRules.statusFor(0, stages, emptyMap()))
-        assertEquals(StageStatus.LOCKED, StageRules.statusFor(1, stages, emptyMap()))
-        assertEquals(StageStatus.LOCKED, StageRules.statusFor(2, stages, emptyMap()))
-        assertEquals(StageStatus.LOCKED, StageRules.statusFor(3, stages, emptyMap()))
+        for (idx in 1 until stages.size) {
+            assertEquals("Stage ${idx + 1} must start locked", StageStatus.LOCKED, StageRules.statusFor(idx, stages, emptyMap()))
+        }
 
-        // Zero stars does NOT unlock stage 2.
-        val zeroStars = mapOf(stages[0].id to 0)
-        assertEquals(StageStatus.UNLOCKED, StageRules.statusFor(0, stages, zeroStars))
-        assertEquals(StageStatus.LOCKED, StageRules.statusFor(1, stages, zeroStars))
-
-        // Completing stage 1 unlocks stage 2 only (3 and 4 remain locked).
+        // Completing only stage 1 unlocks stage 2 only.
         val afterStage1 = mapOf(stages[0].id to 2)
         assertEquals(StageStatus.COMPLETED, StageRules.statusFor(0, stages, afterStage1))
         assertEquals(StageStatus.UNLOCKED, StageRules.statusFor(1, stages, afterStage1))
-        assertEquals(StageStatus.LOCKED, StageRules.statusFor(2, stages, afterStage1))
-        assertEquals(StageStatus.LOCKED, StageRules.statusFor(3, stages, afterStage1))
-        assertEquals(stages[1].id, StageRules.nextPlayableStage(afterStage1, stages)?.id)
+        assertEquals(StageStatus.LOCKED, StageRules.statusFor(4, stages, afterStage1))
+        assertFalse(StageRules.isChapterCompleted(chapters[0], afterStage1))
 
-        // Completing stage 1 and 2 unlocks stage 3 only.
-        val afterStage2 = mapOf(stages[0].id to 3, stages[1].id to 1)
-        assertEquals(StageStatus.UNLOCKED, StageRules.statusFor(2, stages, afterStage2))
-        assertEquals(StageStatus.LOCKED, StageRules.statusFor(3, stages, afterStage2))
-        assertEquals(4, StageRules.totalStars(afterStage2, stages))
-        assertEquals(2, StageRules.completedCount(afterStage2, stages))
+        // Completing all 4 stages of Chapter 1 awards Chapter 1 medal and unlocks Stage 5 (Chapter 2 start) only.
+        val chapter1Done = chapters[0].stages.associate { it.id to 3 }
+        assertTrue(StageRules.isChapterCompleted(chapters[0], chapter1Done))
+        assertEquals(1, StageRules.completedChaptersCount(chapter1Done, chapters))
+        assertEquals(StageStatus.UNLOCKED, StageRules.statusFor(4, stages, chapter1Done))
+        assertEquals(StageStatus.LOCKED, StageRules.statusFor(5, stages, chapter1Done))
+        assertEquals(stages[4].id, StageRules.nextPlayableStage(chapter1Done, stages)?.id)
+        assertEquals(12, StageRules.totalStars(chapter1Done, stages))
+        assertEquals(4, StageRules.completedCount(chapter1Done, stages))
     }
 
     @Test

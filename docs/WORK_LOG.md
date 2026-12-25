@@ -99,6 +99,17 @@
     - `HomeScreen.kt`, `MainActivity.kt`: добавлена карточка запуска `GameCoursePromoCard` и маршрут `showGameCourse` (основные 3 модуля сохранены).
     - `GameCourseTest.kt`, `LearningProgressTest.kt`: юнит-тесты на целостность ссылок каталога, строгую блокировку, оценку звёзд, сериализацию и сохранение лучшего результата.
 
+16. **Полный игровой курс «Trasa wyzwań» (6 глав, 20 этапов, 6 медалей, все 10 перекрёстков, без звука)**
+    - `GameCourseChapters.kt` и `GameCourse.kt`: расширение с пилота (1 глава / 4 этапа) до полного курса:
+      1. *Pierwsze metry* (4 этапа + `priority_a7_vs_d1`, `stop_b20`)
+      2. *Drogi i szlaki rowerowe* (3 этапа: `C-13/C-13a/C-16`, `C-13+C-16` poziomy/pionowy, `R`)
+      3. *Zakazy, nakazy i strefy* (3 этапа: `B`, `C`, `D-40/D-42/D-47/B-43`)
+      4. *Kolej i tabliczki* (3 этапа: `A-9/G-1a/G-3/G-4`, `T-1/T-6a/T-22/T-27`, `bent_priority_t6a`)
+      5. *Mistrz skrzyżowań* (4 этапа: `equal_right_hand`, `equal_free_right`, `equal_three_vehicles`, `priority_three_vehicles`, `roundabout_c12_a7`, `traffic_lights_s2`, `tram_and_left_turn`)
+      6. *Karta rowerowa — finał* (3 этапа: возраст и тротуар, оснащение и шлем `Dz.U. 2025 poz. 1676`, выпускной финал на 6 вопросов)
+    - `GameCourseScreen.kt`, `HomeScreen.kt`: цветные заголовки глав с `BikeRouteProgressBar`, полка **«Medale rozdziałów»** (6 медалей), уведомление о новом медали при завершении последнего этапа главы, строгая сквозная блокировка этапов 1→20.
+    - `GameCourseTest.kt`: проверяет 6 глав, 20 этапов, уникальность ID, валидность всех SVG-знаков, **10/10 сценариев перекрёстков**, межглавную блокировку и медали глав.
+
 ---
 
 ## 2. Ключевые файлы проекта для быстрого возврата

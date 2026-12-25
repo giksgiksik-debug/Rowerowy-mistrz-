@@ -523,8 +523,10 @@ private fun GameCoursePromoCard(
     stageStars: Map<String, Int>,
     onOpenCourse: () -> Unit
 ) {
-    val stages = GameCourseCatalog.pilotStages
+    val chapters = GameCourseCatalog.chapters
+    val stages = GameCourseCatalog.allStages
     val completed = StageRules.completedCount(stageStars, stages)
+    val completedChapters = StageRules.completedChaptersCount(stageStars, chapters)
     val stars = StageRules.totalStars(stageStars, stages)
     val maxStars = stages.size * 3
     val nextStage = StageRules.nextPlayableStage(stageStars, stages)
@@ -549,7 +551,7 @@ private fun GameCoursePromoCard(
             ) {
                 Surface(color = BrandColors.PurpleTint, shape = RoundedCornerShape(50)) {
                     Text(
-                        text = "🎮 NOWOŚĆ • ETAP PRÓBNY",
+                        text = "🎮 ${chapters.size} ROZDZIAŁY • 🏅 $completedChapters/${chapters.size}",
                         color = BrandColors.PurpleAccent,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -569,14 +571,14 @@ private fun GameCoursePromoCard(
 
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = "Trasa wyzwań: ${GameCourseCatalog.PILOT_CHAPTER_TITLE}",
+                    text = "${GameCourseCatalog.COURSE_TITLE}: droga do karty rowerowej",
                     color = BrandColors.Ink,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
                     text = if (completed >= stages.size) {
-                        "Wszystkie $completed/${stages.size} etapy zaliczone! Popraw wynik na 3★."
+                        "Wszystkie $completed/${stages.size} etapów zaliczone! Popraw wynik na 3★."
                     } else if (nextStage != null) {
                         "Następny: Etap ${nextStage.order} — ${nextStage.titlePl} ($completed/${stages.size})"
                     } else {
@@ -589,7 +591,7 @@ private fun GameCoursePromoCard(
 
             BikeRouteProgressBar(
                 progress = progress,
-                milestones = stages.size
+                milestones = chapters.size
             )
 
             Row(
@@ -598,7 +600,7 @@ private fun GameCoursePromoCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Bez dźwięku • odblokowanie po kolei",
+                    text = "Bez dźwięku • etapy odblokowują się po kolei",
                     color = BrandColors.MutedInk,
                     style = MaterialTheme.typography.labelSmall
                 )
