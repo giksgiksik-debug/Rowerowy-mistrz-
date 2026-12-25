@@ -2,7 +2,7 @@
 
 **Актуально на:** 25 декабря 2026 г.
 **Рабочая ветка:** `feature/audit-and-completion` (пока не влита в `main`)
-**Последний подтверждённый CI-запуск:** `success` для `e2dc22a` ([Run #51668766255](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/51668766255), артефакт `Rowerowy-Mistrz-debug-apk`, 14 308 849 байт)
+**Последний подтверждённый CI-запуск:** `success` для `ea2a82a` ([Run #51752770267](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/51752770267), артефакт `Rowerowy-Mistrz-debug-apk`, 14 350 721 байт)
 
 ---
 
@@ -75,11 +75,16 @@
     - `AppIllustrations.kt`: `ModuleVectorIcon` полностью переведён на единые 3D-рендеры (`module_signs_3d`, `module_intersections_3d`, `module_practice_test_3d`), добавлен `CelebrationTrophyIllustration`.
     - `HomeScreen.kt`, `RoadSignLearningScreen.kt`, `IntersectionLearningScreen.kt`, `PracticeTestScreen.kt`: кубок используется на карточке ранга и всех экранах результатов/завершения; карточки модулей увеличены до `72.dp` с аккуратной рамкой.
 
-12. **Красочные награды и повышенная интерактивность перекрёстков (локально, не проверено в CI до push)**
+12. **Красочные награды и повышенная интерактивность перекрёстков (`ea2a82a`, CI `#51752770267` — `success`, артефакт `Rowerowy-Mistrz-debug-apk`, `14 350 721` Б)**
     - `AppIllustrations.kt`: каждая из 7 отрывных наград (`BadgeKind`) получила уникальную яркую палитру (изумруд, голубой, коралл, фиолетовый, бирюза, маджента, золото), глянцевый 3D-медальон с бликом, искры и собственную эмблему; добавлен `BadgeDetailDialog` при нажатии на любую отметку.
     - `HomeScreen.kt`: карточки наград стали кликабельными и открывают `BadgeDetailDialog`.
     - `IntersectionDiagram.kt`: добавлены мигающие поворотники на поворачивающих автомобилях, пульсирующие синие рамки неизученных знаков/светофоров, карточка подсказки со знаком SVG и советом `cyclistActionPl`, режим визуальной подсказки (`👁 Sprawdź prawą rękę` с зелёными/янтарными дугами и пульсацией главной дороги), шлейф и праздничный всплеск при правильном выборе, усиленная тряска при ошибке и повтор отдельного шага по нажатию на `1. ✓`/`2. ✓`/`3. ✓`.
     - `IntersectionLearningScreen.kt`: добавлены переключатель подсказки, бейдж `🔍 Dotknij znaku!` и кликабельные пилюли пройденных шагов в `OrderStepTracker`.
+
+13. **Анимированный прогресс-бар в виде велодорожки (локально, не проверено в CI до push)**
+    - `CommonUi.kt`: добавлен общий компонент `BikeRouteProgressBar` — велодорожка с пунктирной разметкой, плавным градиентом (изумруд → мята → золото), контрольными точками, клетчатым финишным флагом на `100%` и велосипедным маркером, едущим вдоль шкалы (с золотым сиянием на финише и семантикой `ProgressBarRangeInfo`).
+    - `HomeScreen.kt`: заменён `LinearProgressIndicator` в `RankAndProgressCard` на `BikeRouteProgressBar` и добавлена шкала из 5 этапов ранга (`Start na ścieżce` → `Rowerowy Mistrz`).
+    - `RoadSignLearningScreen.kt`, `PracticeTestScreen.kt`: стандартные полосы прогресса в квизах заменены на `BikeRouteProgressBar`.
 
 ---
 

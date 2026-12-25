@@ -24,7 +24,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -53,6 +52,7 @@ import pl.rowerowymistrz.app.domain.education.PracticeTestSummary
 import pl.rowerowymistrz.app.domain.education.QuestionType
 import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
+import pl.rowerowymistrz.app.ui.components.BikeRouteProgressBar
 import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
 import pl.rowerowymistrz.app.ui.components.InfoBlockCard
 import pl.rowerowymistrz.app.ui.components.ModuleTopBar
@@ -289,14 +289,10 @@ fun PracticeTestScreen(
                             }
                         }
 
-                        LinearProgressIndicator(
-                            progress = { (questionIndex + 1).toFloat() / activeQuestions.size.coerceAtLeast(1) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(50)),
-                            color = BrandColors.Forest,
-                            trackColor = BrandColors.GreenTint
+                        BikeRouteProgressBar(
+                            progress = (questionIndex + 1).toFloat() / activeQuestions.size.coerceAtLeast(1),
+                            milestones = activeQuestions.size.coerceAtMost(10),
+                            modifier = Modifier.fillMaxWidth()
                         )
 
                         if (displaySign != null) {

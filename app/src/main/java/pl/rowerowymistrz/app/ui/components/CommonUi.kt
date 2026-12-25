@@ -2,6 +2,9 @@ package pl.rowerowymistrz.app.ui.components
 
 import android.graphics.Picture
 import android.util.LruCache
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,17 +27,27 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -369,5 +383,183 @@ internal fun quizSignContentDescription(prompt: String, signCode: String): Strin
         "Ilustracja znaku $signCode"
     } else {
         "Ilustracja znaku drogowego do rozpoznania w pytaniu"
+    }
+}
+
+/**
+ * Playful animated bike-route progress bar with dashed lane markings,
+ * emerald-to-gold gradient fill, checkpoint dots, moving cyclist badge,
+ * and a checkered finish flag at 100%.
+ */
+@Composable
+internal fun BikeRouteProgressBar(
+    progress: Float,
+    modifier: Modifier = Modifier,
+    milestones: Int = 0
+) {
+    val clamped = progress.coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = clamped,
+        animationSpec = tween(durationMillis = 620, easing = FastOutSlowInEasing),
+        label = "bike_route_progress"
+    )
+
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(34.dp)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(clamped, 0f..1f)
+            }
+    ) {
+        val w = size.width
+        val h = size.height
+        val padH = 14.dp.toPx()
+        val trackLeft = padH
+        val trackRight = w - padH
+        val trackW = (trackRight - trackLeft).coerceAtLeast(1f)
+        val trackH = 14.dp.toPx()
+        val trackTop = (h - trackH) / 2f
+        val cy = h / 2f
+        val corner = CornerRadius(trackH / 2f, trackH / 2f)
+
+        // Outer soft road rim
+        drawRoundRect(
+            color = BrandColors.CardBorder,
+            topLeft = Offset(trackLeft - 1.5.dp.toPx(), trackTop - 1.5.dp.toPx()),
+            size = Size(trackW + 3.dp.toPx(), trackH + 3.dp.toPx()),
+            cornerRadius = CornerRadius(trackH / 2f + 1.5.dp.toPx(), trackH / 2f + 1.5.dp.toPx())
+        )
+
+        // Track background (soft cool slate-mint road)
+        drawRoundRect(
+            color = Color(0xFFE4EFEA),
+            topLeft = Offset(trackLeft, trackTop),
+            size = Size(trackW, trackH),
+            cornerRadius = corner
+        )
+
+        // Dashed bike-lane center markings
+        drawLine(
+            color = Color.White.copy(alpha = 0.85f),
+            start = Offset(trackLeft + 8.dp.toPx(), cy),
+            end = Offset(trackRight - 8.dp.toPx(), cy),
+            strokeWidth = 1.6.dp.toPx(),
+            cap = StrokeCap.Round,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()), 0f)
+        )
+
+        // Gradient filled route (emerald -> mint -> sunflower gold)
+        val fillW = (trackW * animatedProgress).coerceAtLeast(0f)
+        if (fillW > 2f) {
+            drawRoundRect(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(BrandColors.Forest, BrandColors.MintGlow, BrandColors.Sunflower),
+                    startX = trackLeft,
+                    endX = trackRight
+                ),
+                topLeft = Offset(trackLeft, trackTop),
+                size = Size(fillW.coerceAtLeast(trackH).coerceAtMost(trackW), trackH),
+                cornerRadius = corner
+            )
+            // Glossy top shine strip
+            drawLine(
+                color = Color.White.copy(alpha = 0.36f),
+                start = Offset(trackLeft + 6.dp.toPx(), trackTop + 3.2.dp.toPx()),
+                end = Offset((trackLeft + fillW - 6.dp.toPx()).coerceAtLeast(trackLeft + 6.dp.toPx()), trackTop + 3.2.dp.toPx()),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
+
+        // Optional checkpoint dots along the track
+        if (milestones >= 2) {
+            for (i in 1 until milestones) {
+                val frac = i.toFloat() / milestones.toFloat()
+                val mx = trackLeft + trackW * frac
+                val passed = animatedProgress >= frac - 0.005f
+                drawCircle(
+                    color = if (passed) Color.White else BrandColors.CardBorder,
+                    radius = if (passed) 3.2.dp.toPx() else 2.6.dp.toPx(),
+                    center = Offset(mx, cy)
+                )
+            }
+        }
+
+        // Checkered finish flag at 100%
+        val flagX = trackRight
+        val poleTop = cy - 12.dp.toPx()
+        val poleBottom = cy + 6.dp.toPx()
+        drawLine(
+            color = BrandColors.Ink,
+            start = Offset(flagX, poleBottom),
+            end = Offset(flagX, poleTop),
+            strokeWidth = 2.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+        val cell = 3.2.dp.toPx()
+        for (r in 0..1) {
+            for (c in 0..2) {
+                val isDark = (r + c) % 2 == 0
+                drawRect(
+                    color = if (isDark) BrandColors.Ink else Color.White,
+                    topLeft = Offset(flagX + 1.dp.toPx() + c * cell, poleTop + r * cell),
+                    size = Size(cell, cell)
+                )
+            }
+        }
+        drawRect(
+            color = BrandColors.Ink,
+            topLeft = Offset(flagX + 1.dp.toPx(), poleTop),
+            size = Size(cell * 3, cell * 2),
+            style = Stroke(width = 0.8.dp.toPx())
+        )
+
+        // Leading cyclist helmet / rider marker riding along the route
+        val knobX = trackLeft + trackW * animatedProgress
+        val knobR = 11.dp.toPx()
+        val isComplete = animatedProgress >= 0.99f
+
+        // Soft glow halo (extra golden shine when finished!)
+        drawCircle(
+            color = (if (isComplete) BrandColors.Sunflower else BrandColors.MintGlow).copy(alpha = if (isComplete) 0.45f else 0.25f),
+            radius = knobR + 4.dp.toPx(),
+            center = Offset(knobX, cy)
+        )
+        // Shadow
+        drawCircle(
+            color = Color.Black.copy(alpha = 0.18f),
+            radius = knobR,
+            center = Offset(knobX, cy + 1.5.dp.toPx())
+        )
+        // Body
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = if (isComplete) {
+                    listOf(Color(0xFFFFF3A0), BrandColors.Sunflower, Color(0xFFE09700))
+                } else {
+                    listOf(Color(0xFFFFE57F), BrandColors.Sunflower)
+                },
+                center = Offset(knobX - 3.dp.toPx(), cy - 3.dp.toPx()),
+                radius = knobR * 1.4f
+            ),
+            radius = knobR,
+            center = Offset(knobX, cy)
+        )
+        // Emerald border ring
+        drawCircle(
+            color = BrandColors.Forest,
+            radius = knobR,
+            center = Offset(knobX, cy),
+            style = Stroke(width = 2.dp.toPx())
+        )
+        // Minimal bike icon inside marker (two wheels + frame)
+        val wr = 2.4.dp.toPx()
+        val wy = cy + 2.2.dp.toPx()
+        drawCircle(BrandColors.ForestDark, wr, Offset(knobX - 4.dp.toPx(), wy), style = Stroke(width = 1.3.dp.toPx()))
+        drawCircle(BrandColors.ForestDark, wr, Offset(knobX + 4.dp.toPx(), wy), style = Stroke(width = 1.3.dp.toPx()))
+        drawLine(BrandColors.ForestDark, Offset(knobX - 4.dp.toPx(), wy), Offset(knobX - 0.5.dp.toPx(), cy - 2.6.dp.toPx()), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(BrandColors.ForestDark, Offset(knobX - 0.5.dp.toPx(), cy - 2.6.dp.toPx()), Offset(knobX + 4.dp.toPx(), wy), strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(BrandColors.ForestDark, Offset(knobX - 2.5.dp.toPx(), cy - 3.dp.toPx()), Offset(knobX + 1.5.dp.toPx(), cy - 3.dp.toPx()), strokeWidth = 1.5.dp.toPx(), cap = StrokeCap.Round)
     }
 }

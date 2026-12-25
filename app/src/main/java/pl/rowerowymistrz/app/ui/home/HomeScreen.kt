@@ -31,7 +31,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import pl.rowerowymistrz.app.BuildConfig
 import pl.rowerowymistrz.app.domain.education.IntersectionCatalog
 import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
+import pl.rowerowymistrz.app.domain.progress.CyclistRank
 import pl.rowerowymistrz.app.domain.progress.LearningMotivationEngine
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
 import pl.rowerowymistrz.app.domain.progress.NextStudyRecommendation
@@ -61,6 +61,7 @@ import pl.rowerowymistrz.app.domain.progress.RankProgress
 import pl.rowerowymistrz.app.domain.progress.RecommendedActionArea
 import pl.rowerowymistrz.app.ui.components.AchievementBadgeSticker
 import pl.rowerowymistrz.app.ui.components.BadgeDetailDialog
+import pl.rowerowymistrz.app.ui.components.BikeRouteProgressBar
 import pl.rowerowymistrz.app.ui.components.CelebrationStarBurst
 import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
 import pl.rowerowymistrz.app.ui.components.HeroCyclistIllustration
@@ -647,15 +648,69 @@ private fun RankAndProgressCard(
                 }
             }
 
-            LinearProgressIndicator(
-                progress = { rankProgress.progressFraction },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(50)),
-                color = BrandColors.Forest,
-                trackColor = BrandColors.GreenTint
+            BikeRouteProgressBar(
+                progress = rankProgress.progressFraction,
+                milestones = 4,
+                modifier = Modifier.fillMaxWidth()
             )
+
+            // 5-rank journey checkpoints (Start -> Rowerowy Mistrz)
+            val ranks = CyclistRank.entries
+            val currentIdx = ranks.indexOf(rankProgress.currentRank).coerceAtLeast(0)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                ranks.forEachIndexed { idx, _ ->
+                    val reached = idx < currentIdx
+                    val isCurrent = idx == currentIdx
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    reached -> BrandColors.Forest
+                                    isCurrent -> BrandColors.Sunflower
+                                    else -> BrandColors.SoftCardBg
+                                }
+                            )
+                            .border(
+                                width = if (isCurrent) 1.5.dp else 1.dp,
+                                color = when {
+                                    reached -> BrandColors.Forest
+                                    isCurrent -> BrandColors.AmberAccent
+                                    else -> BrandColors.CardBorder
+                                },
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (reached) "✓" else "${idx + 1}",
+                            color = when {
+                                reached -> Color.White
+                                isCurrent -> BrandColors.Ink
+                                else -> BrandColors.MutedInk
+                            },
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                    if (idx < ranks.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    if (idx < currentIdx) BrandColors.Forest else BrandColors.CardBorder
+                                )
+                        )
+                    }
+                }
+            }
 
             Text(
                 text = "Ukończono $doneUnits/$totalUnits lekcji i skrzyżowań • poznano ${progress.learnedSignIds.size}/$totalSigns znaków",
