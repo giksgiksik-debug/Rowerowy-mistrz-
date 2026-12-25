@@ -2,7 +2,7 @@
 
 **Актуально на:** 25 декабря 2026 г.
 **Рабочая ветка:** `feature/audit-and-completion` (пока не влита в `main`)
-**Последний подтверждённый CI-запуск:** `success` для `ea2a82a` ([Run #51752770267](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/51752770267), артефакт `Rowerowy-Mistrz-debug-apk`, 14 350 721 байт)
+**Последний подтверждённый CI-запуск:** `success` для `5a94325` ([Run #51753875837](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/51753875837), артефакт `Rowerowy-Mistrz-debug-apk`, 14 361 295 байт)
 
 ---
 
@@ -81,10 +81,15 @@
     - `IntersectionDiagram.kt`: добавлены мигающие поворотники на поворачивающих автомобилях, пульсирующие синие рамки неизученных знаков/светофоров, карточка подсказки со знаком SVG и советом `cyclistActionPl`, режим визуальной подсказки (`👁 Sprawdź prawą rękę` с зелёными/янтарными дугами и пульсацией главной дороги), шлейф и праздничный всплеск при правильном выборе, усиленная тряска при ошибке и повтор отдельного шага по нажатию на `1. ✓`/`2. ✓`/`3. ✓`.
     - `IntersectionLearningScreen.kt`: добавлены переключатель подсказки, бейдж `🔍 Dotknij znaku!` и кликабельные пилюли пройденных шагов в `OrderStepTracker`.
 
-13. **Анимированный прогресс-бар в виде велодорожки (локально, не проверено в CI до push)**
+13. **Анимированный прогресс-бар в виде велодорожки (`5a94325`, CI `#51753875837` — `success`, артефакт `Rowerowy-Mistrz-debug-apk`, `14 361 295` Б)**
     - `CommonUi.kt`: добавлен общий компонент `BikeRouteProgressBar` — велодорожка с пунктирной разметкой, плавным градиентом (изумруд → мята → золото), контрольными точками, клетчатым финишным флагом на `100%` и велосипедным маркером, едущим вдоль шкалы (с золотым сиянием на финише и семантикой `ProgressBarRangeInfo`).
     - `HomeScreen.kt`: заменён `LinearProgressIndicator` в `RankAndProgressCard` на `BikeRouteProgressBar` и добавлена шкала из 5 этапов ранга (`Start na ścieżce` → `Rowerowy Mistrz`).
     - `RoadSignLearningScreen.kt`, `PracticeTestScreen.kt`: стандартные полосы прогресса в квизах заменены на `BikeRouteProgressBar`.
+
+14. **Аудит лицензий SVG (Wikimedia Commons) и атрибуция в `AppInfoScreen` (локально, не проверено в CI до push)**
+    - Создан `docs/ROAD_SIGN_LICENSES.csv` по итогам запроса к Wikimedia Commons API для всех `109` SVG (`105/109` найдены: `89` Public Domain, `1` CC0, `8` CC BY-SA 3.0, `7` CC BY-SA 2.5; `4` без точного совпадения — `E-1c`, `S-1`, `S-2`, `S-6` — отмечены `NEEDS_MANUAL_LOOKUP`).
+    - В `AppInfoScreen.kt` добавлена карточка **«Źródła i licencje grafik znaków (SVG)»** с атрибуцией `CC BY-SA 2.5` (`odder`, `Patrol110`) и `CC BY-SA 3.0` (`Felix.leg` и соавторы Wikimedia Commons).
+    - `RoadSignGraphicLibrary.reuseRightsVerified` намеренно оставлен `false` до ручной проверки 4 оставшихся файлов (`E-1c`, `S-1`, `S-2`, `S-6`).
 
 ---
 

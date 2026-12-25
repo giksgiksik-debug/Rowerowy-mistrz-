@@ -136,6 +136,43 @@ fun AppInfoScreen(
                 }
             }
 
+            Card(
+                colors = CardDefaults.cardColors(containerColor = BrandColors.White),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Źródła i licencje grafik znaków (SVG)",
+                        color = BrandColors.Forest,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = "Większość ilustracji znaków pochodzi z Wikimedia Commons (Public Domain / CC0). Wybrane pliki są objęte licencjami Creative Commons:",
+                        color = BrandColors.Ink,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "• CC BY-SA 2.5 (C-1, C-3, C-5, C-6, C-7, C-9, C-10): autorzy m.in. odder, Patrol110 — https://creativecommons.org/licenses/by-sa/2.5/",
+                        color = BrandColors.MutedInk,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    Text(
+                        text = "• CC BY-SA 3.0 (R-4–R-4e, P-10, P-13): współtwórcy Wikimedia Commons (m.in. Blackfish, Felix.leg) — https://creativecommons.org/licenses/by-sa/3.0/",
+                        color = BrandColors.MutedInk,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    Text(
+                        text = "Pełna lista plików znajduje się w dokumentacji repozytorium (docs/ROAD_SIGN_LICENSES.csv).",
+                        color = BrandColors.MutedInk,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+
             if (progress.hasAnyActivity) {
                 OutlinedButton(
                     onClick = { showResetDialog = true },
