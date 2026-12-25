@@ -39,7 +39,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -147,6 +146,19 @@ private data class SignTooltipData(
     val tip: String
 )
 
+private enum class DriveMode {
+    IDLE,
+    LIVE_PHASE,
+    FULL_REPLAY,
+    SINGLE_STEP
+}
+
+private data class DriveAnimState(
+    val mode: DriveMode = DriveMode.IDLE,
+    val phaseIndex: Int = -1,
+    val progress: Float = 0f
+)
+
 @Composable
 internal fun InteractiveIntersectionMap(
     spec: IntersectionDiagramSpec,
@@ -167,32 +179,30 @@ internal fun InteractiveIntersectionMap(
 ) {
     var replayTrigger by remember(spec) { mutableIntStateOf(0) }
     var autoReplayedForSpec by remember(spec) { mutableStateOf(false) }
-    var isFullReplaying by remember(spec) { mutableStateOf(false) }
     var inspectedTooltip by remember(spec) { mutableStateOf<SignTooltipData?>(null) }
     var inspectedKeys by remember(spec) { mutableStateOf<Set<String>>(emptySet()) }
 
-    // Frame-paced progress (0..1) guaranteed to drive visibly even with reduced system animation scales
-    var driveProgress by remember(spec) { mutableFloatStateOf(0f) }
+    // Atomic state prevents any 1-frame mismatch where phaseIndex changes before progress resets to 0f
+    var animState by remember(spec) { mutableStateOf(DriveAnimState()) }
+    var lastAnimatedClearedCount by remember(spec) { mutableIntStateOf(clearedPhaseCount) }
     val stopProgress = remember(spec) { Animatable(0f) }
     val wrongShake = remember(spec) { Animatable(0f) }
     val nearMissAnim = remember(spec) { Animatable(0f) }
     val headLook = remember(spec) { Animatable(0f) }
-    var activePhaseIndex by remember(spec) { mutableIntStateOf(-1) }
-    var lastAnimatedClearedCount by remember(spec) { mutableIntStateOf(clearedPhaseCount) }
-    var isSingleStepReplay by remember(spec) { mutableStateOf(false) }
 
-    suspend fun runDriveAnimation(durationMs: Long = 1450L) {
-        driveProgress = 0f
-        delay(160L) // Brief eye-catch pause so learner notices which vehicle is moving
+    suspend fun runDriveAnimation(mode: DriveMode, phaseIdx: Int, durationMs: Long = 1450L) {
+        animState = DriveAnimState(mode = mode, phaseIndex = phaseIdx, progress = 0f)
+        delay(140L) // Brief eye-catch pause while vehicle stays clearly visible at its lane start
         val startNanos = withFrameNanos { it }
         val durationNanos = durationMs * 1_000_000L
         while (true) {
             val now = withFrameNanos { it }
             val raw = ((now - startNanos).toFloat() / durationNanos.toFloat()).coerceIn(0f, 1f)
-            driveProgress = FastOutSlowInEasing.transform(raw)
+            val eased = FastOutSlowInEasing.transform(raw)
+            animState = DriveAnimState(mode = mode, phaseIndex = phaseIdx, progress = eased)
             if (raw >= 1f) break
         }
-        driveProgress = 1f
+        animState = DriveAnimState(mode = mode, phaseIndex = phaseIdx, progress = 1f)
     }
 
     val pulseTransition = rememberInfiniteTransition(label = "map_pulse")
@@ -270,29 +280,26 @@ internal fun InteractiveIntersectionMap(
     LaunchedEffect(spec, clearedPhaseCount) {
         if (clearedPhaseCount == 0) {
             lastAnimatedClearedCount = 0
-            activePhaseIndex = -1
-            isSingleStepReplay = false
-            isFullReplaying = false
             autoReplayedForSpec = false
-            driveProgress = 0f
+            animState = DriveAnimState()
             return@LaunchedEffect
         }
         if (clearedPhaseCount > lastAnimatedClearedCount) {
-            isSingleStepReplay = false
-            isFullReplaying = false
             val startIdx = lastAnimatedClearedCount.coerceAtLeast(0)
             val endIdx = clearedPhaseCount.coerceAtMost(phases.size)
             for (idx in startIdx until endIdx) {
-                activePhaseIndex = idx
-                runDriveAnimation(durationMs = 1450L)
+                runDriveAnimation(mode = DriveMode.LIVE_PHASE, phaseIdx = idx, durationMs = 1450L)
                 lastAnimatedClearedCount = idx + 1
                 if (idx < endIdx - 1) delay(160L)
             }
             // Automatically play one full celebratory pass (1 -> 2 -> 3) right after solving!
             if (clearedPhaseCount >= phases.size && phases.isNotEmpty() && !autoReplayedForSpec) {
                 autoReplayedForSpec = true
-                delay(420L)
+                delay(320L)
+                animState = DriveAnimState(mode = DriveMode.FULL_REPLAY, phaseIndex = 0, progress = 0f)
                 replayTrigger++
+            } else {
+                animState = DriveAnimState()
             }
         }
     }
@@ -301,43 +308,50 @@ internal fun InteractiveIntersectionMap(
     LaunchedEffect(spec, externalReplayTrigger) {
         val target = externalReplayStepIndex
         if (externalReplayTrigger == 0 || target == null || target !in phases.indices) return@LaunchedEffect
-        isFullReplaying = false
-        isSingleStepReplay = true
-        activePhaseIndex = target
-        runDriveAnimation(durationMs = 1500L)
+        runDriveAnimation(mode = DriveMode.SINGLE_STEP, phaseIdx = target, durationMs = 1500L)
+        animState = DriveAnimState()
     }
 
     // Full sequential replay (1 -> 2 -> 3) when auto-triggered on completion or user taps "Pokaż przejazd"
     LaunchedEffect(spec, replayTrigger) {
         if (replayTrigger == 0 || phases.isEmpty()) return@LaunchedEffect
-        isSingleStepReplay = false
-        isFullReplaying = true
         for (idx in phases.indices) {
-            activePhaseIndex = idx
-            runDriveAnimation(durationMs = 1450L)
-            delay(260L)
+            runDriveAnimation(mode = DriveMode.FULL_REPLAY, phaseIdx = idx, durationMs = 1450L)
+            if (idx < phases.lastIndex) delay(220L)
         }
-        isFullReplaying = false
+        animState = DriveAnimState()
         lastAnimatedClearedCount = clearedPhaseCount
     }
 
-    val pendingNewPhase = !isSingleStepReplay && !isFullReplaying && clearedPhaseCount > lastAnimatedClearedCount && phases.isNotEmpty()
+    val pendingNewPhase = animState.mode != DriveMode.FULL_REPLAY &&
+        animState.mode != DriveMode.SINGLE_STEP &&
+        clearedPhaseCount > lastAnimatedClearedCount &&
+        phases.isNotEmpty()
+    val effectiveMode = if (pendingNewPhase) DriveMode.LIVE_PHASE else animState.mode
     val effectiveActiveIndex = if (pendingNewPhase) {
         lastAnimatedClearedCount.coerceIn(0, phases.lastIndex)
     } else {
-        activePhaseIndex
+        animState.phaseIndex
     }
-    val effectiveProgress = if (pendingNewPhase) 0f else driveProgress
+    val effectiveProgress = if (pendingNewPhase) 0f else animState.progress
+    val isFullReplaying = effectiveMode == DriveMode.FULL_REPLAY
 
     val activeIds = when {
-        (isFullReplaying || isSingleStepReplay) && activePhaseIndex in phases.indices && effectiveProgress < 1f -> phases[activePhaseIndex]
-        effectiveActiveIndex in phases.indices && effectiveProgress < 1f -> phases[effectiveActiveIndex]
+        effectiveMode != DriveMode.IDLE &&
+            effectiveActiveIndex in phases.indices &&
+            effectiveProgress < 1f -> phases[effectiveActiveIndex]
         else -> emptySet()
     }
     val finishedIds = when {
-        isFullReplaying && activePhaseIndex >= 0 -> phases.take(activePhaseIndex).flatten().toSet()
-        isSingleStepReplay && activePhaseIndex >= 0 -> phases.take(activePhaseIndex).flatten().toSet()
-        completed && activeIds.isEmpty() -> emptySet() // Show all vehicles back at start ready for replay!
+        effectiveMode == DriveMode.FULL_REPLAY && effectiveActiveIndex >= 0 -> {
+            val doneCount = if (effectiveProgress >= 1f) effectiveActiveIndex + 1 else effectiveActiveIndex
+            phases.take(doneCount).flatten().toSet()
+        }
+        effectiveMode == DriveMode.SINGLE_STEP && effectiveActiveIndex >= 0 -> {
+            val doneCount = if (effectiveProgress >= 1f) effectiveActiveIndex + 1 else effectiveActiveIndex
+            phases.take(doneCount).flatten().toSet()
+        }
+        completed && effectiveMode == DriveMode.IDLE -> emptySet() // All vehicles sit cleanly at start ready for replay
         else -> clearedOrderByParticipant.keys - activeIds
     }
 
@@ -746,7 +760,10 @@ internal fun InteractiveIntersectionMap(
                     )
                 }
                 Button(
-                    onClick = { replayTrigger++ },
+                    onClick = {
+                        animState = DriveAnimState(mode = DriveMode.FULL_REPLAY, phaseIndex = 0, progress = 0f)
+                        replayTrigger++
+                    },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
