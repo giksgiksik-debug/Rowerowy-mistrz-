@@ -92,6 +92,13 @@
     - `E-1c` (`znak_e_1c.svg`, `1010` Б) — упрощённая схема из стартового пакета `znaki_ready.zip` (импорт `20dcd93`), отдельного `File:PL_road_sign_E-1c.svg` / `File:Znak_E-1c.svg` на Wikimedia Commons нет; перед коммерческим релизом желательно перерисовать чистым вектором без `<text>`.
     - В `AppInfoScreen.kt` добавлена карточка **«Źródła i licencje grafik znaków (SVG)»** с атрибуцией `CC BY-SA 2.5` (`odder`, `Patrol110`) и `CC BY-SA 3.0` (`Blackfish`, `Felix.leg` и соавторы Wikimedia Commons).
 
+15. **Пилотный игровой режим «Trasa wyzwań» (4 коротких этапа, строго последовательная разблокировка, без звука)**
+    - `GameCourse.kt`: доменная модель (`LearningStage`, `StageStep`, `StageRules`, `GameCourseCatalog`), 4 пробных этапа главы 1: треугольники `A`, переходы `D-6 / D-6a / D-6b / A-16`, приоритет `A-7 / B-20 / D-1 / D-2 / T-6a` и финальный мини-босс с 2 живыми перекрёстками (`intersection.priority_a7_vs_d1`, `intersection.stop_b20`). Следующий этап заблокирован до прохождения проверки предыдущего (`≥ 50%`, `1–3★`).
+    - `LearningProgress.kt`, `LearningProgressRepository.kt`, `LearningMotivation.kt`: добавлено хранение `stageStars` с обратной совместимостью с `ROWEROWY_PROGRESS_V1`, сохранением лучшего результата (`recordStageResult`) и начислением `+5 pkt` за каждую звезду.
+    - `GameCourseScreen.kt`: карта маршрута с пунктирной велодорожкой и замками, игровой движок этапов (`TheoryCard`, `ChoiceQuestion`, `TrueFalseQuestion`, `FindSignQuestion` с сеткой 2×2 SVG, встроенный `InteractiveIntersectionMap` с переиспользованием `OrderStepTracker`/`ParticipantOrderButton`), повтор ошибочных вопросов проверки, серия ответов (combo), экран результата с `1–3★`, тактильный отклик (`HapticFeedback`) **без аудиофайлов**.
+    - `HomeScreen.kt`, `MainActivity.kt`: добавлена карточка запуска `GameCoursePromoCard` и маршрут `showGameCourse` (основные 3 модуля сохранены).
+    - `GameCourseTest.kt`, `LearningProgressTest.kt`: юнит-тесты на целостность ссылок каталога, строгую блокировку, оценку звёзд, сериализацию и сохранение лучшего результата.
+
 ---
 
 ## 2. Ключевые файлы проекта для быстрого возврата

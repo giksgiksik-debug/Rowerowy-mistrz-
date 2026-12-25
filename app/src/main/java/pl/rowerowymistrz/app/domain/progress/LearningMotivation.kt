@@ -64,7 +64,8 @@ object LearningMotivationEngine {
         val signPts = progress.learnedSignIds.size * 2
         val scenarioPts = progress.completedScenarioIds.size * 15
         val bestTestPts = (progress.bestTestPercentage ?: 0) / 2
-        return lessonPts + signPts + scenarioPts + bestTestPts
+        val stagePts = progress.stageStars.values.sumOf { it.coerceIn(0, 3) * 5 }
+        return lessonPts + signPts + scenarioPts + bestTestPts + stagePts
     }
 
     fun rankProgress(progress: LearningProgress): RankProgress {

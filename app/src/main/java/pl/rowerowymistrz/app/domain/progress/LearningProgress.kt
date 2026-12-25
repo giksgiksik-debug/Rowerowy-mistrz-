@@ -16,7 +16,8 @@ data class LearningProgress(
     val learnedSignIds: Set<String> = emptySet(),
     val completedScenarioIds: Set<String> = emptySet(),
     val missedQuestionIds: Set<String> = emptySet(),
-    val quizAttempts: List<QuizAttempt> = emptyList()
+    val quizAttempts: List<QuizAttempt> = emptyList(),
+    val stageStars: Map<String, Int> = emptyMap()
 ) {
     val bestTestPercentage: Int?
         get() = quizAttempts.maxOfOrNull { it.percentage }
@@ -25,7 +26,8 @@ data class LearningProgress(
         get() = completedLessonIds.isNotEmpty() ||
             learnedSignIds.isNotEmpty() ||
             completedScenarioIds.isNotEmpty() ||
-            quizAttempts.isNotEmpty()
+            quizAttempts.isNotEmpty() ||
+            stageStars.isNotEmpty()
 
     companion object {
         const val CURRENT_SCHEMA_VERSION = 1
@@ -48,6 +50,9 @@ object LearningProgressCodec {
         sb.append("signs=").append(encodeSet(progress.learnedSignIds)).append('\n')
         sb.append("scenarios=").append(encodeSet(progress.completedScenarioIds)).append('\n')
         sb.append("missed=").append(encodeSet(progress.missedQuestionIds)).append('\n')
+        if (progress.stageStars.isNotEmpty()) {
+            sb.append("stages=").append(encodeStageStars(progress.stageStars)).append('\n')
+        }
         progress.quizAttempts.takeLast(50).forEach { attempt ->
             sb.append("attempt=")
                 .append(escapeToken(attempt.modeId)).append('|')
@@ -68,6 +73,7 @@ object LearningProgressCodec {
         var signs = emptySet<String>()
         var scenarios = emptySet<String>()
         var missed = emptySet<String>()
+        var stageStars = emptyMap<String, Int>()
         val attempts = mutableListOf<QuizAttempt>()
 
         for (line in lines.drop(1)) {
@@ -82,6 +88,7 @@ object LearningProgressCodec {
                 "signs" -> signs = decodeSet(value)
                 "scenarios" -> scenarios = decodeSet(value)
                 "missed" -> missed = decodeSet(value)
+                "stages" -> stageStars = decodeStageStars(value)
                 "attempt" -> {
                     val parts = value.split('|')
                     if (parts.size == 4) {
@@ -103,8 +110,32 @@ object LearningProgressCodec {
             learnedSignIds = signs,
             completedScenarioIds = scenarios,
             missedQuestionIds = missed,
-            quizAttempts = attempts
+            quizAttempts = attempts,
+            stageStars = stageStars
         )
+    }
+
+    private fun encodeStageStars(items: Map<String, Int>): String {
+        return items.entries.asSequence()
+            .filter { it.key.isNotBlank() && it.value in 1..3 }
+            .sortedBy { it.key }
+            .joinToString(",") { "${escapeToken(it.key)}|${it.value}" }
+    }
+
+    private fun decodeStageStars(raw: String): Map<String, Int> {
+        if (raw.isBlank()) return emptyMap()
+        val result = linkedMapOf<String, Int>()
+        raw.split(',').forEach { entry ->
+            val parts = entry.split('|')
+            if (parts.size == 2) {
+                val id = unescapeToken(parts[0])
+                val stars = parts[1].toIntOrNull()
+                if (id.isNotBlank() && stars != null && stars in 1..3) {
+                    result[id] = stars
+                }
+            }
+        }
+        return result
     }
 
     private fun encodeSet(items: Set<String>): String {

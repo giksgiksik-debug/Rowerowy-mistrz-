@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import pl.rowerowymistrz.app.domain.progress.SharedPreferencesProgressRepository
+import pl.rowerowymistrz.app.ui.course.GameCourseScreen
 import pl.rowerowymistrz.app.ui.home.HomeScreen
 import pl.rowerowymistrz.app.ui.home.ModuleScreen
 import pl.rowerowymistrz.app.ui.home.StudyModule
@@ -30,16 +31,17 @@ class MainActivity : ComponentActivity() {
 
                 var selectedModuleId by rememberSaveable { mutableStateOf<String?>(null) }
                 var showInfo by rememberSaveable { mutableStateOf(false) }
+                var showGameCourse by rememberSaveable { mutableStateOf(false) }
 
                 val selectedModule = StudyModule.entries.firstOrNull {
                     it.id == selectedModuleId
                 }
 
-                BackHandler(enabled = showInfo || selectedModule != null) {
-                    if (showInfo) {
-                        showInfo = false
-                    } else {
-                        selectedModuleId = null
+                BackHandler(enabled = showInfo || showGameCourse || selectedModule != null) {
+                    when {
+                        showInfo -> showInfo = false
+                        showGameCourse -> showGameCourse = false
+                        else -> selectedModuleId = null
                     }
                 }
 
@@ -51,10 +53,21 @@ class MainActivity : ComponentActivity() {
                             onBack = { showInfo = false }
                         )
                     }
+                    showGameCourse -> {
+                        GameCourseScreen(
+                            progress = progress,
+                            onStageCompleted = { stageId, stars ->
+                                progressRepository.recordStageResult(stageId, stars)
+                            },
+                            onScenarioCompleted = { progressRepository.markScenarioCompleted(it) },
+                            onBack = { showGameCourse = false }
+                        )
+                    }
                     selectedModule == null -> {
                         HomeScreen(
                             progress = progress,
                             onSelectModule = { module -> selectedModuleId = module.id },
+                            onOpenGameCourse = { showGameCourse = true },
                             onOpenInfo = { showInfo = true }
                         )
                     }

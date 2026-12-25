@@ -77,4 +77,43 @@ class LearningProgressTest {
         repo.resetProgress()
         assertEquals(LearningProgress.EMPTY, repo.progress.value)
     }
+
+    @Test
+    fun codecRoundTripsStageStarsAndDecodesLegacyPayloads() {
+        val original = LearningProgress(
+            schemaVersion = 1,
+            stageStars = mapOf(
+                "stage.1.warnings" to 3,
+                "stage.1.crossings" to 2
+            )
+        )
+        val encoded = LearningProgressCodec.encode(original)
+        val decoded = LearningProgressCodec.decode(encoded)
+        assertEquals(original, decoded)
+        assertTrue(decoded.hasAnyActivity)
+
+        val legacy = "ROWEROWY_PROGRESS_V1\nschema=1\nlessons=lesson.1\nsigns=\nscenarios=\nmissed=\n"
+        val legacyDecoded = LearningProgressCodec.decode(legacy)
+        assertEquals(setOf("lesson.1"), legacyDecoded.completedLessonIds)
+        assertTrue(legacyDecoded.stageStars.isEmpty())
+    }
+
+    @Test
+    fun repositoryKeepsHighestStarsPerStageAndIgnoresZero() {
+        val repo = InMemoryLearningProgressRepository()
+        repo.recordStageResult("stage.1.warnings", 0)
+        assertTrue(repo.progress.value.stageStars.isEmpty())
+
+        repo.recordStageResult("stage.1.warnings", 2)
+        assertEquals(2, repo.progress.value.stageStars["stage.1.warnings"])
+
+        // Worse replay should not downgrade stars
+        repo.recordStageResult("stage.1.warnings", 1)
+        assertEquals(2, repo.progress.value.stageStars["stage.1.warnings"])
+
+        // Better replay upgrades stars
+        repo.recordStageResult("stage.1.warnings", 3)
+        assertEquals(3, repo.progress.value.stageStars["stage.1.warnings"])
+        assertEquals(15, LearningMotivationEngine.calculatePoints(repo.progress.value))
+    }
 }

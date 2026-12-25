@@ -51,8 +51,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.rowerowymistrz.app.BuildConfig
+import pl.rowerowymistrz.app.domain.education.GameCourseCatalog
 import pl.rowerowymistrz.app.domain.education.IntersectionCatalog
 import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
+import pl.rowerowymistrz.app.domain.education.StageRules
 import pl.rowerowymistrz.app.domain.progress.CyclistRank
 import pl.rowerowymistrz.app.domain.progress.LearningMotivationEngine
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
@@ -74,6 +76,7 @@ import pl.rowerowymistrz.app.ui.theme.BrandColors
 fun HomeScreen(
     progress: LearningProgress = LearningProgress.EMPTY,
     onSelectModule: (StudyModule) -> Unit,
+    onOpenGameCourse: () -> Unit = {},
     onOpenInfo: () -> Unit = {}
 ) {
     val totalSigns = RoadSignLearningCatalog.signs.size
@@ -122,7 +125,12 @@ fun HomeScreen(
                 hasStarted = progress.hasAnyActivity,
                 isWide = isWide,
                 modifier = Modifier.fillMaxWidth(),
-                onStart = { onSelectModule(StudyModule.ROAD_SIGNS) }
+                onStart = onOpenGameCourse
+            )
+
+            GameCoursePromoCard(
+                stageStars = progress.stageStars,
+                onOpenCourse = onOpenGameCourse
             )
 
             NextStepNudgeCard(
@@ -495,7 +503,7 @@ private fun WelcomeHeroCard(
                     .sizeIn(minHeight = 52.dp)
             ) {
                 Text(
-                    text = if (hasStarted) "Kontynuuj przygodę z nauką" else "Zacznij od znaków drogowych",
+                    text = if (hasStarted) "Kontynuuj trasę wyzwań" else "Zacznij trasę wyzwań",
                     fontWeight = FontWeight.ExtraBold
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -504,6 +512,101 @@ private fun WelcomeHeroCard(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.clearAndSetSemantics {}
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GameCoursePromoCard(
+    stageStars: Map<String, Int>,
+    onOpenCourse: () -> Unit
+) {
+    val stages = GameCourseCatalog.pilotStages
+    val completed = StageRules.completedCount(stageStars, stages)
+    val stars = StageRules.totalStars(stageStars, stages)
+    val maxStars = stages.size * 3
+    val nextStage = StageRules.nextPlayableStage(stageStars, stages)
+    val progress = if (stages.isEmpty()) 0f else completed.toFloat() / stages.size.toFloat()
+
+    Surface(
+        color = BrandColors.White,
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(2.dp, BrandColors.MintGlow),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = "Otwórz trasę wyzwań", onClick = onOpenCourse)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(color = BrandColors.PurpleTint, shape = RoundedCornerShape(50)) {
+                    Text(
+                        text = "🎮 NOWOŚĆ • ETAP PRÓBNY",
+                        color = BrandColors.PurpleAccent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+                Surface(color = BrandColors.YellowTint, shape = RoundedCornerShape(50)) {
+                    Text(
+                        text = "★ $stars / $maxStars",
+                        color = BrandColors.AmberAccent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = "Trasa wyzwań: ${GameCourseCatalog.PILOT_CHAPTER_TITLE}",
+                    color = BrandColors.Ink,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = if (completed >= stages.size) {
+                        "Wszystkie $completed/${stages.size} etapy zaliczone! Popraw wynik na 3★."
+                    } else if (nextStage != null) {
+                        "Następny: Etap ${nextStage.order} — ${nextStage.titlePl} ($completed/${stages.size})"
+                    } else {
+                        "Krótkie etapy z grą i sprawdzianem na końcu."
+                    },
+                    color = BrandColors.MutedInk,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            BikeRouteProgressBar(
+                progress = progress,
+                milestones = stages.size
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Bez dźwięku • odblokowanie po kolei",
+                    color = BrandColors.MutedInk,
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Text(
+                    text = if (completed >= stages.size) "Powtórz →" else "Graj →",
+                    color = BrandColors.Forest,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.ExtraBold
                 )
             }
         }

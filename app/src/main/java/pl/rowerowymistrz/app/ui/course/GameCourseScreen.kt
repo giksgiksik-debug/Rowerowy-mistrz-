@@ -1,0 +1,1642 @@
+package pl.rowerowymistrz.app.ui.course
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import pl.rowerowymistrz.app.domain.education.GameCourseCatalog
+import pl.rowerowymistrz.app.domain.education.IntersectionCatalog
+import pl.rowerowymistrz.app.domain.education.LearningStage
+import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
+import pl.rowerowymistrz.app.domain.education.StageNodeKind
+import pl.rowerowymistrz.app.domain.education.StageOutcomeSummary
+import pl.rowerowymistrz.app.domain.education.StageRules
+import pl.rowerowymistrz.app.domain.education.StageStatus
+import pl.rowerowymistrz.app.domain.education.StageStep
+import pl.rowerowymistrz.app.domain.education.TurnOrderGameEngine
+import pl.rowerowymistrz.app.domain.progress.LearningProgress
+import pl.rowerowymistrz.app.ui.components.BikeRouteProgressBar
+import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
+import pl.rowerowymistrz.app.ui.components.InfoBlockCard
+import pl.rowerowymistrz.app.ui.components.ModuleTopBar
+import pl.rowerowymistrz.app.ui.components.QuizOptionCard
+import pl.rowerowymistrz.app.ui.components.RoadSignSvg
+import pl.rowerowymistrz.app.ui.intersections.InteractiveIntersectionMap
+import pl.rowerowymistrz.app.ui.intersections.OrderStepTracker
+import pl.rowerowymistrz.app.ui.intersections.ParticipantOrderButton
+import pl.rowerowymistrz.app.ui.theme.BrandColors
+
+@Composable
+fun GameCourseScreen(
+    progress: LearningProgress = LearningProgress.EMPTY,
+    onStageCompleted: (stageId: String, stars: Int) -> Unit = { _, _ -> },
+    onScenarioCompleted: (String) -> Unit = {},
+    onBack: () -> Unit
+) {
+    val stages = GameCourseCatalog.pilotStages
+    var activeStageId by rememberSaveable { mutableStateOf<String?>(null) }
+    var checkpointOnlyRun by rememberSaveable { mutableStateOf(false) }
+    var runNonce by rememberSaveable { mutableIntStateOf(0) }
+
+    val activeStageIndex = stages.indexOfFirst { it.id == activeStageId }
+    val activeStage = stages.getOrNull(activeStageIndex)
+
+    BackHandler(enabled = activeStage != null) {
+        activeStageId = null
+        checkpointOnlyRun = false
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BrandColors.Canvas)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+    ) {
+        if (activeStage == null) {
+            CourseMapView(
+                stages = stages,
+                progress = progress,
+                onSelectStage = { stage ->
+                    activeStageId = stage.id
+                    checkpointOnlyRun = false
+                    runNonce++
+                },
+                onBack = onBack
+            )
+        } else {
+            val nextStage = stages.getOrNull(activeStageIndex + 1)
+            StageRunnerView(
+                key = "${activeStage.id}_$runNonce",
+                stage = activeStage,
+                checkpointOnly = checkpointOnlyRun,
+                nextStageTitle = nextStage?.titlePl,
+                previousBestStars = progress.stageStars[activeStage.id] ?: 0,
+                onStagePassed = { stars -> onStageCompleted(activeStage.id, stars) },
+                onScenarioCompleted = onScenarioCompleted,
+                onRetryFullStage = {
+                    checkpointOnlyRun = false
+                    runNonce++
+                },
+                onRetryCheckpointOnly = {
+                    checkpointOnlyRun = true
+                    runNonce++
+                },
+                onOpenNextStage = if (nextStage != null) {
+                    {
+                        activeStageId = nextStage.id
+                        checkpointOnlyRun = false
+                        runNonce++
+                    }
+                } else {
+                    null
+                },
+                onExitToMap = {
+                    activeStageId = null
+                    checkpointOnlyRun = false
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun CourseMapView(
+    stages: List<LearningStage>,
+    progress: LearningProgress,
+    onSelectStage: (LearningStage) -> Unit,
+    onBack: () -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+    val completedCount = StageRules.completedCount(progress.stageStars, stages)
+    val earnedStars = StageRules.totalStars(progress.stageStars, stages)
+    val maxStars = stages.size * 3
+    var lockedNotice by remember { mutableStateOf<String?>(null) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ModuleTopBar(
+            title = "Trasa próbna",
+            backLabel = "Start",
+            badgeText = "$completedCount/${stages.size} etapów",
+            badgeBg = BrandColors.YellowTint,
+            badgeFg = BrandColors.AmberAccent,
+            onBack = onBack
+        )
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Pilot chapter banner
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = BrandColors.ForestDark,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    modifier = Modifier.background(
+                        Brush.linearGradient(
+                            listOf(BrandColors.ForestDark, BrandColors.Forest, BrandColors.MintGlow)
+                        )
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(color = Color(0x33FFFFFF), shape = RoundedCornerShape(50)) {
+                                Text(
+                                    text = "ROZDZIAŁ 1 • PRÓBA",
+                                    color = BrandColors.Sunflower,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.8.sp,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                            Surface(color = Color(0x33FFFFFF), shape = RoundedCornerShape(50)) {
+                                Text(
+                                    text = "★ $earnedStars / $maxStars",
+                                    color = BrandColors.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = GameCourseCatalog.PILOT_CHAPTER_TITLE,
+                            color = BrandColors.White,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = GameCourseCatalog.PILOT_CHAPTER_SUBTITLE,
+                            color = Color(0xFFE7F7EE),
+                            style = MaterialTheme.typography.bodySmall,
+                            lineHeight = 19.sp
+                        )
+                        BikeRouteProgressBar(
+                            progress = if (stages.isEmpty()) 0f else completedCount.toFloat() / stages.size.toFloat(),
+                            milestones = stages.size
+                        )
+                    }
+                }
+            }
+
+            if (lockedNotice != null) {
+                InfoBlockCard(
+                    title = "Etap jest jeszcze zamknięty",
+                    body = lockedNotice!!,
+                    accentColor = BrandColors.AmberAccent,
+                    containerColor = BrandColors.YellowTint
+                )
+            }
+
+            // Winding bike path with stage nodes
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
+                stages.forEachIndexed { index, stage ->
+                    val status = StageRules.statusFor(index, stages, progress.stageStars)
+                    val stars = progress.stageStars[stage.id] ?: 0
+                    val isLeftAligned = index % 2 == 0
+
+                    StagePathNodeRow(
+                        stage = stage,
+                        status = status,
+                        stars = stars,
+                        alignLeft = isLeftAligned,
+                        onClick = {
+                            if (status == StageStatus.LOCKED) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                val prev = stages.getOrNull(index - 1)
+                                lockedNotice = if (prev != null) {
+                                    "Zalicz sprawdzian w etapie ${prev.order}: „${prev.titlePl}”, aby otworzyć „${stage.titlePl}”."
+                                } else {
+                                    "Ten etap nie jest jeszcze dostępny."
+                                }
+                            } else {
+                                lockedNotice = null
+                                onSelectStage(stage)
+                            }
+                        }
+                    )
+
+                    if (index < stages.lastIndex) {
+                        val nextUnlocked = StageRules.statusFor(index + 1, stages, progress.stageStars) != StageStatus.LOCKED
+                        StageConnectorPath(
+                            fromLeft = isLeftAligned,
+                            unlocked = nextUnlocked
+                        )
+                    }
+                }
+            }
+
+            if (completedCount == stages.size && stages.isNotEmpty()) {
+                Surface(
+                    color = BrandColors.GreenTint,
+                    shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.5.dp, BrandColors.Forest),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CelebrationTrophyIllustration(modifier = Modifier.size(64.dp))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text(
+                                text = "Brawo! Ukończyłeś trasę próbną!",
+                                color = BrandColors.ForestDark,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = "Zdobyłeś $earnedStars z $maxStars gwiazdek. Możesz powtórzyć dowolny etap, aby poprawić wynik na 3★!",
+                                color = BrandColors.Ink,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun StageConnectorPath(
+    fromLeft: Boolean,
+    unlocked: Boolean
+) {
+    val lineColor = if (unlocked) BrandColors.MintGlow else BrandColors.CardBorder
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(34.dp)
+    ) {
+        val startX = if (fromLeft) size.width * 0.24f else size.width * 0.76f
+        val endX = if (fromLeft) size.width * 0.76f else size.width * 0.24f
+        val path = Path().apply {
+            moveTo(startX, 0f)
+            cubicTo(
+                startX, size.height * 0.55f,
+                endX, size.height * 0.45f,
+                endX, size.height
+            )
+        }
+        drawPath(
+            path = path,
+            color = lineColor,
+            style = Stroke(
+                width = 6.dp.toPx(),
+                cap = StrokeCap.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 12f), 0f)
+            )
+        )
+    }
+}
+
+@Composable
+private fun StagePathNodeRow(
+    stage: LearningStage,
+    status: StageStatus,
+    stars: Int,
+    alignLeft: Boolean,
+    onClick: () -> Unit
+) {
+    val isUnlocked = status == StageStatus.UNLOCKED
+    val isCompleted = status == StageStatus.COMPLETED
+    val isBoss = stage.kind == StageNodeKind.BOSS
+
+    val pulseTransition = rememberInfiniteTransition(label = "stage_pulse_${stage.id}")
+    val pulseScale by pulseTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.07f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 850),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse_scale"
+    )
+
+    val nodeBg = when {
+        isCompleted && isBoss -> BrandColors.Sunflower
+        isCompleted -> BrandColors.Forest
+        isUnlocked && isBoss -> BrandColors.CoralAccent
+        isUnlocked -> BrandColors.MintGlow
+        else -> Color(0xFFDDE6E3)
+    }
+    val nodeBorder = when {
+        isCompleted && isBoss -> BrandColors.AmberAccent
+        isCompleted -> BrandColors.ForestDark
+        isUnlocked -> BrandColors.Sunflower
+        else -> Color(0xFFC3D0CC)
+    }
+    val cardBg = when {
+        isCompleted -> BrandColors.GreenTint
+        isUnlocked -> BrandColors.White
+        else -> Color(0xFFF1F5F4)
+    }
+    val cardBorder = when {
+        isCompleted -> BrandColors.Forest.copy(alpha = 0.45f)
+        isUnlocked -> BrandColors.Forest
+        else -> BrandColors.CardBorder
+    }
+
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = cardBg),
+        border = BorderStroke(if (isUnlocked) 2.dp else 1.5.dp, cardBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                role = Role.Button,
+                onClickLabel = if (status == StageStatus.LOCKED) {
+                    "Etap zablokowany: ${stage.titlePl}"
+                } else {
+                    "Rozpocznij etap ${stage.order}: ${stage.titlePl}"
+                },
+                onClick = onClick
+            )
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            val circleNode = @Composable {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(62.dp)
+                            .scale(if (isUnlocked) pulseScale else 1f)
+                            .clip(CircleShape)
+                            .background(nodeBg)
+                            .border(3.dp, nodeBorder, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = when {
+                                status == StageStatus.LOCKED -> "🔒"
+                                isCompleted && isBoss -> "🏆"
+                                isCompleted -> "✓"
+                                isBoss -> "🚦"
+                                else -> "${stage.order}"
+                            },
+                            color = if (isCompleted && isBoss) BrandColors.Ink else BrandColors.White,
+                            fontSize = if (status == StageStatus.LOCKED || isBoss) 24.sp else 26.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.clearAndSetSemantics {}
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        for (s in 1..3) {
+                            Text(
+                                text = "★",
+                                fontSize = 13.sp,
+                                color = if (s <= stars) Color(0xFFFFB703) else Color(0xFFCAD5D1),
+                                modifier = Modifier.clearAndSetSemantics {}
+                            )
+                        }
+                    }
+                }
+            }
+
+            val textBlock = @Composable { modifier: Modifier ->
+                Column(
+                    modifier = modifier,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            color = when {
+                                isBoss && status != StageStatus.LOCKED -> BrandColors.CoralTint
+                                isUnlocked -> BrandColors.YellowTint
+                                isCompleted -> BrandColors.White
+                                else -> Color(0xFFE3EAE8)
+                            },
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                text = stage.badgeLabelPl,
+                                color = when {
+                                    isBoss && status != StageStatus.LOCKED -> BrandColors.CoralAccent
+                                    isUnlocked -> BrandColors.AmberAccent
+                                    isCompleted -> BrandColors.Forest
+                                    else -> BrandColors.MutedInk
+                                },
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                        Text(
+                            text = "~${stage.estimatedMinutes} min",
+                            color = BrandColors.MutedInk,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                    Text(
+                        text = stage.titlePl,
+                        color = if (status == StageStatus.LOCKED) BrandColors.MutedInk else BrandColors.Ink,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = stage.subtitlePl,
+                        color = BrandColors.MutedInk,
+                        style = MaterialTheme.typography.bodySmall,
+                        lineHeight = 18.sp
+                    )
+                    Text(
+                        text = when (status) {
+                            StageStatus.LOCKED -> "Najpierw ukończ etap ${stage.order - 1}"
+                            StageStatus.UNLOCKED -> "Dotknij, aby zacząć →"
+                            StageStatus.COMPLETED -> "Ukończono • dotknij, aby powtórzyć"
+                        },
+                        color = when (status) {
+                            StageStatus.LOCKED -> BrandColors.MutedInk
+                            StageStatus.UNLOCKED -> BrandColors.Forest
+                            StageStatus.COMPLETED -> BrandColors.ForestDark
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            if (alignLeft) {
+                circleNode()
+                textBlock(Modifier.weight(1f))
+            } else {
+                textBlock(Modifier.weight(1f))
+                circleNode()
+            }
+        }
+    }
+}
+
+private data class QueuedStep(
+    val step: StageStep,
+    val isRetry: Boolean = false
+)
+
+@Composable
+private fun StageRunnerView(
+    key: String,
+    stage: LearningStage,
+    checkpointOnly: Boolean,
+    nextStageTitle: String?,
+    previousBestStars: Int,
+    onStagePassed: (Int) -> Unit,
+    onScenarioCompleted: (String) -> Unit,
+    onRetryFullStage: () -> Unit,
+    onRetryCheckpointOnly: () -> Unit,
+    onOpenNextStage: (() -> Unit)?,
+    onExitToMap: () -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+    val initialQueue = remember(key) {
+        val base = if (checkpointOnly) stage.checkpointSteps else stage.steps
+        base.map { QueuedStep(it, isRetry = false) }
+    }
+
+    var queue by remember(key) { mutableStateOf(initialQueue) }
+    var queueIndex by remember(key) { mutableIntStateOf(0) }
+    var finished by remember(key) { mutableStateOf(false) }
+    var outcomeSummary by remember(key) { mutableStateOf<StageOutcomeSummary?>(null) }
+
+    var checkpointFirstTryCorrect by remember(key) { mutableIntStateOf(0) }
+    var currentStreak by remember(key) { mutableIntStateOf(0) }
+    var bestStreak by remember(key) { mutableIntStateOf(0) }
+    var showedCheckpointIntro by remember(key) { mutableStateOf(checkpointOnly) }
+    var showingCheckpointIntroCard by remember(key) { mutableStateOf(false) }
+
+    // Per-step interactive state
+    var selectedChoiceId by remember(key, queueIndex) { mutableStateOf<String?>(null) }
+    var selectedTrueFalse by remember(key, queueIndex) { mutableStateOf<Boolean?>(null) }
+    var selectedSignId by remember(key, queueIndex) { mutableStateOf<String?>(null) }
+    var stepSubmitted by remember(key, queueIndex) { mutableStateOf(false) }
+    var stepCorrect by remember(key, queueIndex) { mutableStateOf(false) }
+
+    // Intersection challenge state
+    var cyclistStoppedAtLine by remember(key, queueIndex) { mutableStateOf(false) }
+    var clearedPhaseCount by remember(key, queueIndex) { mutableIntStateOf(0) }
+    var hadIntersectionError by remember(key, queueIndex) { mutableStateOf(false) }
+    var wrongAttemptTick by remember(key, queueIndex) { mutableIntStateOf(0) }
+    var lastWrongParticipantId by remember(key, queueIndex) { mutableStateOf<String?>(null) }
+    var intersectionFeedback by remember(key, queueIndex) { mutableStateOf<String?>(null) }
+    var intersectionFeedbackIsError by remember(key, queueIndex) { mutableStateOf(false) }
+    var showHintOverlay by remember(key, queueIndex) { mutableStateOf(false) }
+    var replayStepIndex by remember(key, queueIndex) { mutableStateOf<Int?>(null) }
+    var replayStepTrigger by remember(key, queueIndex) { mutableIntStateOf(0) }
+
+    val currentItem = queue.getOrNull(queueIndex)
+    val totalCheckpoints = stage.checkpointCount
+    val progressFraction = if (finished) 1f else (queueIndex.toFloat() / queue.size.coerceAtLeast(1).toFloat())
+
+    fun registerGradedResult(item: QueuedStep, isCorrect: Boolean) {
+        if (isCorrect) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            currentStreak++
+            if (currentStreak > bestStreak) bestStreak = currentStreak
+            if (item.step.isCheckpoint && !item.isRetry) {
+                checkpointFirstTryCorrect++
+            }
+        } else {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            currentStreak = 0
+            if (item.step.isCheckpoint && !item.isRetry && item.step !is StageStep.IntersectionChallenge) {
+                queue = queue + QueuedStep(item.step, isRetry = true)
+            }
+        }
+    }
+
+    fun advanceOrFinish() {
+        val nextIndex = queueIndex + 1
+        if (nextIndex >= queue.size) {
+            val summary = StageRules.evaluateCheck(checkpointFirstTryCorrect, totalCheckpoints)
+            outcomeSummary = summary
+            finished = true
+            if (summary.passed) {
+                onStagePassed(summary.stars)
+            }
+        } else {
+            val nextItem = queue[nextIndex]
+            if (!showedCheckpointIntro && nextItem.step.isCheckpoint && !nextItem.isRetry) {
+                showedCheckpointIntro = true
+                showingCheckpointIntroCard = true
+            }
+            queueIndex = nextIndex
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        ModuleTopBar(
+            title = stage.titlePl,
+            backLabel = "Mapa",
+            badgeText = if (currentStreak >= 2 && !finished) {
+                "🔥 x$currentStreak"
+            } else {
+                stage.badgeLabelPl
+            },
+            badgeBg = if (currentStreak >= 2 && !finished) BrandColors.CoralTint else BrandColors.GreenTint,
+            badgeFg = if (currentStreak >= 2 && !finished) BrandColors.CoralAccent else BrandColors.Forest,
+            onBack = onExitToMap
+        )
+
+        BikeRouteProgressBar(
+            progress = progressFraction,
+            milestones = stage.checkpointCount
+        )
+
+        if (finished && outcomeSummary != null) {
+            StageResultView(
+                stage = stage,
+                summary = outcomeSummary!!,
+                bestStreak = bestStreak,
+                previousBestStars = previousBestStars,
+                nextStageTitle = nextStageTitle,
+                onRetryCheckpointOnly = onRetryCheckpointOnly,
+                onRetryFullStage = onRetryFullStage,
+                onOpenNextStage = onOpenNextStage,
+                onExitToMap = onExitToMap
+            )
+        } else if (showingCheckpointIntroCard) {
+            CheckpointIntroCard(
+                checkpointCount = totalCheckpoints,
+                onStart = { showingCheckpointIntroCard = false }
+            )
+        } else if (currentItem != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = when {
+                        currentItem.isRetry -> BrandColors.CoralTint
+                        currentItem.step.isCheckpoint -> BrandColors.YellowTint
+                        else -> BrandColors.BlueTint
+                    },
+                    shape = RoundedCornerShape(50)
+                ) {
+                    Text(
+                        text = when {
+                            currentItem.isRetry -> "↻ POWTÓRKA BŁĘDU"
+                            currentItem.step.isCheckpoint -> "🏁 SPRAWDZIAN ETAPU"
+                            currentItem.step is StageStep.TheoryCard -> "📖 KRÓTKA WSKAZÓWKA"
+                            else -> "🎯 TRENING"
+                        },
+                        color = when {
+                            currentItem.isRetry -> BrandColors.CoralAccent
+                            currentItem.step.isCheckpoint -> BrandColors.AmberAccent
+                            else -> BrandColors.BlueAccent
+                        },
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+                Text(
+                    text = "Krok ${queueIndex + 1} / ${queue.size}",
+                    color = BrandColors.MutedInk,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            AnimatedContent(
+                targetState = queueIndex to currentItem,
+                transitionSpec = {
+                    (slideInHorizontally { it / 4 } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally { -it / 4 } + fadeOut(tween(180)))
+                },
+                modifier = Modifier.weight(1f),
+                label = "stage_step_transition"
+            ) { (animatedIndex, animatedItem) ->
+                val isActiveStep = animatedIndex == queueIndex
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    when (val step = animatedItem.step) {
+                        is StageStep.TheoryCard -> {
+                            TheoryStepContent(
+                                step = step,
+                                onNext = {
+                                    if (isActiveStep) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        advanceOrFinish()
+                                    }
+                                }
+                            )
+                        }
+
+                        is StageStep.ChoiceQuestion -> {
+                            ChoiceStepContent(
+                                step = step,
+                                selectedOptionId = if (isActiveStep) selectedChoiceId else null,
+                                submitted = if (isActiveStep) stepSubmitted else false,
+                                isCorrect = if (isActiveStep) stepCorrect else false,
+                                onSelectOption = { optId ->
+                                    if (isActiveStep && !stepSubmitted) {
+                                        selectedChoiceId = optId
+                                        val ok = optId == step.correctOptionId
+                                        stepCorrect = ok
+                                        stepSubmitted = true
+                                        registerGradedResult(animatedItem, ok)
+                                    }
+                                },
+                                onNext = { if (isActiveStep) advanceOrFinish() }
+                            )
+                        }
+
+                        is StageStep.TrueFalseQuestion -> {
+                            TrueFalseStepContent(
+                                step = step,
+                                selectedValue = if (isActiveStep) selectedTrueFalse else null,
+                                submitted = if (isActiveStep) stepSubmitted else false,
+                                isCorrect = if (isActiveStep) stepCorrect else false,
+                                onSelect = { value ->
+                                    if (isActiveStep && !stepSubmitted) {
+                                        selectedTrueFalse = value
+                                        val ok = value == step.statementIsTrue
+                                        stepCorrect = ok
+                                        stepSubmitted = true
+                                        registerGradedResult(animatedItem, ok)
+                                    }
+                                },
+                                onNext = { if (isActiveStep) advanceOrFinish() }
+                            )
+                        }
+
+                        is StageStep.FindSignQuestion -> {
+                            FindSignStepContent(
+                                step = step,
+                                selectedSignId = if (isActiveStep) selectedSignId else null,
+                                submitted = if (isActiveStep) stepSubmitted else false,
+                                isCorrect = if (isActiveStep) stepCorrect else false,
+                                onPickSign = { signId ->
+                                    if (isActiveStep && !stepSubmitted) {
+                                        selectedSignId = signId
+                                        val ok = signId == step.correctSignId
+                                        stepCorrect = ok
+                                        stepSubmitted = true
+                                        registerGradedResult(animatedItem, ok)
+                                    }
+                                },
+                                onNext = { if (isActiveStep) advanceOrFinish() }
+                            )
+                        }
+
+                        is StageStep.IntersectionChallenge -> {
+                            val scenario = remember(step.scenarioId) {
+                                IntersectionCatalog.scenarios.firstOrNull { it.id == step.scenarioId }
+                            }
+                            if (scenario == null) {
+                                InfoBlockCard(
+                                    title = "Scenariusz niedostępny",
+                                    body = "Nie udało się wczytać mapy skrzyżowania.",
+                                    accentColor = BrandColors.ErrorInk,
+                                    containerColor = BrandColors.ErrorBg
+                                )
+                                Button(
+                                    onClick = { if (isActiveStep) advanceOrFinish() },
+                                    modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)
+                                ) {
+                                    Text("Dalej →")
+                                }
+                            } else {
+                                val requiresStop = TurnOrderGameEngine.requiresStopBeforeMoving(scenario)
+                                val totalPhases = TurnOrderGameEngine.totalPhases(scenario)
+                                val clearedOrder = TurnOrderGameEngine.clearedOrderByParticipant(scenario, clearedPhaseCount)
+                                val dynamicPrompt = TurnOrderGameEngine.currentPrompt(
+                                    scenario = scenario,
+                                    stoppedAtLine = cyclistStoppedAtLine,
+                                    clearedPhaseCount = clearedPhaseCount
+                                )
+
+                                fun handleStop() {
+                                    if (!isActiveStep || stepSubmitted) return
+                                    val outcome = TurnOrderGameEngine.evaluateStop(scenario, cyclistStoppedAtLine)
+                                    if (outcome.isCorrect) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        cyclistStoppedAtLine = true
+                                        lastWrongParticipantId = null
+                                        intersectionFeedback = outcome.feedbackPl
+                                        intersectionFeedbackIsError = false
+                                    }
+                                }
+
+                                fun handlePick(participantId: String) {
+                                    if (!isActiveStep || stepSubmitted) return
+                                    val outcome = TurnOrderGameEngine.evaluateParticipantPick(
+                                        scenario = scenario,
+                                        stoppedAtLine = cyclistStoppedAtLine,
+                                        clearedPhaseCount = clearedPhaseCount,
+                                        participantId = participantId
+                                    )
+                                    if (outcome.isCorrect) {
+                                        clearedPhaseCount = outcome.nextClearedPhaseCount
+                                        lastWrongParticipantId = null
+                                        intersectionFeedback = outcome.feedbackPl
+                                        intersectionFeedbackIsError = false
+                                        if (outcome.completedScenario) {
+                                            stepSubmitted = true
+                                            stepCorrect = !hadIntersectionError
+                                            onScenarioCompleted(scenario.id)
+                                            registerGradedResult(animatedItem, !hadIntersectionError)
+                                        } else {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                    } else {
+                                        hadIntersectionError = true
+                                        wrongAttemptTick++
+                                        lastWrongParticipantId = participantId
+                                        intersectionFeedback = outcome.feedbackPl
+                                        intersectionFeedbackIsError = true
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    }
+                                }
+
+                                Text(
+                                    text = step.promptPl,
+                                    color = BrandColors.Ink,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+
+                                OrderStepTracker(
+                                    requiresStop = requiresStop,
+                                    stoppedAtLine = cyclistStoppedAtLine,
+                                    totalPhases = totalPhases,
+                                    clearedPhaseCount = clearedPhaseCount,
+                                    onReplayStep = { idx ->
+                                        replayStepIndex = idx
+                                        replayStepTrigger++
+                                    }
+                                )
+
+                                InteractiveIntersectionMap(
+                                    spec = scenario.diagram,
+                                    requiresStop = requiresStop,
+                                    stoppedAtLine = cyclistStoppedAtLine,
+                                    clearedPhaseCount = clearedPhaseCount,
+                                    clearedOrderByParticipant = clearedOrder,
+                                    completed = stepSubmitted,
+                                    wrongAttemptTick = wrongAttemptTick,
+                                    lastWrongParticipantId = lastWrongParticipantId,
+                                    showHintOverlay = showHintOverlay,
+                                    externalReplayStepIndex = replayStepIndex,
+                                    externalReplayTrigger = replayStepTrigger,
+                                    onStopTapped = ::handleStop,
+                                    onParticipantTapped = ::handlePick
+                                )
+
+                                if (!stepSubmitted) {
+                                    Surface(
+                                        color = BrandColors.BlueTint,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = dynamicPrompt,
+                                            color = BrandColors.Ink,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                                        )
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = { showHintOverlay = !showHintOverlay },
+                                            shape = RoundedCornerShape(14.dp),
+                                            modifier = Modifier.sizeIn(minHeight = 44.dp)
+                                        ) {
+                                            Text(
+                                                text = if (showHintOverlay) "✓ Podpowiedź" else "👁 Podświetl drogę",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                        if (requiresStop) {
+                                            OutlinedButton(
+                                                onClick = ::handleStop,
+                                                enabled = !cyclistStoppedAtLine,
+                                                shape = RoundedCornerShape(14.dp),
+                                                border = BorderStroke(
+                                                    1.5.dp,
+                                                    if (cyclistStoppedAtLine) BrandColors.Forest else BrandColors.ErrorInk
+                                                ),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .sizeIn(minHeight = 44.dp)
+                                            ) {
+                                                Text(
+                                                    text = if (cyclistStoppedAtLine) "STOP ✓" else "🛑 STOP",
+                                                    color = if (cyclistStoppedAtLine) BrandColors.Forest else BrandColors.ErrorInk,
+                                                    fontWeight = FontWeight.ExtraBold
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        scenario.diagram.participants.forEach { participant ->
+                                            ParticipantOrderButton(
+                                                participant = participant,
+                                                clearedOrder = clearedOrder[participant.id],
+                                                onClick = { handlePick(participant.id) }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (intersectionFeedback != null) {
+                                    InfoBlockCard(
+                                        title = when {
+                                            stepSubmitted && !hadIntersectionError -> "Bezbłędny przejazd!"
+                                            stepSubmitted -> "Dobrze, udało się!"
+                                            intersectionFeedbackIsError -> "Spróbuj jeszcze raz"
+                                            else -> "Świetny ruch!"
+                                        },
+                                        body = if (stepSubmitted) scenario.explanationPl else intersectionFeedback!!,
+                                        accentColor = if (intersectionFeedbackIsError && !stepSubmitted) BrandColors.ErrorInk else BrandColors.Forest,
+                                        containerColor = if (intersectionFeedbackIsError && !stepSubmitted) BrandColors.ErrorBg else BrandColors.GreenTint
+                                    )
+                                }
+
+                                if (stepSubmitted) {
+                                    Button(
+                                        onClick = { if (isActiveStep) advanceOrFinish() },
+                                        colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
+                                        shape = RoundedCornerShape(16.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .sizeIn(minHeight = 52.dp)
+                                    ) {
+                                        Text("Dalej →", fontWeight = FontWeight.ExtraBold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CheckpointIntroCard(
+    checkpointCount: Int,
+    onStart: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(vertical = 24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Surface(
+            color = BrandColors.YellowTint,
+            shape = RoundedCornerShape(28.dp),
+            border = BorderStroke(2.dp, BrandColors.Sunflower),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "🏁",
+                    fontSize = 48.sp,
+                    modifier = Modifier.clearAndSetSemantics {}
+                )
+                Text(
+                    text = "Czas na sprawdzian etapu!",
+                    color = BrandColors.Ink,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Przed tobą $checkpointCount krótkie zadania. Wynik co najmniej 50% odblokuje kolejny etap, a 100% da ci 3 złote gwiazdki!",
+                    color = BrandColors.MutedInk,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Button(
+                    onClick = onStart,
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .sizeIn(minHeight = 52.dp)
+                ) {
+                    Text("Zaczynam sprawdzian →", fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TheoryStepContent(
+    step: StageStep.TheoryCard,
+    onNext: () -> Unit
+) {
+    val sign = RoadSignLearningCatalog.signById(step.signId)
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = BrandColors.White),
+        border = BorderStroke(1.5.dp, BrandColors.CardBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (sign != null) {
+                RoadSignSvg(
+                    assetKey = sign.imageAssetKey,
+                    contentDescription = "Znak ${sign.code}: ${sign.namePl}",
+                    plateColor = BrandColors.SignPlateBg,
+                    contentPadding = 12.dp,
+                    modifier = Modifier
+                        .size(168.dp)
+                )
+            }
+            Text(
+                text = step.headingPl,
+                color = BrandColors.Ink,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = step.tipPl,
+                color = BrandColors.Ink,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                lineHeight = 23.sp
+            )
+            Surface(
+                color = BrandColors.YellowTint,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, BrandColors.Sunflower),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Uważaj na częsty błąd",
+                        color = BrandColors.AmberAccent,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = step.mistakePl,
+                        color = BrandColors.Ink,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+    }
+
+    Button(
+        onClick = onNext,
+        colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .sizeIn(minHeight = 52.dp)
+    ) {
+        Text("Rozumiem, dalej →", fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+private fun ChoiceStepContent(
+    step: StageStep.ChoiceQuestion,
+    selectedOptionId: String?,
+    submitted: Boolean,
+    isCorrect: Boolean,
+    onSelectOption: (String) -> Unit,
+    onNext: () -> Unit
+) {
+    val displaySign = step.displaySignId?.let { RoadSignLearningCatalog.signById(it) }
+
+    if (displaySign != null) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            RoadSignSvg(
+                assetKey = displaySign.imageAssetKey,
+                contentDescription = "Ilustracja pytania: znak ${displaySign.code}",
+                modifier = Modifier.size(136.dp)
+            )
+        }
+    }
+
+    Text(
+        text = step.promptPl,
+        color = BrandColors.Ink,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.ExtraBold
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        step.options.forEach { option ->
+            QuizOptionCard(
+                text = option.textPl,
+                chosen = selectedOptionId == option.id,
+                isCorrectOption = option.id == step.correctOptionId,
+                submitted = submitted,
+                isMultiChoice = false,
+                onClick = { onSelectOption(option.id) }
+            )
+        }
+    }
+
+    if (submitted) {
+        FeedbackAndNext(
+            isCorrect = isCorrect,
+            explanation = step.explanationPl,
+            onNext = onNext
+        )
+    }
+}
+
+@Composable
+private fun TrueFalseStepContent(
+    step: StageStep.TrueFalseQuestion,
+    selectedValue: Boolean?,
+    submitted: Boolean,
+    isCorrect: Boolean,
+    onSelect: (Boolean) -> Unit,
+    onNext: () -> Unit
+) {
+    val displaySign = step.displaySignId?.let { RoadSignLearningCatalog.signById(it) }
+
+    if (displaySign != null) {
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            RoadSignSvg(
+                assetKey = displaySign.imageAssetKey,
+                contentDescription = "Ilustracja pytania: znak ${displaySign.code}",
+                modifier = Modifier.size(144.dp)
+            )
+        }
+    }
+
+    Surface(
+        color = BrandColors.White,
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.5.dp, BrandColors.CardBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = step.promptPl,
+            color = BrandColors.Ink,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(20.dp)
+        )
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TrueFalseButton(
+            label = "✓ ${step.trueLabelPl}",
+            isOptionTrue = true,
+            statementIsTrue = step.statementIsTrue,
+            chosen = selectedValue == true,
+            submitted = submitted,
+            modifier = Modifier.weight(1f),
+            onClick = { onSelect(true) }
+        )
+        TrueFalseButton(
+            label = "✗ ${step.falseLabelPl}",
+            isOptionTrue = false,
+            statementIsTrue = step.statementIsTrue,
+            chosen = selectedValue == false,
+            submitted = submitted,
+            modifier = Modifier.weight(1f),
+            onClick = { onSelect(false) }
+        )
+    }
+
+    if (submitted) {
+        FeedbackAndNext(
+            isCorrect = isCorrect,
+            explanation = step.explanationPl,
+            onNext = onNext
+        )
+    }
+}
+
+@Composable
+private fun TrueFalseButton(
+    label: String,
+    isOptionTrue: Boolean,
+    statementIsTrue: Boolean,
+    chosen: Boolean,
+    submitted: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val isRightOption = isOptionTrue == statementIsTrue
+    val bg = when {
+        submitted && isRightOption -> BrandColors.GreenTint
+        submitted && chosen && !isRightOption -> BrandColors.ErrorBg
+        isOptionTrue -> Color(0xFFF0FAF5)
+        else -> Color(0xFFFFF3F0)
+    }
+    val border = when {
+        submitted && isRightOption -> BrandColors.Forest
+        submitted && chosen && !isRightOption -> BrandColors.ErrorInk
+        isOptionTrue -> BrandColors.Forest.copy(alpha = 0.4f)
+        else -> BrandColors.CoralAccent.copy(alpha = 0.4f)
+    }
+    val textColor = when {
+        submitted && isRightOption -> BrandColors.ForestDark
+        submitted && chosen && !isRightOption -> BrandColors.ErrorInk
+        isOptionTrue -> BrandColors.ForestDark
+        else -> BrandColors.CoralAccent
+    }
+
+    Surface(
+        color = bg,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(2.dp, border),
+        modifier = modifier
+            .sizeIn(minHeight = 68.dp)
+            .clickable(enabled = !submitted, role = Role.Button, onClick = onClick)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(14.dp)
+        ) {
+            Text(
+                text = label,
+                color = textColor,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun FindSignStepContent(
+    step: StageStep.FindSignQuestion,
+    selectedSignId: String?,
+    submitted: Boolean,
+    isCorrect: Boolean,
+    onPickSign: (String) -> Unit,
+    onNext: () -> Unit
+) {
+    Text(
+        text = step.promptPl,
+        color = BrandColors.Ink,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.ExtraBold
+    )
+    Text(
+        text = "Dotknij właściwego znaku na planszy poniżej:",
+        color = BrandColors.MutedInk,
+        style = MaterialTheme.typography.bodySmall
+    )
+
+    val rows = step.optionSignIds.chunked(2)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        rows.forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                pair.forEach { signId ->
+                    val sign = RoadSignLearningCatalog.signById(signId)
+                    val chosen = selectedSignId == signId
+                    val isRight = signId == step.correctSignId
+                    val bg = when {
+                        submitted && isRight -> BrandColors.GreenTint
+                        submitted && chosen && !isRight -> BrandColors.ErrorBg
+                        else -> BrandColors.White
+                    }
+                    val border = when {
+                        submitted && isRight -> BrandColors.Forest
+                        submitted && chosen && !isRight -> BrandColors.ErrorInk
+                        else -> BrandColors.CardBorder
+                    }
+
+                    Surface(
+                        color = bg,
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(if (submitted && (isRight || chosen)) 2.5.dp else 1.5.dp, border),
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .clickable(
+                                enabled = !submitted,
+                                role = Role.Button,
+                                onClickLabel = "Wybierz znak",
+                                onClick = { onPickSign(signId) }
+                            )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            RoadSignSvg(
+                                assetKey = sign?.imageAssetKey,
+                                contentDescription = if (submitted && sign != null) {
+                                    "Znak ${sign.code}: ${sign.namePl}"
+                                } else {
+                                    "Opcja znaku drogowego"
+                                },
+                                plateColor = Color.Transparent,
+                                contentPadding = 4.dp,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+                            if (submitted && sign != null) {
+                                Text(
+                                    text = if (isRight) "✓ ${sign.code}" else sign.code,
+                                    color = if (isRight) BrandColors.ForestDark else BrandColors.MutedInk,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
+                }
+                if (pair.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+
+    if (submitted) {
+        FeedbackAndNext(
+            isCorrect = isCorrect,
+            explanation = step.explanationPl,
+            onNext = onNext
+        )
+    }
+}
+
+@Composable
+private fun FeedbackAndNext(
+    isCorrect: Boolean,
+    explanation: String,
+    onNext: () -> Unit
+) {
+    InfoBlockCard(
+        title = if (isCorrect) "Brawo! Dobrze!" else "Ups — zapamiętaj to!",
+        body = explanation,
+        accentColor = if (isCorrect) BrandColors.Forest else BrandColors.ErrorInk,
+        containerColor = if (isCorrect) BrandColors.GreenTint else BrandColors.ErrorBg
+    )
+    Button(
+        onClick = onNext,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (isCorrect) BrandColors.Forest else BrandColors.AmberAccent
+        ),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .sizeIn(minHeight = 52.dp)
+    ) {
+        Text("Dalej →", fontWeight = FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+private fun StageResultView(
+    stage: LearningStage,
+    summary: StageOutcomeSummary,
+    bestStreak: Int,
+    previousBestStars: Int,
+    nextStageTitle: String?,
+    onRetryCheckpointOnly: () -> Unit,
+    onRetryFullStage: () -> Unit,
+    onOpenNextStage: (() -> Unit)?,
+    onExitToMap: () -> Unit
+) {
+    val newlyEarnedStars = (summary.stars - previousBestStars).coerceAtLeast(0)
+    val bonusPoints = newlyEarnedStars * StageRules.POINTS_PER_STAR
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Surface(
+            color = if (summary.passed) BrandColors.GreenTint else BrandColors.YellowTint,
+            shape = RoundedCornerShape(26.dp),
+            border = BorderStroke(
+                2.dp,
+                if (summary.passed) BrandColors.Forest else BrandColors.Sunflower
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (summary.passed) {
+                    CelebrationTrophyIllustration(modifier = Modifier.size(110.dp))
+                } else {
+                    Text(
+                        text = "💪",
+                        fontSize = 52.sp,
+                        modifier = Modifier.clearAndSetSemantics {}
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (s in 1..3) {
+                        Text(
+                            text = "★",
+                            fontSize = 40.sp,
+                            color = if (s <= summary.stars) Color(0xFFFFB703) else Color(0xFFD0DBD7),
+                            modifier = Modifier.clearAndSetSemantics {}
+                        )
+                    }
+                }
+
+                Text(
+                    text = when {
+                        summary.stars == 3 -> "Perfekcyjnie! 3 gwiazdki!"
+                        summary.stars == 2 -> "Świetna robota! Etap zaliczony!"
+                        summary.stars == 1 -> "Brawo! Etap zaliczony!"
+                        else -> "Jeszcze chwila — powtórz sprawdzian!"
+                    },
+                    color = BrandColors.Ink,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center
+                )
+
+                Text(
+                    text = "Za pierwszym razem: ${summary.firstTryCorrect} / ${summary.totalCheckpoints} (${summary.percent}%)" +
+                        if (bestStreak >= 2) " • Najlepsza seria: $bestStreak" else "",
+                    color = BrandColors.MutedInk,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
+
+                if (bonusPoints > 0) {
+                    Surface(
+                        color = BrandColors.YellowTint,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, BrandColors.Sunflower)
+                    ) {
+                        Text(
+                            text = "+$bonusPoints pkt do rangi!",
+                            color = BrandColors.AmberAccent,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+
+                if (!summary.passed) {
+                    Text(
+                        text = "Aby odblokować kolejny etap, zdobądź co najmniej 50% w sprawdzianie końcowym.",
+                        color = BrandColors.Ink,
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center
+                    )
+                } else if (nextStageTitle != null) {
+                    Text(
+                        text = "🔓 Odblokowano: $nextStageTitle",
+                        color = BrandColors.ForestDark,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
+        if (summary.passed && onOpenNextStage != null) {
+            Button(
+                onClick = onOpenNextStage,
+                colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .sizeIn(minHeight = 52.dp)
+            ) {
+                Text("Następny etap →", fontWeight = FontWeight.ExtraBold)
+            }
+        } else if (!summary.passed) {
+            Button(
+                onClick = onRetryCheckpointOnly,
+                colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .sizeIn(minHeight = 52.dp)
+            ) {
+                Text("Powtórz sprawdzian ↻", fontWeight = FontWeight.ExtraBold)
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = onRetryFullStage,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .sizeIn(minHeight = 48.dp)
+            ) {
+                Text("Powtórz etap")
+            }
+            OutlinedButton(
+                onClick = onExitToMap,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .sizeIn(minHeight = 48.dp)
+            ) {
+                Text("Mapa etapów")
+            }
+        }
+    }
+}

@@ -21,6 +21,7 @@ interface LearningProgressRepository {
         missedIds: Set<String>,
         timestampEpochMs: Long = System.currentTimeMillis()
     )
+    fun recordStageResult(stageId: String, stars: Int)
     fun resetProgress()
 }
 
@@ -96,6 +97,19 @@ open class InMemoryLearningProgressRepository(
                 missedQuestionIds = newMissed,
                 quizAttempts = newAttempts
             )
+        }
+    }
+
+    override fun recordStageResult(stageId: String, stars: Int) {
+        if (stageId.isBlank() || stars <= 0) return
+        val clamped = stars.coerceIn(1, 3)
+        updateState { current ->
+            val previous = current.stageStars[stageId] ?: 0
+            if (clamped <= previous) {
+                current
+            } else {
+                current.copy(stageStars = current.stageStars + (stageId to clamped))
+            }
         }
     }
 

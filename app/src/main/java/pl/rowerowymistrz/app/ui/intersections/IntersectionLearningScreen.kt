@@ -511,7 +511,7 @@ fun IntersectionLearningScreen(
 }
 
 @Composable
-private fun OrderStepTracker(
+internal fun OrderStepTracker(
     requiresStop: Boolean,
     stoppedAtLine: Boolean,
     totalPhases: Int,
@@ -589,7 +589,7 @@ private fun StepPill(
 }
 
 @Composable
-private fun ParticipantOrderButton(
+internal fun ParticipantOrderButton(
     participant: DiagramParticipant,
     clearedOrder: Int?,
     onClick: () -> Unit
