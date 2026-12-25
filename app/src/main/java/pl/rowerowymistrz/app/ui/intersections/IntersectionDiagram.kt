@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -37,10 +39,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,7 +92,6 @@ private val GrassColor = Color(0xFF96DC79)
 private val GrassLight = Color(0xFFB5EC94)
 private val GrassCornerDetail = Color(0xFF83CE68)
 private val SidewalkColor = Color(0xFFF3EFE6)
-private val SidewalkTile = Color(0xFFE3DDD0)
 private val CurbColor = Color(0xFFC7C0B3)
 private val AsphaltColor = Color(0xFF465259)
 private val AsphaltCenter = Color(0xFF3E4950)
@@ -163,10 +166,13 @@ internal fun InteractiveIntersectionMap(
     modifier: Modifier = Modifier
 ) {
     var replayTrigger by remember(spec) { mutableIntStateOf(0) }
+    var autoReplayedForSpec by remember(spec) { mutableStateOf(false) }
+    var isFullReplaying by remember(spec) { mutableStateOf(false) }
     var inspectedTooltip by remember(spec) { mutableStateOf<SignTooltipData?>(null) }
     var inspectedKeys by remember(spec) { mutableStateOf<Set<String>>(emptySet()) }
 
-    val phaseProgress = remember(spec) { Animatable(0f) }
+    // Frame-paced progress (0..1) guaranteed to drive visibly even with reduced system animation scales
+    var driveProgress by remember(spec) { mutableFloatStateOf(0f) }
     val stopProgress = remember(spec) { Animatable(0f) }
     val wrongShake = remember(spec) { Animatable(0f) }
     val nearMissAnim = remember(spec) { Animatable(0f) }
@@ -174,6 +180,20 @@ internal fun InteractiveIntersectionMap(
     var activePhaseIndex by remember(spec) { mutableIntStateOf(-1) }
     var lastAnimatedClearedCount by remember(spec) { mutableIntStateOf(clearedPhaseCount) }
     var isSingleStepReplay by remember(spec) { mutableStateOf(false) }
+
+    suspend fun runDriveAnimation(durationMs: Long = 1450L) {
+        driveProgress = 0f
+        delay(160L) // Brief eye-catch pause so learner notices which vehicle is moving
+        val startNanos = withFrameNanos { it }
+        val durationNanos = durationMs * 1_000_000L
+        while (true) {
+            val now = withFrameNanos { it }
+            val raw = ((now - startNanos).toFloat() / durationNanos.toFloat()).coerceIn(0f, 1f)
+            driveProgress = FastOutSlowInEasing.transform(raw)
+            if (raw >= 1f) break
+        }
+        driveProgress = 1f
+    }
 
     val pulseTransition = rememberInfiniteTransition(label = "map_pulse")
     val pulse by pulseTransition.animateFloat(
@@ -219,9 +239,9 @@ internal fun InteractiveIntersectionMap(
         if (stoppedAtLine) {
             stopProgress.animateTo(1f, tween(durationMillis = 480, easing = FastOutSlowInEasing))
             headLook.snapTo(0f)
-            headLook.animateTo(-36f, tween(durationMillis = 260, easing = FastOutSlowInEasing))
+            headLook.animateTo(-38f, tween(durationMillis = 260, easing = FastOutSlowInEasing))
             delay(120L)
-            headLook.animateTo(36f, tween(durationMillis = 360, easing = FastOutSlowInEasing))
+            headLook.animateTo(38f, tween(durationMillis = 360, easing = FastOutSlowInEasing))
             delay(120L)
             headLook.animateTo(0f, tween(durationMillis = 240, easing = FastOutSlowInEasing))
         } else {
@@ -240,31 +260,40 @@ internal fun InteractiveIntersectionMap(
             wrongShake.animateTo(-1f, tween(durationMillis = 80))
             wrongShake.animateTo(0.55f, tween(durationMillis = 70))
             wrongShake.animateTo(0f, tween(durationMillis = 70))
-            delay(180L)
+            delay(200L)
             nearMissAnim.animateTo(0f, tween(durationMillis = 320, easing = FastOutSlowInEasing))
         }
     }
 
-    // Animate just-cleared phase immediately as the learner selects each participant
+    // Animate every newly cleared phase sequentially so rapid taps never cancel a driving vehicle
     val phases = spec.movementPhases
     LaunchedEffect(spec, clearedPhaseCount) {
         if (clearedPhaseCount == 0) {
             lastAnimatedClearedCount = 0
             activePhaseIndex = -1
             isSingleStepReplay = false
-            phaseProgress.snapTo(0f)
+            isFullReplaying = false
+            autoReplayedForSpec = false
+            driveProgress = 0f
             return@LaunchedEffect
         }
         if (clearedPhaseCount > lastAnimatedClearedCount) {
             isSingleStepReplay = false
-            val targetIdx = (clearedPhaseCount - 1).coerceIn(0, phases.lastIndex)
-            activePhaseIndex = targetIdx
-            phaseProgress.snapTo(0f)
-            phaseProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 920, easing = FastOutSlowInEasing)
-            )
-            lastAnimatedClearedCount = clearedPhaseCount
+            isFullReplaying = false
+            val startIdx = lastAnimatedClearedCount.coerceAtLeast(0)
+            val endIdx = clearedPhaseCount.coerceAtMost(phases.size)
+            for (idx in startIdx until endIdx) {
+                activePhaseIndex = idx
+                runDriveAnimation(durationMs = 1450L)
+                lastAnimatedClearedCount = idx + 1
+                if (idx < endIdx - 1) delay(160L)
+            }
+            // Automatically play one full celebratory pass (1 -> 2 -> 3) right after solving!
+            if (clearedPhaseCount >= phases.size && phases.isNotEmpty() && !autoReplayedForSpec) {
+                autoReplayedForSpec = true
+                delay(420L)
+                replayTrigger++
+            }
         }
     }
 
@@ -272,49 +301,43 @@ internal fun InteractiveIntersectionMap(
     LaunchedEffect(spec, externalReplayTrigger) {
         val target = externalReplayStepIndex
         if (externalReplayTrigger == 0 || target == null || target !in phases.indices) return@LaunchedEffect
+        isFullReplaying = false
         isSingleStepReplay = true
         activePhaseIndex = target
-        phaseProgress.snapTo(0f)
-        delay(80L)
-        phaseProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing)
-        )
+        runDriveAnimation(durationMs = 1500L)
     }
 
-    // Full sequential replay (1 -> 2 -> 3) when the user taps "Powtórz ruch"
+    // Full sequential replay (1 -> 2 -> 3) when auto-triggered on completion or user taps "Pokaż przejazd"
     LaunchedEffect(spec, replayTrigger) {
         if (replayTrigger == 0 || phases.isEmpty()) return@LaunchedEffect
         isSingleStepReplay = false
+        isFullReplaying = true
         for (idx in phases.indices) {
             activePhaseIndex = idx
-            phaseProgress.snapTo(0f)
-            delay(140L)
-            phaseProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 920, easing = FastOutSlowInEasing)
-            )
-            delay(180L)
+            runDriveAnimation(durationMs = 1450L)
+            delay(260L)
         }
+        isFullReplaying = false
         lastAnimatedClearedCount = clearedPhaseCount
     }
 
-    val pendingNewPhase = !isSingleStepReplay && replayTrigger == 0 && clearedPhaseCount > lastAnimatedClearedCount && phases.isNotEmpty()
+    val pendingNewPhase = !isSingleStepReplay && !isFullReplaying && clearedPhaseCount > lastAnimatedClearedCount && phases.isNotEmpty()
     val effectiveActiveIndex = if (pendingNewPhase) {
-        (clearedPhaseCount - 1).coerceIn(0, phases.lastIndex)
+        lastAnimatedClearedCount.coerceIn(0, phases.lastIndex)
     } else {
         activePhaseIndex
     }
-    val effectiveProgress = if (pendingNewPhase) 0f else phaseProgress.value
+    val effectiveProgress = if (pendingNewPhase) 0f else driveProgress
 
     val activeIds = when {
-        (replayTrigger > 0 || isSingleStepReplay) && activePhaseIndex in phases.indices -> phases[activePhaseIndex]
+        (isFullReplaying || isSingleStepReplay) && activePhaseIndex in phases.indices && effectiveProgress < 1f -> phases[activePhaseIndex]
         effectiveActiveIndex in phases.indices && effectiveProgress < 1f -> phases[effectiveActiveIndex]
         else -> emptySet()
     }
     val finishedIds = when {
+        isFullReplaying && activePhaseIndex >= 0 -> phases.take(activePhaseIndex).flatten().toSet()
         isSingleStepReplay && activePhaseIndex >= 0 -> phases.take(activePhaseIndex).flatten().toSet()
-        replayTrigger > 0 && activePhaseIndex >= 0 -> phases.take(activePhaseIndex).flatten().toSet()
+        completed && activeIds.isEmpty() -> emptySet() // Show all vehicles back at start ready for replay!
         else -> clearedOrderByParticipant.keys - activeIds
     }
 
@@ -668,6 +691,32 @@ internal fun InteractiveIntersectionMap(
                     }
                 }
             }
+
+            // Live driving status pill so child clearly sees who is moving right now
+            if (activeIds.isNotEmpty() && inspectedTooltip == null) {
+                val movingNames = spec.participants
+                    .filter { it.id in activeIds }
+                    .joinToString(", ") { it.labelPl }
+                if (movingNames.isNotBlank()) {
+                    Surface(
+                        color = BrandColors.ForestDark.copy(alpha = 0.92f),
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.5.dp, PriorityGold),
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 8.dp)
+                    ) {
+                        Text(
+                            text = "▶ ${effectiveActiveIndex + 1}. Jedzie: $movingNames",
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
         }
 
         if (completed && phases.isNotEmpty()) {
@@ -676,36 +725,36 @@ internal fun InteractiveIntersectionMap(
                 .joinToString(", ") { it.labelPl }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     color = BrandColors.GreenTint,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = if (activeNames.isNotBlank() && (replayTrigger > 0 || isSingleStepReplay)) {
-                            "Kolejność ${activePhaseIndex + 1}/${phases.size}: jedzie $activeNames"
+                        text = if (activeNames.isNotBlank()) {
+                            "Kolejność ${effectiveActiveIndex + 1}/${phases.size}: jedzie $activeNames"
                         } else {
-                            "Dotknij kroku 1–${phases.size} lub odtwórz cały przejazd!"
+                            "Kliknij ▶ lub numer kroku 1–${phases.size}, aby obejrzeć przejazd!"
                         },
                         color = BrandColors.ForestDark,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                     )
                 }
-                OutlinedButton(
+                Button(
                     onClick = { replayTrigger++ },
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    modifier = Modifier.padding(start = 8.dp)
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Text(
-                        text = "↺ Powtórz ruch",
+                        text = if (isFullReplaying) "Jedzie…" else "▶ Pokaż przejazd",
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
             }
@@ -1055,97 +1104,127 @@ private fun DrawScope.drawTopDownRoadsAndGrass(
     val sHalf = w * SIDEWALK_HALF
     val hasNorth = spec.layout != IntersectionLayout.T_JUNCTION
 
-    // Sunlit lawn gradient
-    drawRect(
-        brush = Brush.linearGradient(
-            colors = listOf(GrassLight, GrassColor, GrassCornerDetail),
-            start = Offset.Zero,
-            end = Offset(w, h)
-        ),
-        size = Size(w, h)
-    )
-    // Subtle diagonal mowed-lawn stripes
-    val stripeW = w * 0.09f
-    var sx = -h
-    while (sx < w + h) {
-        val stripe = Path().apply {
-            moveTo(sx, 0f)
-            lineTo(sx + stripeW * 0.5f, 0f)
-            lineTo(sx + stripeW * 0.5f - h * 0.45f, h)
-            lineTo(sx - h * 0.45f, h)
-            close()
-        }
-        drawPath(stripe, Color.White.copy(alpha = 0.07f))
-        sx += stripeW * 1.45f
-    }
-
-    // Cozy warm sidewalks with curb border
-    drawRect(CurbColor, Offset(0f, cy - sHalf - 2f), Size(w, sHalf * 2f + 4f))
-    val vTop = if (hasNorth) 0f else cy - sHalf - 2f
-    drawRect(CurbColor, Offset(cx - sHalf - 2f, vTop), Size(sHalf * 2f + 4f, h - vTop))
-
-    drawRect(SidewalkColor, Offset(0f, cy - sHalf), Size(w, sHalf * 2f))
-    val vInnerTop = if (hasNorth) 0f else cy - sHalf
-    drawRect(SidewalkColor, Offset(cx - sHalf, vInnerTop), Size(sHalf * 2f, h - vInnerTop))
-
-    // Subtle sidewalk paving stone joints
-    val tileStep = w * 0.055f
-    var tx = tileStep
-    while (tx < w) {
-        drawLine(SidewalkTile, Offset(tx, cy - sHalf), Offset(tx, cy + sHalf), strokeWidth = 1.2f)
-        tx += tileStep
-    }
-    var ty = vInnerTop + tileStep
-    while (ty < h) {
-        drawLine(SidewalkTile, Offset(cx - sHalf, ty), Offset(cx + sHalf, ty), strokeWidth = 1.2f)
-        ty += tileStep
-    }
+    // Clean warm sunlit asphalt base filling the cross zone
+    drawRect(AsphaltColor, size = Size(w, h))
 
     if (spec.layout == IntersectionLayout.ROUNDABOUT) {
-        drawCircle(CurbColor, radius = w * (ROUNDABOUT_OUTER_R + 0.042f), center = Offset(cx, cy))
+        // Fill lawn outside roundabout and roads cleanly
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(GrassLight, GrassColor, GrassCornerDetail),
+                start = Offset.Zero,
+                end = Offset(w, h)
+            ),
+            size = Size(w, h)
+        )
+        // Sidewalk base under arms + roundabout outer ring
+        drawRect(CurbColor, Offset(0f, cy - sHalf - 2f), Size(w, sHalf * 2f + 4f))
+        drawRect(CurbColor, Offset(cx - sHalf - 2f, 0f), Size(sHalf * 2f + 4f, h))
+        drawRect(SidewalkColor, Offset(0f, cy - sHalf), Size(w, sHalf * 2f))
+        drawRect(SidewalkColor, Offset(cx - sHalf, 0f), Size(sHalf * 2f, h))
+        drawCircle(CurbColor, radius = w * (ROUNDABOUT_OUTER_R + 0.044f), center = Offset(cx, cy))
         drawCircle(SidewalkColor, radius = w * (ROUNDABOUT_OUTER_R + 0.036f), center = Offset(cx, cy))
-    }
 
-    // Soft curb shadows next to asphalt
-    drawRect(Color.Black.copy(alpha = 0.14f), Offset(0f, cy - rHalf - 3.5f), Size(w, rHalf * 2f + 7f))
-    val roadVTop = if (hasNorth) 0f else cy - rHalf - 3.5f
-    drawRect(Color.Black.copy(alpha = 0.14f), Offset(cx - rHalf - 3.5f, roadVTop), Size(rHalf * 2f + 7f, h - roadVTop))
-
-    // Asphalt
-    drawRect(AsphaltColor, Offset(0f, cy - rHalf), Size(w, rHalf * 2f))
-    val asphaltVTop = if (hasNorth) 0f else cy - rHalf
-    drawRect(AsphaltColor, Offset(cx - rHalf, asphaltVTop), Size(rHalf * 2f, h - asphaltVTop))
-
-    if (spec.layout == IntersectionLayout.ROUNDABOUT) {
+        // Asphalt arms + ring
+        drawRect(AsphaltColor, Offset(0f, cy - rHalf), Size(w, rHalf * 2f))
+        drawRect(AsphaltColor, Offset(cx - rHalf, 0f), Size(rHalf * 2f, h))
         drawCircle(CurbColor, radius = w * ROUNDABOUT_OUTER_R + 3f, center = Offset(cx, cy))
         drawCircle(AsphaltCenter, radius = w * ROUNDABOUT_OUTER_R, center = Offset(cx, cy))
-        // Charming town fountain + flower garden inside roundabout
-        drawCircle(SidewalkColor, radius = w * (ROUNDABOUT_INNER_R + 0.020f), center = Offset(cx, cy))
-        drawCircle(CurbColor, radius = w * (ROUNDABOUT_INNER_R + 0.009f), center = Offset(cx, cy))
-        drawCircle(GrassColor, radius = w * ROUNDABOUT_INNER_R, center = Offset(cx, cy))
-        drawCircle(GrassLight, radius = w * (ROUNDABOUT_INNER_R * 0.80f), center = Offset(cx, cy))
 
-        // Flower ring around fountain
-        val flowerColors = listOf(Color(0xFFFF7AA2), Color(0xFFFFD166), Color(0xFFFFFFFF), Color(0xFFFF9F68))
-        val ringR = w * (ROUNDABOUT_INNER_R * 0.78f)
-        for (i in 0 until 8) {
-            val ang = i * (PI / 4.0)
-            val fx = cx + (ringR * cos(ang)).toFloat()
-            val fy = cy + (ringR * sin(ang)).toFloat()
-            drawCircle(flowerColors[i % flowerColors.size], radius = w * 0.013f, center = Offset(fx, fy))
-            drawCircle(PriorityGold, radius = w * 0.005f, center = Offset(fx, fy))
-        }
-        // Fountain basin & gently rippling water
-        drawCircle(CurbColor, radius = w * 0.068f, center = Offset(cx, cy))
-        drawCircle(WaterDeep, radius = w * 0.058f, center = Offset(cx, cy))
-        drawCircle(WaterBlue, radius = w * 0.048f, center = Offset(cx - w * 0.004f, cy - w * 0.004f))
-        val rippleR = w * (0.022f + 0.012f * ((sway + 1f) * 0.5f))
-        drawCircle(Color.White.copy(alpha = 0.55f), radius = rippleR, center = Offset(cx, cy), style = Stroke(width = w * 0.005f))
-        drawCircle(Color.White, radius = w * 0.012f, center = Offset(cx, cy))
-
+        // Clean lush roundabout center garden with subtle fountain ripple
+        drawCircle(SidewalkColor, radius = w * (ROUNDABOUT_INNER_R + 0.022f), center = Offset(cx, cy))
+        drawCircle(CurbColor, radius = w * (ROUNDABOUT_INNER_R + 0.010f), center = Offset(cx, cy))
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(GrassLight, GrassColor, GrassCornerDetail),
+                center = Offset(cx - w * 0.03f, cy - w * 0.03f),
+                radius = w * ROUNDABOUT_INNER_R * 1.2f
+            ),
+            radius = w * ROUNDABOUT_INNER_R,
+            center = Offset(cx, cy)
+        )
+        drawCircle(CurbColor, radius = w * 0.066f, center = Offset(cx, cy))
+        drawCircle(WaterDeep, radius = w * 0.056f, center = Offset(cx, cy))
+        drawCircle(WaterBlue, radius = w * 0.046f, center = Offset(cx - w * 0.004f, cy - w * 0.004f))
+        val rippleR = w * (0.020f + 0.014f * ((sway + 1f) * 0.5f))
+        drawCircle(Color.White.copy(alpha = 0.60f), radius = rippleR, center = Offset(cx, cy), style = Stroke(width = w * 0.0055f))
+        drawCircle(Color.White, radius = w * 0.011f, center = Offset(cx, cy))
         drawRoundaboutDirectionArrows(cx, cy, w * ((ROUNDABOUT_OUTER_R + ROUNDABOUT_INNER_R) * 0.5f))
+        return
+    }
+
+    // Center intersection zone shading
+    drawRect(AsphaltCenter, Offset(cx - rHalf, cy - rHalf), Size(rHalf * 2f, rHalf * 2f))
+
+    // Draw 4 smooth rounded corner islands (curb shadow -> curb -> sidewalk -> lush lawn)
+    val filletR = w * 0.11f
+    val pad = w * 0.06f
+    val grassBrush = Brush.linearGradient(
+        colors = listOf(GrassLight, GrassColor, GrassCornerDetail),
+        start = Offset.Zero,
+        end = Offset(w, h)
+    )
+
+    fun drawCornerIsland(left: Float, top: Float, right: Float, bottom: Float) {
+        val rectW = right - left
+        val rectH = bottom - top
+        val cr = CornerRadius(filletR, filletR)
+        val sidewalkInset = w * 0.006f
+        val grassInset = w * (SIDEWALK_HALF - ROAD_HALF)
+
+        // Curb drop shadow onto asphalt
+        drawRoundRect(
+            color = Color.Black.copy(alpha = 0.18f),
+            topLeft = Offset(left + 2f, top + 3f),
+            size = Size(rectW, rectH),
+            cornerRadius = cr
+        )
+        // Outer curb edge
+        drawRoundRect(
+            color = CurbColor,
+            topLeft = Offset(left, top),
+            size = Size(rectW, rectH),
+            cornerRadius = cr
+        )
+        // Smooth cream sidewalk
+        drawRoundRect(
+            color = SidewalkColor,
+            topLeft = Offset(left + sidewalkInset, top + sidewalkInset),
+            size = Size(rectW - sidewalkInset * 2f, rectH - sidewalkInset * 2f),
+            cornerRadius = CornerRadius((filletR - sidewalkInset).coerceAtLeast(8f), (filletR - sidewalkInset).coerceAtLeast(8f))
+        )
+        // Inner lawn edge
+        drawRoundRect(
+            color = CurbColor.copy(alpha = 0.65f),
+            topLeft = Offset(left + grassInset - 2f, top + grassInset - 2f),
+            size = Size(rectW - (grassInset - 2f) * 2f, rectH - (grassInset - 2f) * 2f),
+            cornerRadius = CornerRadius((filletR - grassInset + 2f).coerceAtLeast(8f), (filletR - grassInset + 2f).coerceAtLeast(8f))
+        )
+        // Lush sunlit grass corner island
+        drawRoundRect(
+            brush = grassBrush,
+            topLeft = Offset(left + grassInset, top + grassInset),
+            size = Size(rectW - grassInset * 2f, rectH - grassInset * 2f),
+            cornerRadius = CornerRadius((filletR - grassInset).coerceAtLeast(8f), (filletR - grassInset).coerceAtLeast(8f))
+        )
+    }
+
+    // Bottom-left and bottom-right always present
+    drawCornerIsland(-pad, cy + rHalf, cx - rHalf, h + pad)
+    drawCornerIsland(cx + rHalf, cy + rHalf, w + pad, h + pad)
+
+    if (hasNorth) {
+        drawCornerIsland(-pad, -pad, cx - rHalf, cy - rHalf)
+        drawCornerIsland(cx + rHalf, -pad, w + pad, cy - rHalf)
     } else {
-        drawRect(AsphaltCenter, Offset(cx - rHalf, cy - rHalf), Size(rHalf * 2f, rHalf * 2f))
+        // Continuous lush park strip across top edge for T-junction
+        val sInset = w * 0.006f
+        val gInset = w * (SIDEWALK_HALF - ROAD_HALF)
+        drawRect(Color.Black.copy(alpha = 0.16f), Offset(0f, 0f), Size(w, cy - rHalf + 3f))
+        drawRect(CurbColor, Offset(0f, 0f), Size(w, cy - rHalf))
+        drawRect(SidewalkColor, Offset(0f, 0f), Size(w, cy - rHalf - sInset))
+        drawRect(CurbColor.copy(alpha = 0.65f), Offset(0f, 0f), Size(w, cy - rHalf - gInset + 2f))
+        drawRect(grassBrush, Offset(0f, 0f), Size(w, cy - rHalf - gInset))
     }
 }
 
@@ -1437,137 +1516,91 @@ private fun DrawScope.drawTopDownCornerDecor(
 ) {
     val w = size.width
     val h = size.height
-    val swayPx = sway * w * 0.0055f
+    val swayPx = sway * w * 0.005f
 
-    // Cozy miniature town houses tucked cleanly into the far corners (clear of road signs)
-    drawMiniHouse(Offset(0.085f, 0.085f), 0.115f, 0.092f, Color(0xFFEF6C57), Color(0xFFC84B38), rotationDeg = 0f)
-    drawMiniHouse(Offset(0.915f, 0.085f), 0.110f, 0.090f, Color(0xFF53A8E8), Color(0xFF2D7EC0), rotationDeg = 0f)
-    drawMiniHouse(Offset(0.085f, 0.915f), 0.115f, 0.092f, Color(0xFFF5C156), Color(0xFFD19522), rotationDeg = 0f)
-    drawMiniHouse(Offset(0.915f, 0.915f), 0.108f, 0.088f, Color(0xFF9C7CE0), Color(0xFF704EBA), rotationDeg = 0f)
+    // Clean stylized architectural blocks tucked calmly in the far corners (zero overlap with sign plates)
+    drawTownBlock(Offset(0.082f, 0.082f), 0.116f, 0.098f, Color(0xFFF38C73), Color(0xFFD9644C))
+    drawTownBlock(Offset(0.918f, 0.082f), 0.112f, 0.096f, Color(0xFF72BCEE), Color(0xFF4391C9))
+    drawTownBlock(Offset(0.082f, 0.918f), 0.116f, 0.098f, Color(0xFFF7CE68), Color(0xFFD9A735))
+    drawTownBlock(Offset(0.918f, 0.918f), 0.112f, 0.096f, Color(0xFFB399EB), Color(0xFF8365C7))
 
-    // Tiny park benches near sidewalks (far from sign plates)
-    drawParkBench(Offset(0.35f, 0.055f), 0.068f, 0.022f)
-    drawParkBench(Offset(0.65f, 0.945f), 0.068f, 0.022f)
-
-    // Colorful flower bushes around the lawn
-    val flowerSpots = listOf(
-        Offset(0.22f, 0.055f) to Color(0xFFFF7AA2),
-        Offset(0.78f, 0.055f) to Color(0xFFFFD166),
-        Offset(0.05f, 0.22f) to Color(0xFFFF9F68),
-        Offset(0.95f, 0.22f) to Color(0xFFFFFFFF),
-        Offset(0.05f, 0.78f) to Color(0xFFFFD166),
-        Offset(0.95f, 0.78f) to Color(0xFFFF7AA2),
-        Offset(0.22f, 0.945f) to Color(0xFFFFFFFF),
-        Offset(0.78f, 0.945f) to Color(0xFFFF9F68)
-    )
-    flowerSpots.forEach { (pt, fColor) ->
-        val c = Offset(pt.x * w, pt.y * h)
-        drawCircle(TreeLeafDark.copy(alpha = 0.22f), w * 0.026f, c + Offset(1.5f, 2f))
-        drawCircle(TreeLeaf, w * 0.022f, c)
-        drawCircle(fColor, w * 0.008f, c + Offset(-w * 0.006f, -w * 0.004f))
-        drawCircle(fColor, w * 0.007f, c + Offset(w * 0.007f, w * 0.005f))
-    }
-
-    // Swaying layered cartoon trees
+    // Plush multi-lobe layered trees with gentle breeze sway
     val trees = mutableListOf(
-        Offset(0.045f, 0.165f) to 0.036f,
-        Offset(0.185f, 0.048f) to 0.033f,
-        Offset(0.815f, 0.048f) to 0.034f,
-        Offset(0.955f, 0.165f) to 0.033f,
-        Offset(0.045f, 0.835f) to 0.034f,
-        Offset(0.955f, 0.835f) to 0.035f
+        Offset(0.052f, 0.185f) to 0.036f,
+        Offset(0.195f, 0.050f) to 0.034f,
+        Offset(0.805f, 0.050f) to 0.034f,
+        Offset(0.948f, 0.185f) to 0.035f,
+        Offset(0.052f, 0.815f) to 0.035f,
+        Offset(0.948f, 0.815f) to 0.036f
     )
     if (spec.layout == IntersectionLayout.T_JUNCTION) {
-        trees.add(Offset(0.50f, 0.11f) to 0.052f)
-        trees.add(Offset(0.37f, 0.135f) to 0.040f)
-        trees.add(Offset(0.63f, 0.135f) to 0.040f)
-        trees.add(Offset(0.43f, 0.075f) to 0.032f)
-        trees.add(Offset(0.57f, 0.075f) to 0.032f)
+        trees.add(Offset(0.50f, 0.11f) to 0.054f)
+        trees.add(Offset(0.36f, 0.125f) to 0.042f)
+        trees.add(Offset(0.64f, 0.125f) to 0.042f)
     }
     trees.forEachIndexed { idx, (pt, rFrac) ->
-        val sign = if (idx % 2 == 0) 1f else -1f
-        val center = Offset(pt.x * w + swayPx * sign, pt.y * h + swayPx * 0.35f)
+        val dir = if (idx % 2 == 0) 1f else -1f
+        val c = Offset(pt.x * w + swayPx * dir, pt.y * h + swayPx * 0.3f)
         val r = rFrac * w
-        drawCircle(TreeLeafDark.copy(alpha = 0.22f), r * 1.12f, center + Offset(r * 0.22f, r * 0.26f))
-        drawCircle(TreeLeafDark, r, center)
-        drawCircle(TreeLeaf, r * 0.82f, center - Offset(r * 0.08f, r * 0.10f))
-        drawCircle(TreeLeafLight, r * 0.44f, center - Offset(r * 0.24f, r * 0.26f))
+        drawCircle(Color.Black.copy(alpha = 0.14f), r * 1.10f, c + Offset(r * 0.24f, r * 0.28f))
+        drawCircle(TreeLeafDark, r, c)
+        drawCircle(TreeLeaf, r * 0.82f, c - Offset(r * 0.08f, r * 0.10f))
+        drawCircle(TreeLeafLight, r * 0.42f, c - Offset(r * 0.26f, r * 0.28f))
     }
 }
 
-private fun DrawScope.drawMiniHouse(
+private fun DrawScope.drawTownBlock(
     centerNorm: Offset,
     widthNorm: Float,
     heightNorm: Float,
-    roofLight: Color,
-    roofDark: Color,
-    rotationDeg: Float
-) {
-    val w = size.width
-    val h = size.height
-    val c = Offset(centerNorm.x * w, centerNorm.y * h)
-    val hw = widthNorm * w
-    val hh = heightNorm * h
-    rotate(rotationDeg, pivot = c) {
-        val topLeft = Offset(c.x - hw / 2f, c.y - hh / 2f)
-        // Soft ground shadow
-        drawRoundRect(
-            color = Color.Black.copy(alpha = 0.18f),
-            topLeft = topLeft + Offset(hw * 0.09f, hh * 0.13f),
-            size = Size(hw, hh),
-            cornerRadius = CornerRadius(hw * 0.12f, hw * 0.12f)
-        )
-        // Lower roof half
-        drawRoundRect(
-            color = roofDark,
-            topLeft = topLeft,
-            size = Size(hw, hh),
-            cornerRadius = CornerRadius(hw * 0.12f, hw * 0.12f)
-        )
-        // Sunlit upper roof slope
-        drawRoundRect(
-            color = roofLight,
-            topLeft = topLeft,
-            size = Size(hw, hh * 0.52f),
-            cornerRadius = CornerRadius(hw * 0.12f, hw * 0.12f)
-        )
-        // Roof ridge line
-        drawLine(
-            color = Color.White.copy(alpha = 0.55f),
-            start = Offset(topLeft.x + hw * 0.06f, c.y),
-            end = Offset(topLeft.x + hw * 0.94f, c.y),
-            strokeWidth = hw * 0.055f,
-            cap = StrokeCap.Round
-        )
-        // Tiny chimney
-        drawRoundRect(
-            color = Color(0xFFEBE6DC),
-            topLeft = Offset(c.x + hw * 0.16f, topLeft.y + hh * 0.16f),
-            size = Size(hw * 0.16f, hh * 0.22f),
-            cornerRadius = CornerRadius(2f, 2f)
-        )
-        drawRect(
-            color = Color(0xFF4F5659),
-            topLeft = Offset(c.x + hw * 0.19f, topLeft.y + hh * 0.20f),
-            size = Size(hw * 0.10f, hh * 0.14f)
-        )
-    }
-}
-
-private fun DrawScope.drawParkBench(
-    centerNorm: Offset,
-    widthNorm: Float,
-    heightNorm: Float
+    topColor: Color,
+    wallColor: Color
 ) {
     val w = size.width
     val h = size.height
     val c = Offset(centerNorm.x * w, centerNorm.y * h)
     val bw = widthNorm * w
     val bh = heightNorm * h
+    val cr = CornerRadius(bw * 0.20f, bw * 0.20f)
+    val depth = bh * 0.16f
     val topLeft = Offset(c.x - bw / 2f, c.y - bh / 2f)
-    drawRoundRect(Color.Black.copy(alpha = 0.16f), topLeft + Offset(1.5f, 2f), Size(bw, bh), CornerRadius(3f, 3f))
-    drawRoundRect(Color(0xFFB37645), topLeft, Size(bw, bh), CornerRadius(3f, 3f))
-    drawLine(Color(0xFF7C4D27), Offset(topLeft.x, c.y), Offset(topLeft.x + bw, c.y), strokeWidth = 1.5f)
+
+    // Soft cast shadow
+    drawRoundRect(
+        color = Color.Black.copy(alpha = 0.16f),
+        topLeft = topLeft + Offset(bw * 0.09f, bh * 0.16f + depth * 0.5f),
+        size = Size(bw, bh),
+        cornerRadius = cr
+    )
+    // Lower wall face (soft flat-3D depth)
+    drawRoundRect(
+        color = wallColor,
+        topLeft = topLeft + Offset(0f, depth),
+        size = Size(bw, bh - depth * 0.2f),
+        cornerRadius = cr
+    )
+    // Sunlit flat roof
+    drawRoundRect(
+        color = topColor,
+        topLeft = topLeft,
+        size = Size(bw, bh - depth * 0.35f),
+        cornerRadius = cr
+    )
+    // Subtle inner rooftop terrace frame
+    val inset = bw * 0.14f
+    drawRoundRect(
+        color = Color.White.copy(alpha = 0.26f),
+        topLeft = topLeft + Offset(inset, inset * 0.85f),
+        size = Size(bw - inset * 2f, (bh - depth * 0.35f) - inset * 1.7f),
+        cornerRadius = CornerRadius(bw * 0.12f, bw * 0.12f)
+    )
+    // Minimal clean skylight dot
+    drawRoundRect(
+        color = Color.White.copy(alpha = 0.60f),
+        topLeft = Offset(c.x - bw * 0.14f, topLeft.y + bh * 0.28f),
+        size = Size(bw * 0.28f, bh * 0.20f),
+        cornerRadius = CornerRadius(bw * 0.05f, bw * 0.05f)
+    )
 }
 
 private fun DrawScope.drawTrajectoryArrow(
@@ -1683,8 +1716,8 @@ private fun DrawScope.drawTopDownParticipant(
 
         when (participant.kind) {
             ParticipantKind.CAR -> {
-                val len = w * 0.132f
-                val wid = w * 0.072f
+                val len = w * 0.146f
+                val wid = w * 0.080f
                 val topLeft = Offset(center.x - len / 2f, center.y - wid / 2f)
 
                 // Soft headlight light beams ahead of car
@@ -1700,20 +1733,29 @@ private fun DrawScope.drawTopDownParticipant(
                     lineTo(center.x + len * 0.96f, center.y + wid * 0.56f)
                     close()
                 }
-                drawPath(beamLeft, CarHeadlight.copy(alpha = 0.18f))
-                drawPath(beamRight, CarHeadlight.copy(alpha = 0.18f))
+                drawPath(beamLeft, CarHeadlight.copy(alpha = 0.20f))
+                drawPath(beamRight, CarHeadlight.copy(alpha = 0.20f))
 
                 // Soft drop shadow
                 drawRoundRect(
-                    color = Color.Black.copy(alpha = 0.28f),
+                    color = Color.Black.copy(alpha = 0.30f),
                     topLeft = topLeft + Offset(2.5f, 4.5f),
                     size = Size(len, wid),
                     cornerRadius = CornerRadius(wid * 0.34f, wid * 0.34f)
                 )
+                // Four subtle tires peeking out slightly
+                val wheelColor = Color(0xFF1E2629)
+                val wheelW = len * 0.19f
+                val wheelH = wid * 0.15f
+                drawRoundRect(wheelColor, Offset(center.x + len * 0.16f, topLeft.y - wheelH * 0.45f), Size(wheelW, wheelH), CornerRadius(3f, 3f))
+                drawRoundRect(wheelColor, Offset(center.x - len * 0.34f, topLeft.y - wheelH * 0.45f), Size(wheelW, wheelH), CornerRadius(3f, 3f))
+                drawRoundRect(wheelColor, Offset(center.x + len * 0.16f, topLeft.y + wid - wheelH * 0.55f), Size(wheelW, wheelH), CornerRadius(3f, 3f))
+                drawRoundRect(wheelColor, Offset(center.x - len * 0.34f, topLeft.y + wid - wheelH * 0.55f), Size(wheelW, wheelH), CornerRadius(3f, 3f))
+
                 // Side mirrors
-                drawRoundRect(accent, Offset(center.x + len * 0.14f, center.y - wid * 0.59f), Size(len * 0.09f, wid * 0.14f), CornerRadius(3f, 3f))
-                drawRoundRect(accent, Offset(center.x + len * 0.14f, center.y + wid * 0.45f), Size(len * 0.09f, wid * 0.14f), CornerRadius(3f, 3f))
-                // Body
+                drawRoundRect(accent, Offset(center.x + len * 0.14f, center.y - wid * 0.58f), Size(len * 0.08f, wid * 0.14f), CornerRadius(3f, 3f))
+                drawRoundRect(accent, Offset(center.x + len * 0.14f, center.y + wid * 0.44f), Size(len * 0.08f, wid * 0.14f), CornerRadius(3f, 3f))
+                // Body with crisp dark sticker outline
                 drawRoundRect(
                     color = accent,
                     topLeft = topLeft,
@@ -1721,11 +1763,11 @@ private fun DrawScope.drawTopDownParticipant(
                     cornerRadius = CornerRadius(wid * 0.34f, wid * 0.34f)
                 )
                 drawRoundRect(
-                    color = Color.White.copy(alpha = 0.88f),
+                    color = Color(0xFF1D292C).copy(alpha = 0.70f),
                     topLeft = topLeft,
                     size = Size(len, wid),
                     cornerRadius = CornerRadius(wid * 0.34f, wid * 0.34f),
-                    style = Stroke(width = w * 0.0055f)
+                    style = Stroke(width = w * 0.007f)
                 )
                 // Windshield & rear glass
                 drawRoundRect(
