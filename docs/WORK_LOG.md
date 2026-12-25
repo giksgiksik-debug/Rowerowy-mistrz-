@@ -86,10 +86,11 @@
     - `HomeScreen.kt`: заменён `LinearProgressIndicator` в `RankAndProgressCard` на `BikeRouteProgressBar` и добавлена шкала из 5 этапов ранга (`Start na ścieżce` → `Rowerowy Mistrz`).
     - `RoadSignLearningScreen.kt`, `PracticeTestScreen.kt`: стандартные полосы прогресса в квизах заменены на `BikeRouteProgressBar`.
 
-14. **Аудит лицензий SVG (Wikimedia Commons) и атрибуция в `AppInfoScreen` (локально, не проверено в CI до push)**
-    - Создан `docs/ROAD_SIGN_LICENSES.csv` по итогам запроса к Wikimedia Commons API для всех `109` SVG (`105/109` найдены: `89` Public Domain, `1` CC0, `8` CC BY-SA 3.0, `7` CC BY-SA 2.5; `4` без точного совпадения — `E-1c`, `S-1`, `S-2`, `S-6` — отмечены `NEEDS_MANUAL_LOOKUP`).
-    - В `AppInfoScreen.kt` добавлена карточка **«Źródła i licencje grafik znaków (SVG)»** с атрибуцией `CC BY-SA 2.5` (`odder`, `Patrol110`) и `CC BY-SA 3.0` (`Felix.leg` и соавторы Wikimedia Commons).
-    - `RoadSignGraphicLibrary.reuseRightsVerified` намеренно оставлен `false` до ручной проверки 4 оставшихся файлов (`E-1c`, `S-1`, `S-2`, `S-6`).
+14. **Аудит лицензий SVG (Wikimedia Commons) и атрибуция в `AppInfoScreen` (`f85d377`)**
+    - Создан `docs/ROAD_SIGN_LICENSES.csv` для всех `109` SVG (**`108/109` найдены на Wikimedia Commons**: `92` Public Domain, `1` CC0, `8` CC BY-SA 3.0, `7` CC BY-SA 2.5; `1` — `E-1c` — `CUSTOM_SCHEMATIC_PACK`).
+    - Найдены точные совпадения по размеру байт для светофоров: `S-1` (`5042` Б, `File:Sygnalizator_S-1.svg`), `S-2` (`8313` Б, `File:Sygnalizator_S-2.svg`), `S-6` (`26037` Б, `File:Sygnalizator_S-6.svg`) — все **`Public domain`** (`--Szczepan`).
+    - `E-1c` (`znak_e_1c.svg`, `1010` Б) — упрощённая схема из стартового пакета `znaki_ready.zip` (импорт `20dcd93`), отдельного `File:PL_road_sign_E-1c.svg` / `File:Znak_E-1c.svg` на Wikimedia Commons нет; перед коммерческим релизом желательно перерисовать чистым вектором без `<text>`.
+    - В `AppInfoScreen.kt` добавлена карточка **«Źródła i licencje grafik znaków (SVG)»** с атрибуцией `CC BY-SA 2.5` (`odder`, `Patrol110`) и `CC BY-SA 3.0` (`Blackfish`, `Felix.leg` и соавторы Wikimedia Commons).
 
 ---
 
