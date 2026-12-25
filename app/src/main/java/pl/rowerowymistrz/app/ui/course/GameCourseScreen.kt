@@ -757,6 +757,19 @@ private data class QueuedStep(
     val isRetry: Boolean = false
 )
 
+private data class RecordedStepAnswer(
+    val selectedChoiceId: String? = null,
+    val selectedTrueFalse: Boolean? = null,
+    val selectedSignId: String? = null,
+    val submitted: Boolean = false,
+    val isCorrect: Boolean = false,
+    val cyclistStoppedAtLine: Boolean = false,
+    val clearedPhaseCount: Int = 0,
+    val hadIntersectionError: Boolean = false,
+    val intersectionFeedback: String? = null,
+    val intersectionFeedbackIsError: Boolean = false
+)
+
 @Composable
 private fun StageRunnerView(
     key: String,
@@ -790,30 +803,30 @@ private fun StageRunnerView(
     var showedCheckpointIntro by remember(key) { mutableStateOf(checkpointOnly) }
     var showingCheckpointIntroCard by remember(key) { mutableStateOf(false) }
 
-    // Per-step interactive state
-    var selectedChoiceId by remember(key, queueIndex) { mutableStateOf<String?>(null) }
-    var selectedTrueFalse by remember(key, queueIndex) { mutableStateOf<Boolean?>(null) }
-    var selectedSignId by remember(key, queueIndex) { mutableStateOf<String?>(null) }
-    var stepSubmitted by remember(key, queueIndex) { mutableStateOf(false) }
-    var stepCorrect by remember(key, queueIndex) { mutableStateOf(false) }
+    // Preserved per-step answer state so navigating back restores previous answers without double-scoring
+    var stepAnswers by remember(key) { mutableStateOf<Map<Int, RecordedStepAnswer>>(emptyMap()) }
+    var gradedIndices by remember(key) { mutableStateOf<Set<Int>>(emptySet()) }
 
-    // Intersection challenge state
-    var cyclistStoppedAtLine by remember(key, queueIndex) { mutableStateOf(false) }
-    var clearedPhaseCount by remember(key, queueIndex) { mutableIntStateOf(0) }
-    var hadIntersectionError by remember(key, queueIndex) { mutableStateOf(false) }
+    // Transient intersection animation/hint state
     var wrongAttemptTick by remember(key, queueIndex) { mutableIntStateOf(0) }
     var lastWrongParticipantId by remember(key, queueIndex) { mutableStateOf<String?>(null) }
-    var intersectionFeedback by remember(key, queueIndex) { mutableStateOf<String?>(null) }
-    var intersectionFeedbackIsError by remember(key, queueIndex) { mutableStateOf(false) }
     var showHintOverlay by remember(key, queueIndex) { mutableStateOf(false) }
     var replayStepIndex by remember(key, queueIndex) { mutableStateOf<Int?>(null) }
     var replayStepTrigger by remember(key, queueIndex) { mutableIntStateOf(0) }
 
     val currentItem = queue.getOrNull(queueIndex)
+    val currentAnswer = stepAnswers[queueIndex] ?: RecordedStepAnswer()
     val totalCheckpoints = stage.checkpointCount
     val progressFraction = if (finished) 1f else (queueIndex.toFloat() / queue.size.coerceAtLeast(1).toFloat())
 
-    fun registerGradedResult(item: QueuedStep, isCorrect: Boolean) {
+    fun updateAnswer(index: Int, transform: (RecordedStepAnswer) -> RecordedStepAnswer) {
+        val prev = stepAnswers[index] ?: RecordedStepAnswer()
+        stepAnswers = stepAnswers + (index to transform(prev))
+    }
+
+    fun registerGradedResult(index: Int, item: QueuedStep, isCorrect: Boolean) {
+        if (index in gradedIndices) return
+        gradedIndices = gradedIndices + index
         if (isCorrect) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             currentStreak++
@@ -827,6 +840,15 @@ private fun StageRunnerView(
             if (item.step.isCheckpoint && !item.isRetry && item.step !is StageStep.IntersectionChallenge) {
                 queue = queue + QueuedStep(item.step, isRetry = true)
             }
+        }
+    }
+
+    fun goBackOneStep() {
+        if (showingCheckpointIntroCard) {
+            showingCheckpointIntroCard = false
+            queueIndex = (queueIndex - 1).coerceAtLeast(0)
+        } else if (queueIndex > 0) {
+            queueIndex--
         }
     }
 
@@ -847,6 +869,10 @@ private fun StageRunnerView(
             }
             queueIndex = nextIndex
         }
+    }
+
+    BackHandler(enabled = !finished && (showingCheckpointIntroCard || queueIndex > 0)) {
+        goBackOneStep()
     }
 
     Column(
@@ -890,6 +916,7 @@ private fun StageRunnerView(
         } else if (showingCheckpointIntroCard) {
             CheckpointIntroCard(
                 checkpointCount = totalCheckpoints,
+                onBack = ::goBackOneStep,
                 onStart = { showingCheckpointIntroCard = false }
             )
         } else if (currentItem != null) {
@@ -934,13 +961,20 @@ private fun StageRunnerView(
             AnimatedContent(
                 targetState = queueIndex to currentItem,
                 transitionSpec = {
-                    (slideInHorizontally { it / 4 } + fadeIn(tween(220))) togetherWith
-                        (slideOutHorizontally { -it / 4 } + fadeOut(tween(180)))
+                    val forward = targetState.first >= initialState.first
+                    if (forward) {
+                        (slideInHorizontally { it / 4 } + fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally { -it / 4 } + fadeOut(tween(180)))
+                    } else {
+                        (slideInHorizontally { -it / 4 } + fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally { it / 4 } + fadeOut(tween(180)))
+                    }
                 },
                 modifier = Modifier.weight(1f),
                 label = "stage_step_transition"
             ) { (animatedIndex, animatedItem) ->
                 val isActiveStep = animatedIndex == queueIndex
+                val ans = stepAnswers[animatedIndex] ?: RecordedStepAnswer()
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -963,16 +997,16 @@ private fun StageRunnerView(
                         is StageStep.ChoiceQuestion -> {
                             ChoiceStepContent(
                                 step = step,
-                                selectedOptionId = if (isActiveStep) selectedChoiceId else null,
-                                submitted = if (isActiveStep) stepSubmitted else false,
-                                isCorrect = if (isActiveStep) stepCorrect else false,
+                                selectedOptionId = ans.selectedChoiceId,
+                                submitted = ans.submitted,
+                                isCorrect = ans.isCorrect,
                                 onSelectOption = { optId ->
-                                    if (isActiveStep && !stepSubmitted) {
-                                        selectedChoiceId = optId
+                                    if (isActiveStep && !ans.submitted) {
                                         val ok = optId == step.correctOptionId
-                                        stepCorrect = ok
-                                        stepSubmitted = true
-                                        registerGradedResult(animatedItem, ok)
+                                        updateAnswer(animatedIndex) {
+                                            it.copy(selectedChoiceId = optId, submitted = true, isCorrect = ok)
+                                        }
+                                        registerGradedResult(animatedIndex, animatedItem, ok)
                                     }
                                 },
                                 onNext = { if (isActiveStep) advanceOrFinish() }
@@ -982,16 +1016,16 @@ private fun StageRunnerView(
                         is StageStep.TrueFalseQuestion -> {
                             TrueFalseStepContent(
                                 step = step,
-                                selectedValue = if (isActiveStep) selectedTrueFalse else null,
-                                submitted = if (isActiveStep) stepSubmitted else false,
-                                isCorrect = if (isActiveStep) stepCorrect else false,
+                                selectedValue = ans.selectedTrueFalse,
+                                submitted = ans.submitted,
+                                isCorrect = ans.isCorrect,
                                 onSelect = { value ->
-                                    if (isActiveStep && !stepSubmitted) {
-                                        selectedTrueFalse = value
+                                    if (isActiveStep && !ans.submitted) {
                                         val ok = value == step.statementIsTrue
-                                        stepCorrect = ok
-                                        stepSubmitted = true
-                                        registerGradedResult(animatedItem, ok)
+                                        updateAnswer(animatedIndex) {
+                                            it.copy(selectedTrueFalse = value, submitted = true, isCorrect = ok)
+                                        }
+                                        registerGradedResult(animatedIndex, animatedItem, ok)
                                     }
                                 },
                                 onNext = { if (isActiveStep) advanceOrFinish() }
@@ -1001,16 +1035,16 @@ private fun StageRunnerView(
                         is StageStep.FindSignQuestion -> {
                             FindSignStepContent(
                                 step = step,
-                                selectedSignId = if (isActiveStep) selectedSignId else null,
-                                submitted = if (isActiveStep) stepSubmitted else false,
-                                isCorrect = if (isActiveStep) stepCorrect else false,
+                                selectedSignId = ans.selectedSignId,
+                                submitted = ans.submitted,
+                                isCorrect = ans.isCorrect,
                                 onPickSign = { signId ->
-                                    if (isActiveStep && !stepSubmitted) {
-                                        selectedSignId = signId
+                                    if (isActiveStep && !ans.submitted) {
                                         val ok = signId == step.correctSignId
-                                        stepCorrect = ok
-                                        stepSubmitted = true
-                                        registerGradedResult(animatedItem, ok)
+                                        updateAnswer(animatedIndex) {
+                                            it.copy(selectedSignId = signId, submitted = true, isCorrect = ok)
+                                        }
+                                        registerGradedResult(animatedIndex, animatedItem, ok)
                                     }
                                 },
                                 onNext = { if (isActiveStep) advanceOrFinish() }
@@ -1037,52 +1071,72 @@ private fun StageRunnerView(
                             } else {
                                 val requiresStop = TurnOrderGameEngine.requiresStopBeforeMoving(scenario)
                                 val totalPhases = TurnOrderGameEngine.totalPhases(scenario)
-                                val clearedOrder = TurnOrderGameEngine.clearedOrderByParticipant(scenario, clearedPhaseCount)
+                                val clearedOrder = TurnOrderGameEngine.clearedOrderByParticipant(scenario, ans.clearedPhaseCount)
                                 val dynamicPrompt = TurnOrderGameEngine.currentPrompt(
                                     scenario = scenario,
-                                    stoppedAtLine = cyclistStoppedAtLine,
-                                    clearedPhaseCount = clearedPhaseCount
+                                    stoppedAtLine = ans.cyclistStoppedAtLine,
+                                    clearedPhaseCount = ans.clearedPhaseCount
                                 )
 
                                 fun handleStop() {
-                                    if (!isActiveStep || stepSubmitted) return
-                                    val outcome = TurnOrderGameEngine.evaluateStop(scenario, cyclistStoppedAtLine)
+                                    if (!isActiveStep || ans.submitted) return
+                                    val outcome = TurnOrderGameEngine.evaluateStop(scenario, ans.cyclistStoppedAtLine)
                                     if (outcome.isCorrect) {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        cyclistStoppedAtLine = true
                                         lastWrongParticipantId = null
-                                        intersectionFeedback = outcome.feedbackPl
-                                        intersectionFeedbackIsError = false
+                                        updateAnswer(animatedIndex) {
+                                            it.copy(
+                                                cyclistStoppedAtLine = true,
+                                                intersectionFeedback = outcome.feedbackPl,
+                                                intersectionFeedbackIsError = false
+                                            )
+                                        }
                                     }
                                 }
 
                                 fun handlePick(participantId: String) {
-                                    if (!isActiveStep || stepSubmitted) return
+                                    if (!isActiveStep || ans.submitted) return
                                     val outcome = TurnOrderGameEngine.evaluateParticipantPick(
                                         scenario = scenario,
-                                        stoppedAtLine = cyclistStoppedAtLine,
-                                        clearedPhaseCount = clearedPhaseCount,
+                                        stoppedAtLine = ans.cyclistStoppedAtLine,
+                                        clearedPhaseCount = ans.clearedPhaseCount,
                                         participantId = participantId
                                     )
                                     if (outcome.isCorrect) {
-                                        clearedPhaseCount = outcome.nextClearedPhaseCount
                                         lastWrongParticipantId = null
-                                        intersectionFeedback = outcome.feedbackPl
-                                        intersectionFeedbackIsError = false
                                         if (outcome.completedScenario) {
-                                            stepSubmitted = true
-                                            stepCorrect = !hadIntersectionError
+                                            val flawless = !ans.hadIntersectionError
+                                            updateAnswer(animatedIndex) {
+                                                it.copy(
+                                                    clearedPhaseCount = outcome.nextClearedPhaseCount,
+                                                    submitted = true,
+                                                    isCorrect = flawless,
+                                                    intersectionFeedback = outcome.feedbackPl,
+                                                    intersectionFeedbackIsError = false
+                                                )
+                                            }
                                             onScenarioCompleted(scenario.id)
-                                            registerGradedResult(animatedItem, !hadIntersectionError)
+                                            registerGradedResult(animatedIndex, animatedItem, flawless)
                                         } else {
+                                            updateAnswer(animatedIndex) {
+                                                it.copy(
+                                                    clearedPhaseCount = outcome.nextClearedPhaseCount,
+                                                    intersectionFeedback = outcome.feedbackPl,
+                                                    intersectionFeedbackIsError = false
+                                                )
+                                            }
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         }
                                     } else {
-                                        hadIntersectionError = true
                                         wrongAttemptTick++
                                         lastWrongParticipantId = participantId
-                                        intersectionFeedback = outcome.feedbackPl
-                                        intersectionFeedbackIsError = true
+                                        updateAnswer(animatedIndex) {
+                                            it.copy(
+                                                hadIntersectionError = true,
+                                                intersectionFeedback = outcome.feedbackPl,
+                                                intersectionFeedbackIsError = true
+                                            )
+                                        }
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     }
                                 }
@@ -1096,9 +1150,9 @@ private fun StageRunnerView(
 
                                 OrderStepTracker(
                                     requiresStop = requiresStop,
-                                    stoppedAtLine = cyclistStoppedAtLine,
+                                    stoppedAtLine = ans.cyclistStoppedAtLine,
                                     totalPhases = totalPhases,
-                                    clearedPhaseCount = clearedPhaseCount,
+                                    clearedPhaseCount = ans.clearedPhaseCount,
                                     onReplayStep = { idx ->
                                         replayStepIndex = idx
                                         replayStepTrigger++
@@ -1108,10 +1162,10 @@ private fun StageRunnerView(
                                 InteractiveIntersectionMap(
                                     spec = scenario.diagram,
                                     requiresStop = requiresStop,
-                                    stoppedAtLine = cyclistStoppedAtLine,
-                                    clearedPhaseCount = clearedPhaseCount,
+                                    stoppedAtLine = ans.cyclistStoppedAtLine,
+                                    clearedPhaseCount = ans.clearedPhaseCount,
                                     clearedOrderByParticipant = clearedOrder,
-                                    completed = stepSubmitted,
+                                    completed = ans.submitted,
                                     wrongAttemptTick = wrongAttemptTick,
                                     lastWrongParticipantId = lastWrongParticipantId,
                                     showHintOverlay = showHintOverlay,
@@ -1121,7 +1175,7 @@ private fun StageRunnerView(
                                     onParticipantTapped = ::handlePick
                                 )
 
-                                if (!stepSubmitted) {
+                                if (!ans.submitted) {
                                     Surface(
                                         color = BrandColors.BlueTint,
                                         shape = RoundedCornerShape(14.dp),
@@ -1154,19 +1208,19 @@ private fun StageRunnerView(
                                         if (requiresStop) {
                                             OutlinedButton(
                                                 onClick = ::handleStop,
-                                                enabled = !cyclistStoppedAtLine,
+                                                enabled = !ans.cyclistStoppedAtLine,
                                                 shape = RoundedCornerShape(14.dp),
                                                 border = BorderStroke(
                                                     1.5.dp,
-                                                    if (cyclistStoppedAtLine) BrandColors.Forest else BrandColors.ErrorInk
+                                                    if (ans.cyclistStoppedAtLine) BrandColors.Forest else BrandColors.ErrorInk
                                                 ),
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .sizeIn(minHeight = 44.dp)
                                             ) {
                                                 Text(
-                                                    text = if (cyclistStoppedAtLine) "STOP ✓" else "🛑 STOP",
-                                                    color = if (cyclistStoppedAtLine) BrandColors.Forest else BrandColors.ErrorInk,
+                                                    text = if (ans.cyclistStoppedAtLine) "STOP ✓" else "🛑 STOP",
+                                                    color = if (ans.cyclistStoppedAtLine) BrandColors.Forest else BrandColors.ErrorInk,
                                                     fontWeight = FontWeight.ExtraBold
                                                 )
                                             }
@@ -1184,21 +1238,21 @@ private fun StageRunnerView(
                                     }
                                 }
 
-                                if (intersectionFeedback != null) {
+                                if (ans.intersectionFeedback != null) {
                                     InfoBlockCard(
                                         title = when {
-                                            stepSubmitted && !hadIntersectionError -> "Bezbłędny przejazd!"
-                                            stepSubmitted -> "Dobrze, udało się!"
-                                            intersectionFeedbackIsError -> "Spróbuj jeszcze raz"
+                                            ans.submitted && !ans.hadIntersectionError -> "Bezbłędny przejazd!"
+                                            ans.submitted -> "Dobrze, udało się!"
+                                            ans.intersectionFeedbackIsError -> "Spróbuj jeszcze raz"
                                             else -> "Świetny ruch!"
                                         },
-                                        body = if (stepSubmitted) scenario.explanationPl else intersectionFeedback!!,
-                                        accentColor = if (intersectionFeedbackIsError && !stepSubmitted) BrandColors.ErrorInk else BrandColors.Forest,
-                                        containerColor = if (intersectionFeedbackIsError && !stepSubmitted) BrandColors.ErrorBg else BrandColors.GreenTint
+                                        body = if (ans.submitted) scenario.explanationPl else ans.intersectionFeedback,
+                                        accentColor = if (ans.intersectionFeedbackIsError && !ans.submitted) BrandColors.ErrorInk else BrandColors.Forest,
+                                        containerColor = if (ans.intersectionFeedbackIsError && !ans.submitted) BrandColors.ErrorBg else BrandColors.GreenTint
                                     )
                                 }
 
-                                if (stepSubmitted) {
+                                if (ans.submitted) {
                                     Button(
                                         onClick = { if (isActiveStep) advanceOrFinish() },
                                         colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
@@ -1217,6 +1271,49 @@ private fun StageRunnerView(
                     Spacer(modifier = Modifier.height(14.dp))
                 }
             }
+
+            // Pinned step navigation bar (Wstecz / Dalej)
+            val canGoNext = currentItem.step is StageStep.TheoryCard || currentAnswer.submitted
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = ::goBackOneStep,
+                    enabled = queueIndex > 0,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(
+                        1.5.dp,
+                        if (queueIndex > 0) BrandColors.Forest.copy(alpha = 0.55f) else BrandColors.CardBorder
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .sizeIn(minHeight = 48.dp)
+                ) {
+                    Text(
+                        text = "← Wstecz",
+                        color = if (queueIndex > 0) BrandColors.ForestDark else BrandColors.MutedInk,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Button(
+                    onClick = ::advanceOrFinish,
+                    enabled = canGoNext,
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .sizeIn(minHeight = 48.dp)
+                ) {
+                    Text(
+                        text = if (queueIndex == queue.lastIndex) "Zakończ →" else "Dalej →",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
     }
 }
@@ -1224,6 +1321,7 @@ private fun StageRunnerView(
 @Composable
 private fun CheckpointIntroCard(
     checkpointCount: Int,
+    onBack: () -> Unit,
     onStart: () -> Unit
 ) {
     Column(
@@ -1272,6 +1370,15 @@ private fun CheckpointIntroCard(
                         .sizeIn(minHeight = 52.dp)
                 ) {
                     Text("Zaczynam sprawdzian →", fontWeight = FontWeight.ExtraBold)
+                }
+                OutlinedButton(
+                    onClick = onBack,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .sizeIn(minHeight = 48.dp)
+                ) {
+                    Text("← Wstecz", fontWeight = FontWeight.Bold)
                 }
             }
         }
