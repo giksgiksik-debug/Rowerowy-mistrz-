@@ -53,6 +53,7 @@ import pl.rowerowymistrz.app.domain.education.DiagramParticipant
 import pl.rowerowymistrz.app.domain.education.IntersectionCatalog
 import pl.rowerowymistrz.app.domain.education.IntersectionCategory
 import pl.rowerowymistrz.app.domain.education.IntersectionScenario
+import pl.rowerowymistrz.app.domain.education.PriorityRoadPattern
 import pl.rowerowymistrz.app.domain.education.TurnOrderGameEngine
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
 import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
@@ -79,6 +80,10 @@ fun IntersectionLearningScreen(
     var feedbackMessage by rememberSaveable(selectedScenarioId) { mutableStateOf<String?>(null) }
     var feedbackIsError by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
     var showSituationDetails by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
+    var showHintOverlay by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
+    var inspectedAnySign by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
+    var replayStepIndex by rememberSaveable(selectedScenarioId) { mutableStateOf<Int?>(null) }
+    var replayStepTrigger by rememberSaveable(selectedScenarioId) { mutableIntStateOf(0) }
 
     val selectedScenario = scenarios.firstOrNull { it.id == selectedScenarioId }
 
@@ -242,12 +247,16 @@ fun IntersectionLearningScreen(
                     }
                 }
 
-                // Compact step tracker: [STOP] -> [1.] -> [2.] -> [3.]
+                // Interactive step tracker: tap completed pills (1., 2., 3.) to replay that exact vehicle!
                 OrderStepTracker(
                     requiresStop = requiresStop,
                     stoppedAtLine = cyclistStoppedAtLine,
                     totalPhases = totalPhases,
-                    clearedPhaseCount = clearedPhaseCount
+                    clearedPhaseCount = clearedPhaseCount,
+                    onReplayStep = { stepIdx ->
+                        replayStepIndex = stepIdx
+                        replayStepTrigger++
+                    }
                 )
 
                 InteractiveIntersectionMap(
@@ -259,11 +268,55 @@ fun IntersectionLearningScreen(
                     completed = scenarioSolved,
                     wrongAttemptTick = wrongAttemptTick,
                     lastWrongParticipantId = lastWrongParticipantId,
+                    showHintOverlay = showHintOverlay,
+                    externalReplayStepIndex = replayStepIndex,
+                    externalReplayTrigger = replayStepTrigger,
                     onStopTapped = ::handleStopTap,
-                    onParticipantTapped = ::handleParticipantPick
+                    onParticipantTapped = ::handleParticipantPick,
+                    onSignInspected = { inspectedAnySign = true }
                 )
 
                 if (!scenarioSolved) {
+                    val hasRightHandRule = selectedScenario.diagram.priorityPattern == PriorityRoadPattern.NONE_EQUAL ||
+                        selectedScenario.diagram.priorityPattern == PriorityRoadPattern.BENT_SOUTH_TO_EAST
+                    val hasSignsOrSignals = selectedScenario.diagram.signs.isNotEmpty() || selectedScenario.diagram.signals.isNotEmpty()
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilterChip(
+                            selected = showHintOverlay,
+                            onClick = { showHintOverlay = !showHintOverlay },
+                            label = {
+                                Text(
+                                    text = if (hasRightHandRule) {
+                                        if (showHintOverlay) "✓ Prawa ręka" else "👁 Sprawdź prawą rękę"
+                                    } else {
+                                        if (showHintOverlay) "✓ Pierwszeństwo" else "👁 Podświetl pierwszeństwo"
+                                    },
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        )
+                        if (hasSignsOrSignals && !inspectedAnySign) {
+                            Surface(
+                                color = BrandColors.YellowTint,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, BrandColors.Sunflower)
+                            ) {
+                                Text(
+                                    text = "🔍 Dotknij znaku!",
+                                    color = BrandColors.AmberAccent,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+
                     Surface(
                         color = BrandColors.BlueTint,
                         shape = RoundedCornerShape(16.dp),
@@ -420,6 +473,9 @@ fun IntersectionLearningScreen(
                                 lastWrongParticipantId = null
                                 feedbackMessage = null
                                 feedbackIsError = false
+                                showHintOverlay = false
+                                replayStepIndex = null
+                                replayStepTrigger = 0
                             },
                             modifier = Modifier
                                 .weight(1f)
@@ -459,7 +515,8 @@ private fun OrderStepTracker(
     requiresStop: Boolean,
     stoppedAtLine: Boolean,
     totalPhases: Int,
-    clearedPhaseCount: Int
+    clearedPhaseCount: Int,
+    onReplayStep: (Int) -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -481,6 +538,7 @@ private fun OrderStepTracker(
                 label = if (done) "${idx + 1}. ✓" else "${idx + 1}.",
                 done = done,
                 active = active,
+                onClick = if (done) ({ onReplayStep(idx) }) else null,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -492,6 +550,7 @@ private fun StepPill(
     label: String,
     done: Boolean,
     active: Boolean,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val bg = when {
@@ -504,11 +563,16 @@ private fun StepPill(
         active -> BrandColors.Ink
         else -> BrandColors.MutedInk
     }
+    val clickMod = if (onClick != null) {
+        Modifier.clickable(role = Role.Button, onClickLabel = "Odtwórz krok $label", onClick = onClick)
+    } else {
+        Modifier
+    }
     Surface(
         color = bg,
         shape = RoundedCornerShape(50),
         border = BorderStroke(1.dp, if (active) BrandColors.AmberAccent else Color.Transparent),
-        modifier = modifier
+        modifier = modifier.clip(RoundedCornerShape(50)).then(clickMod)
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),

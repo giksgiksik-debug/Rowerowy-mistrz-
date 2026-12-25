@@ -130,6 +130,12 @@ internal fun participantAccentColor(participant: DiagramParticipant): Color = wh
  * Clean 2D top-down interactive intersection map designed for turn-by-turn
  * right-of-way gameplay: tap STOP (when required), then tap participants in order (1., 2., 3.).
  */
+private data class SignTooltipData(
+    val codes: List<String>,
+    val title: String,
+    val tip: String
+)
+
 @Composable
 internal fun InteractiveIntersectionMap(
     spec: IntersectionDiagramSpec,
@@ -140,18 +146,24 @@ internal fun InteractiveIntersectionMap(
     completed: Boolean,
     wrongAttemptTick: Int,
     lastWrongParticipantId: String?,
+    showHintOverlay: Boolean = false,
+    externalReplayStepIndex: Int? = null,
+    externalReplayTrigger: Int = 0,
     onStopTapped: () -> Unit,
     onParticipantTapped: (String) -> Unit,
+    onSignInspected: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var replayTrigger by remember(spec) { mutableIntStateOf(0) }
-    var inspectedSignInfo by remember(spec) { mutableStateOf<String?>(null) }
+    var inspectedTooltip by remember(spec) { mutableStateOf<SignTooltipData?>(null) }
+    var inspectedKeys by remember(spec) { mutableStateOf<Set<String>>(emptySet()) }
 
     val phaseProgress = remember(spec) { Animatable(0f) }
     val stopProgress = remember(spec) { Animatable(0f) }
     val wrongShake = remember(spec) { Animatable(0f) }
     var activePhaseIndex by remember(spec) { mutableIntStateOf(-1) }
     var lastAnimatedClearedCount by remember(spec) { mutableIntStateOf(clearedPhaseCount) }
+    var isSingleStepReplay by remember(spec) { mutableStateOf(false) }
 
     val pulseTransition = rememberInfiniteTransition(label = "map_pulse")
     val pulse by pulseTransition.animateFloat(
@@ -163,6 +175,16 @@ internal fun InteractiveIntersectionMap(
         ),
         label = "pulse_value"
     )
+    val blinker by pulseTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 480),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "turn_blinker"
+    )
+    val blinkOn = blinker > 0.45f
 
     // Animate cyclist pulling up to the stop line when STOP is confirmed
     LaunchedEffect(spec, stoppedAtLine) {
@@ -177,10 +199,11 @@ internal fun InteractiveIntersectionMap(
     LaunchedEffect(wrongAttemptTick) {
         if (wrongAttemptTick > 0) {
             wrongShake.snapTo(0f)
-            wrongShake.animateTo(1f, tween(durationMillis = 110))
-            wrongShake.animateTo(-1f, tween(durationMillis = 110))
-            wrongShake.animateTo(0.6f, tween(durationMillis = 90))
-            wrongShake.animateTo(0f, tween(durationMillis = 90))
+            wrongShake.animateTo(1f, tween(durationMillis = 100))
+            wrongShake.animateTo(-1f, tween(durationMillis = 100))
+            wrongShake.animateTo(0.6f, tween(durationMillis = 80))
+            wrongShake.animateTo(-0.3f, tween(durationMillis = 70))
+            wrongShake.animateTo(0f, tween(durationMillis = 70))
         }
     }
 
@@ -190,24 +213,41 @@ internal fun InteractiveIntersectionMap(
         if (clearedPhaseCount == 0) {
             lastAnimatedClearedCount = 0
             activePhaseIndex = -1
+            isSingleStepReplay = false
             phaseProgress.snapTo(0f)
             return@LaunchedEffect
         }
         if (clearedPhaseCount > lastAnimatedClearedCount) {
+            isSingleStepReplay = false
             val targetIdx = (clearedPhaseCount - 1).coerceIn(0, phases.lastIndex)
             activePhaseIndex = targetIdx
             phaseProgress.snapTo(0f)
             phaseProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 920, easing = FastOutSlowInEasing)
             )
             lastAnimatedClearedCount = clearedPhaseCount
         }
     }
 
+    // Single-step replay when user taps a completed pill (1., 2., 3.)
+    LaunchedEffect(spec, externalReplayTrigger) {
+        val target = externalReplayStepIndex
+        if (externalReplayTrigger == 0 || target == null || target !in phases.indices) return@LaunchedEffect
+        isSingleStepReplay = true
+        activePhaseIndex = target
+        phaseProgress.snapTo(0f)
+        delay(80L)
+        phaseProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 950, easing = FastOutSlowInEasing)
+        )
+    }
+
     // Full sequential replay (1 -> 2 -> 3) when the user taps "Powtórz ruch"
     LaunchedEffect(spec, replayTrigger) {
         if (replayTrigger == 0 || phases.isEmpty()) return@LaunchedEffect
+        isSingleStepReplay = false
         for (idx in phases.indices) {
             activePhaseIndex = idx
             phaseProgress.snapTo(0f)
@@ -221,7 +261,7 @@ internal fun InteractiveIntersectionMap(
         lastAnimatedClearedCount = clearedPhaseCount
     }
 
-    val pendingNewPhase = replayTrigger == 0 && clearedPhaseCount > lastAnimatedClearedCount && phases.isNotEmpty()
+    val pendingNewPhase = !isSingleStepReplay && replayTrigger == 0 && clearedPhaseCount > lastAnimatedClearedCount && phases.isNotEmpty()
     val effectiveActiveIndex = if (pendingNewPhase) {
         (clearedPhaseCount - 1).coerceIn(0, phases.lastIndex)
     } else {
@@ -230,11 +270,12 @@ internal fun InteractiveIntersectionMap(
     val effectiveProgress = if (pendingNewPhase) 0f else phaseProgress.value
 
     val activeIds = when {
-        replayTrigger > 0 && activePhaseIndex in phases.indices -> phases[activePhaseIndex]
+        (replayTrigger > 0 || isSingleStepReplay) && activePhaseIndex in phases.indices -> phases[activePhaseIndex]
         effectiveActiveIndex in phases.indices && effectiveProgress < 1f -> phases[effectiveActiveIndex]
         else -> emptySet()
     }
     val finishedIds = when {
+        isSingleStepReplay && activePhaseIndex >= 0 -> phases.take(activePhaseIndex).flatten().toSet()
         replayTrigger > 0 && activePhaseIndex >= 0 -> phases.take(activePhaseIndex).flatten().toSet()
         else -> clearedOrderByParticipant.keys - activeIds
     }
@@ -270,7 +311,10 @@ internal fun InteractiveIntersectionMap(
 
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawTopDownRoadsAndGrass(spec)
-                drawTopDownPriorityRibbon(spec)
+                drawTopDownPriorityRibbon(
+                    spec = spec,
+                    pulseBoost = if (showHintOverlay) (0.75f + 0.25f * pulse) else 1f
+                )
                 drawTopDownTramRails(spec)
                 drawTopDownMarkingsAndCrossings(
                     spec = spec,
@@ -281,6 +325,15 @@ internal fun InteractiveIntersectionMap(
                 )
                 drawTopDownCornerDecor(spec)
 
+                // Interactive right-hand rule sightline hint
+                if (showHintOverlay && !completed) {
+                    drawRightHandHintOverlay(
+                        spec = spec,
+                        curves = curves,
+                        clearedIds = clearedOrderByParticipant.keys
+                    )
+                }
+
                 // Draw trajectory arrows underneath vehicles
                 spec.participants.forEach { participant ->
                     val curve = curves[participant.id] ?: return@forEach
@@ -290,6 +343,18 @@ internal fun InteractiveIntersectionMap(
                             curve = curve,
                             color = participantAccentColor(participant),
                             emphasize = participant.isUserCyclist || participant.id in activeIds
+                        )
+                    }
+                }
+
+                // Celebration burst + fading trail behind launching participant
+                spec.participants.forEach { participant ->
+                    val curve = curves[participant.id] ?: return@forEach
+                    if (participant.id in activeIds && effectiveProgress > 0f && effectiveProgress < 1f) {
+                        drawLaunchBurst(
+                            curve = curve,
+                            progress = effectiveProgress,
+                            color = participantAccentColor(participant)
                         )
                     }
                 }
@@ -316,7 +381,8 @@ internal fun InteractiveIntersectionMap(
                             shakeOffsetX = shakePx,
                             showSelectableRing = waitingSelectable && !isActive,
                             showWrongRing = isShaking,
-                            pulse = pulse
+                            pulse = pulse,
+                            blinkOn = blinkOn
                         )
                     }
                 }
@@ -328,6 +394,13 @@ internal fun InteractiveIntersectionMap(
                 val codes = sign.code.split(" + ").map { it.trim() }.filter { it.isNotEmpty() }
                 val signSize = 36.dp
                 val boxHeight = (codes.size * 38).dp.coerceAtLeast(48.dp)
+                val signKey = "sign:${sign.approach.name}:${sign.code}"
+                val isInspected = signKey in inspectedKeys
+                val borderColor = when {
+                    isInspected -> BrandColors.Forest.copy(alpha = 0.55f)
+                    showHintOverlay -> PriorityGold
+                    else -> BrandColors.BlueAccent.copy(alpha = 0.55f + 0.35f * (pulse - 0.85f).coerceAtLeast(0f))
+                }
 
                 Box(
                     modifier = Modifier
@@ -339,10 +412,12 @@ internal fun InteractiveIntersectionMap(
                         }
                         .size(width = 48.dp, height = boxHeight)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.88f))
-                        .border(1.dp, BrandColors.CardBorder, RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.94f))
+                        .border(if (isInspected) 1.5.dp else 2.dp, borderColor, RoundedCornerShape(12.dp))
                         .clickable(role = Role.Button, onClickLabel = "Sprawdź znak ${sign.code}") {
-                            inspectedSignInfo = describeSignCodes(codes)
+                            inspectedKeys = inspectedKeys + signKey
+                            onSignInspected()
+                            inspectedTooltip = buildSignTooltip(codes)
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -366,6 +441,7 @@ internal fun InteractiveIntersectionMap(
             // Traffic lights in clean corner grass spots (tap to inspect state)
             spec.signals.forEach { signal ->
                 val anchor = signCornerPos(signal.approach)
+                val sigKey = "signal:${signal.approach.name}"
                 TopDownTrafficLight(
                     signal = signal,
                     modifier = Modifier.offset {
@@ -375,10 +451,20 @@ internal fun InteractiveIntersectionMap(
                         )
                     },
                     onClick = {
-                        inspectedSignInfo = if (signal.hasGreenArrowRight) {
-                            "S-2 (zielona strzałka): najpierw zatrzymaj się przed sygnalizatorem, ustąp pieszym i innym pojazdom, potem skręć w prawo."
+                        inspectedKeys = inspectedKeys + sigKey
+                        onSignInspected()
+                        inspectedTooltip = if (signal.hasGreenArrowRight) {
+                            SignTooltipData(
+                                codes = listOf("S-2"),
+                                title = "Sygnalizator S-2 (zielona strzałka)",
+                                tip = "Najpierw całkowicie zatrzymaj się przed linią, ustąp pieszym i innym pojazdom, potem skręć w prawo."
+                            )
                         } else {
-                            "Sygnalizator S-1: ${signal.stateLabelPl}."
+                            SignTooltipData(
+                                codes = listOf("S-1"),
+                                title = "Sygnalizator S-1",
+                                tip = signal.stateLabelPl
+                            )
                         }
                     }
                 )
@@ -477,23 +563,60 @@ internal fun InteractiveIntersectionMap(
                 }
             }
 
-            // Optional tooltip when child taps a sign or signal
-            if (inspectedSignInfo != null) {
+            // Rich floating tooltip card when child taps a sign or signal
+            if (inspectedTooltip != null) {
+                val tipData = inspectedTooltip!!
                 Surface(
-                    color = BrandColors.Ink.copy(alpha = 0.94f),
-                    shape = RoundedCornerShape(14.dp),
-                    shadowElevation = 4.dp,
+                    color = BrandColors.White,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.5.dp, BrandColors.BlueAccent),
+                    shadowElevation = 6.dp,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(10.dp)
-                        .clickable { inspectedSignInfo = null }
+                        .padding(horizontal = 10.dp, vertical = 10.dp)
+                        .fillMaxWidth()
+                        .clickable { inspectedTooltip = null }
                 ) {
-                    Text(
-                        text = "${inspectedSignInfo!!}  ✕",
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        val firstCode = tipData.codes.firstOrNull()
+                        if (firstCode != null && RoadSignSvgAssets.pathFor(firstCode) != null) {
+                            RoadSignSvg(
+                                assetKey = RoadSignSvgAssets.pathFor(firstCode),
+                                contentDescription = tipData.title,
+                                plateColor = BrandColors.SignPlateBg,
+                                contentPadding = 2.dp,
+                                modifier = Modifier.size(38.dp)
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = tipData.title,
+                                color = BrandColors.Ink,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                text = tipData.tip,
+                                color = BrandColors.MutedInk,
+                                style = MaterialTheme.typography.labelSmall,
+                                lineHeight = 15.sp
+                            )
+                        }
+                        Text(
+                            text = "✕",
+                            color = BrandColors.MutedInk,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                    }
                 }
             }
         }
@@ -513,10 +636,10 @@ internal fun InteractiveIntersectionMap(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = if (activeNames.isNotBlank() && replayTrigger > 0) {
+                        text = if (activeNames.isNotBlank() && (replayTrigger > 0 || isSingleStepReplay)) {
                             "Kolejność ${activePhaseIndex + 1}/${phases.size}: jedzie $activeNames"
                         } else {
-                            "Kolejność zaliczona — możesz odtworzyć przejazd!"
+                            "Dotknij kroku 1–${phases.size} lub odtwórz cały przejazd!"
                         },
                         color = BrandColors.ForestDark,
                         style = MaterialTheme.typography.labelMedium,
@@ -742,11 +865,18 @@ internal fun IntersectionDiagramCard(
     }
 }
 
-private fun describeSignCodes(codes: List<String>): String {
-    return codes.joinToString(" • ") { code ->
-        val sign = RoadSignLearningCatalog.signs.firstOrNull { it.code == code }
-        if (sign != null) "$code (${sign.namePl})" else code
+private fun buildSignTooltip(codes: List<String>): SignTooltipData {
+    val found = codes.mapNotNull { code ->
+        RoadSignLearningCatalog.signs.firstOrNull { it.code == code }
     }
+    val title = if (found.isNotEmpty()) {
+        found.joinToString(" + ") { "${it.code} (${it.namePl})" }
+    } else {
+        codes.joinToString(" + ")
+    }
+    val tip = found.firstOrNull()?.cyclistActionPl
+        ?: "Obserwuj znaki i dostosuj jazdę do sytuacji na skrzyżowaniu."
+    return SignTooltipData(codes = codes, title = title, tip = tip)
 }
 
 private fun signCornerPos(approach: CompassDirection): Offset = when (approach) {
@@ -945,11 +1075,14 @@ private fun DrawScope.drawRoundaboutDirectionArrows(cx: Float, cy: Float, r: Flo
     }
 }
 
-private fun DrawScope.drawTopDownPriorityRibbon(spec: IntersectionDiagramSpec) {
+private fun DrawScope.drawTopDownPriorityRibbon(
+    spec: IntersectionDiagramSpec,
+    pulseBoost: Float = 1f
+) {
     val w = size.width
     val h = size.height
-    val ribbonWidth = w * 0.018f
-    val gold = PriorityGold.copy(alpha = 0.85f)
+    val ribbonWidth = w * 0.018f * pulseBoost
+    val gold = PriorityGold.copy(alpha = (0.85f * pulseBoost).coerceIn(0f, 1f))
     when (spec.priorityPattern) {
         PriorityRoadPattern.HORIZONTAL_MAIN -> {
             drawLine(gold, Offset(0f, h * (0.5f - ROAD_HALF + 0.01f)), Offset(w, h * (0.5f - ROAD_HALF + 0.01f)), ribbonWidth)
@@ -968,24 +1101,128 @@ private fun DrawScope.drawTopDownPriorityRibbon(spec: IntersectionDiagramSpec) {
             }
             drawPath(
                 bend,
-                color = PriorityGold.copy(alpha = 0.30f),
+                color = PriorityGold.copy(alpha = (0.30f * pulseBoost).coerceIn(0f, 0.5f)),
                 style = Stroke(width = w * (ROAD_HALF * 1.9f), cap = StrokeCap.Butt, join = StrokeJoin.Round)
             )
             drawPath(
                 bend,
                 color = gold,
-                style = Stroke(width = w * 0.028f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                style = Stroke(width = w * 0.028f * pulseBoost, cap = StrokeCap.Round, join = StrokeJoin.Round)
             )
         }
         PriorityRoadPattern.ROUNDABOUT_CIRCULATING -> {
             drawCircle(
-                color = gold.copy(alpha = 0.55f),
+                color = gold.copy(alpha = (0.55f * pulseBoost).coerceIn(0f, 0.95f)),
                 radius = w * (ROUNDABOUT_OUTER_R - 0.014f),
                 center = Offset(w * 0.5f, h * 0.5f),
                 style = Stroke(width = ribbonWidth)
             )
         }
         PriorityRoadPattern.NONE_EQUAL -> Unit
+    }
+}
+
+/**
+ * Draws visual right-hand sightline arcs for waiting vehicles when the learner enables the hint:
+ * bright emerald if their right approach is clear, amber if another vehicle is still on their right.
+ */
+private fun DrawScope.drawRightHandHintOverlay(
+    spec: IntersectionDiagramSpec,
+    curves: Map<String, NormCurve>,
+    clearedIds: Set<String>
+) {
+    if (spec.priorityPattern != PriorityRoadPattern.NONE_EQUAL &&
+        spec.priorityPattern != PriorityRoadPattern.BENT_SOUTH_TO_EAST
+    ) {
+        return
+    }
+    val w = size.width
+    val h = size.height
+    val waiting = spec.participants.filter { it.id !in clearedIds && it.kind != ParticipantKind.PEDESTRIAN }
+    val waitingByApproach = waiting.groupBy { it.from }
+
+    waiting.forEach { participant ->
+        val rightApproach = when (participant.from) {
+            CompassDirection.SOUTH -> CompassDirection.EAST
+            CompassDirection.EAST -> CompassDirection.NORTH
+            CompassDirection.NORTH -> CompassDirection.WEST
+            CompassDirection.WEST -> CompassDirection.SOUTH
+        }
+        val start = curves[participant.id]?.start ?: return@forEach
+        val rightAnchor = when (rightApproach) {
+            CompassDirection.SOUTH -> Offset(0.56f, 0.80f)
+            CompassDirection.EAST -> Offset(0.80f, 0.44f)
+            CompassDirection.NORTH -> Offset(0.44f, 0.20f)
+            CompassDirection.WEST -> Offset(0.20f, 0.56f)
+        }
+        val blocked = waitingByApproach[rightApproach].orEmpty().isNotEmpty()
+        val lineColor = if (blocked) Color(0xFFFFA726) else Color(0xFF2FE06E)
+        val p0 = Offset(start.x * w, start.y * h)
+        val p1 = Offset(rightAnchor.x * w, rightAnchor.y * h)
+        val ctrl = Offset(w * 0.5f, h * 0.5f)
+        val arc = Path().apply {
+            moveTo(p0.x, p0.y)
+            quadraticTo(ctrl.x, ctrl.y, p1.x, p1.y)
+        }
+        drawPath(
+            arc,
+            color = lineColor.copy(alpha = 0.88f),
+            style = Stroke(
+                width = w * 0.015f,
+                cap = StrokeCap.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * 0.025f, w * 0.018f), 0f)
+            )
+        )
+        drawCircle(lineColor, radius = w * 0.024f, center = p1)
+        drawCircle(Color.White, radius = w * 0.010f, center = p1)
+    }
+}
+
+private fun DrawScope.drawLaunchBurst(
+    curve: NormCurve,
+    progress: Float,
+    color: Color
+) {
+    val w = size.width
+    val h = size.height
+    // Fading motion trail behind the moving vehicle
+    val trail = Path().apply {
+        val tailStart = (progress - 0.28f).coerceAtLeast(0f)
+        val sPt = evalNormCurve(curve, tailStart)
+        moveTo(sPt.x * w, sPt.y * h)
+        var step = tailStart + 0.04f
+        while (step <= progress) {
+            val pt = evalNormCurve(curve, step)
+            lineTo(pt.x * w, pt.y * h)
+            step += 0.04f
+        }
+        val endPt = evalNormCurve(curve, progress)
+        lineTo(endPt.x * w, endPt.y * h)
+    }
+    drawPath(
+        trail,
+        color = color.copy(alpha = 0.42f * (1f - progress * 0.5f)),
+        style = Stroke(width = w * 0.036f, cap = StrokeCap.Round)
+    )
+
+    // Expanding celebration ring & sparkle dots at start position
+    if (progress < 0.72f) {
+        val localT = (progress / 0.72f).coerceIn(0f, 1f)
+        val origin = Offset(curve.start.x * w, curve.start.y * h)
+        val alpha = 1f - localT
+        drawCircle(
+            color = Color(0xFF2FE06E).copy(alpha = alpha * 0.75f),
+            radius = w * (0.045f + 0.095f * localT),
+            center = origin,
+            style = Stroke(width = w * 0.012f * alpha.coerceAtLeast(0.15f))
+        )
+        for (i in 0 until 6) {
+            val angle = i * (PI / 3.0) + localT * 0.4
+            val dist = w * (0.055f + 0.085f * localT)
+            val pt = Offset(origin.x + (dist * cos(angle)).toFloat(), origin.y + (dist * sin(angle)).toFloat())
+            val dotColor = if (i % 2 == 0) PriorityGold else Color(0xFF39E67A)
+            drawCircle(dotColor.copy(alpha = alpha), radius = w * 0.016f * (1f - localT * 0.4f), center = pt)
+        }
     }
 }
 
@@ -1137,7 +1374,8 @@ private fun DrawScope.drawTopDownParticipant(
     shakeOffsetX: Float,
     showSelectableRing: Boolean,
     showWrongRing: Boolean,
-    pulse: Float
+    pulse: Float,
+    blinkOn: Boolean = false
 ) {
     val w = size.width
     val h = size.height
@@ -1154,21 +1392,21 @@ private fun DrawScope.drawTopDownParticipant(
     if (showWrongRing) {
         drawCircle(
             color = BrandColors.ErrorInk.copy(alpha = 0.35f),
-            radius = w * 0.088f,
+            radius = w * 0.095f,
             center = center
         )
         drawCircle(
             color = BrandColors.ErrorInk,
-            radius = w * 0.088f,
+            radius = w * 0.095f,
             center = center,
-            style = Stroke(width = w * 0.012f)
+            style = Stroke(width = w * 0.013f)
         )
     } else if (showSelectableRing) {
         drawCircle(
-            color = Color.White.copy(alpha = 0.34f * pulse),
-            radius = w * 0.072f * (0.92f + 0.10f * pulse),
+            color = Color.White.copy(alpha = 0.38f * pulse),
+            radius = w * 0.074f * (0.92f + 0.10f * pulse),
             center = center,
-            style = Stroke(width = w * 0.009f)
+            style = Stroke(width = w * 0.010f)
         )
     }
 
@@ -1217,6 +1455,14 @@ private fun DrawScope.drawTopDownParticipant(
                 drawCircle(CarHeadlight, wid * 0.11f, Offset(center.x + len * 0.44f, center.y + wid * 0.27f))
                 drawCircle(CarTaillight, wid * 0.09f, Offset(center.x - len * 0.45f, center.y - wid * 0.27f))
                 drawCircle(CarTaillight, wid * 0.09f, Offset(center.x - len * 0.45f, center.y + wid * 0.27f))
+
+                // Blinking amber turn signals when turning LEFT (-y) or RIGHT (+y)
+                if (blinkOn && participant.turn != TurnIntent.STRAIGHT) {
+                    val sideY = if (participant.turn == TurnIntent.LEFT) -wid * 0.46f else wid * 0.46f
+                    val blinkColor = Color(0xFFFFB300)
+                    drawCircle(blinkColor.copy(alpha = 0.45f), wid * 0.24f, Offset(center.x + len * 0.36f, center.y + sideY))
+                    drawCircle(blinkColor, wid * 0.12f, Offset(center.x + len * 0.36f, center.y + sideY))
+                }
             }
 
             ParticipantKind.TRAM -> {

@@ -1,8 +1,8 @@
 # Rowerowy Mistrz — Журнал разработки и точка возврата
 
-**Актуально на:** 24 декабря 2026 г.
+**Актуально на:** 25 декабря 2026 г.
 **Рабочая ветка:** `feature/audit-and-completion` (пока не влита в `main`)
-**Последний подтверждённый CI-запуск:** `success` для `602229a` ([Run #51665926273](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/51665926273), артефакт `Rowerowy-Mistrz-debug-apk`, 13 008 130 байт)
+**Последний подтверждённый CI-запуск:** `success` для `e2dc22a` ([Run #51668766255](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/51668766255), артефакт `Rowerowy-Mistrz-debug-apk`, 14 308 849 байт)
 
 ---
 
@@ -67,13 +67,19 @@
     - `IntersectionLearningScreen.kt`: пошаговый трекер (`STOP` → `1.` → `2.` → `3.`), кнопки участников с цветами 1:1 к карте, защита от случайных повторных нажатий, понятные подсказки при ошибке, повтор анимации и подробное правовое объяснение после финала.
     - `IntersectionCatalogTest.kt`: добавлен тест `turnOrderGameEngineHandlesThreeParticipantsAndStopPrerequisite()`.
 
-11. **Единый пластилиновый 3D-стиль иллюстраций (локально, не проверено в CI / на устройстве до push)**
+11. **Единый пластилиновый 3D-стиль иллюстраций (`e2dc22a`, CI `#51668766255` — `success`, артефакт `Rowerowy-Mistrz-debug-apk`, `14 308 849` Б)**
     - Сгенерированы и добавлены в `app/src/main/res/drawable-nodpi/`:
       - `module_intersections_3d.jpg` (461 КБ) — 3D-мини-диорама перекрёстка со светофором, синим авто и мятным велосипедом;
       - `module_practice_test_3d.jpg` (425 КБ) — 3D-планшет теста с галочкой и жёлтым карандашом;
       - `celebration_trophy_3d.jpg` (440 КБ) — 3D-кубок победителя со звёздами.
     - `AppIllustrations.kt`: `ModuleVectorIcon` полностью переведён на единые 3D-рендеры (`module_signs_3d`, `module_intersections_3d`, `module_practice_test_3d`), добавлен `CelebrationTrophyIllustration`.
     - `HomeScreen.kt`, `RoadSignLearningScreen.kt`, `IntersectionLearningScreen.kt`, `PracticeTestScreen.kt`: кубок используется на карточке ранга и всех экранах результатов/завершения; карточки модулей увеличены до `72.dp` с аккуратной рамкой.
+
+12. **Красочные награды и повышенная интерактивность перекрёстков (локально, не проверено в CI до push)**
+    - `AppIllustrations.kt`: каждая из 7 отрывных наград (`BadgeKind`) получила уникальную яркую палитру (изумруд, голубой, коралл, фиолетовый, бирюза, маджента, золото), глянцевый 3D-медальон с бликом, искры и собственную эмблему; добавлен `BadgeDetailDialog` при нажатии на любую отметку.
+    - `HomeScreen.kt`: карточки наград стали кликабельными и открывают `BadgeDetailDialog`.
+    - `IntersectionDiagram.kt`: добавлены мигающие поворотники на поворачивающих автомобилях, пульсирующие синие рамки неизученных знаков/светофоров, карточка подсказки со знаком SVG и советом `cyclistActionPl`, режим визуальной подсказки (`👁 Sprawdź prawą rękę` с зелёными/янтарными дугами и пульсацией главной дороги), шлейф и праздничный всплеск при правильном выборе, усиленная тряска при ошибке и повтор отдельного шага по нажатию на `1. ✓`/`2. ✓`/`3. ✓`.
+    - `IntersectionLearningScreen.kt`: добавлены переключатель подсказки, бейдж `🔍 Dotknij znaku!` и кликабельные пилюли пройденных шагов в `OrderStepTracker`.
 
 ---
 

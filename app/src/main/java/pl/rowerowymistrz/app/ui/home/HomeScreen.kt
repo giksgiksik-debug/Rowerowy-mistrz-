@@ -36,6 +36,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +60,7 @@ import pl.rowerowymistrz.app.domain.progress.NextStudyRecommendation
 import pl.rowerowymistrz.app.domain.progress.RankProgress
 import pl.rowerowymistrz.app.domain.progress.RecommendedActionArea
 import pl.rowerowymistrz.app.ui.components.AchievementBadgeSticker
+import pl.rowerowymistrz.app.ui.components.BadgeDetailDialog
 import pl.rowerowymistrz.app.ui.components.CelebrationStarBurst
 import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
 import pl.rowerowymistrz.app.ui.components.HeroCyclistIllustration
@@ -81,6 +86,15 @@ fun HomeScreen(
         totalScenarios = totalScenarios
     )
     val recommendation = LearningMotivationEngine.nextRecommendation(progress)
+    var selectedBadgeId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedBadge = badges.firstOrNull { it.id == selectedBadgeId }
+
+    if (selectedBadge != null) {
+        BadgeDetailDialog(
+            badge = selectedBadge,
+            onDismiss = { selectedBadgeId = null }
+        )
+    }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -232,7 +246,10 @@ fun HomeScreen(
                     contentPadding = PaddingValues(end = 6.dp)
                 ) {
                     items(badges, key = { it.id }) { badge ->
-                        AchievementBadgeSticker(badge = badge)
+                        AchievementBadgeSticker(
+                            badge = badge,
+                            onClick = { selectedBadgeId = badge.id }
+                        )
                     }
                 }
             }
