@@ -7,6 +7,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import pl.rowerowymistrz.app.MainActivity
 
@@ -25,6 +26,10 @@ class RiderEntryTest {
         ui.onNodeWithText("Skrzyżowania").performScrollTo().performClick()
         ui.onNodeWithText("Za kierownicą", substring = true).performScrollTo().performClick()
         ui.waitForIdle()
+        checkLayout(landscape)
+    }
+
+    private fun checkLayout(landscape: Boolean) {
         val scene = ui.onNodeWithTag("street").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val go = ui.onNodeWithTag("go").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val root = ui.onRoot().fetchSemanticsNode().boundsInRoot
@@ -40,10 +45,10 @@ class RiderEntryTest {
     @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
     fun portraitThroughAllMissions() {
         enter(false)
-        val yield = listOf(listOf("car_east"), emptyList(), listOf("car_west"), emptyList(),
+        val toPass = listOf(listOf("car_east"), emptyList(), listOf("car_west"), emptyList(),
             listOf("car_east"), listOf("car_circ"), listOf("ped"), listOf("tram"),
             listOf("car_east"), listOf("car_west", "car_north"))
-        yield.forEachIndexed { index, before ->
+        toPass.forEachIndexed { index, before ->
             if (index == 3 || index == 6) tap("halt")
             for (id in before + "go") {
                 tap("look0")
@@ -53,10 +58,31 @@ class RiderEntryTest {
                 ui.waitForIdle()
             }
             ui.onNodeWithTag("again").assertIsDisplayed()
-            if (index < yield.lastIndex) tap("next")
+            if (index < toPass.lastIndex) tap("next")
         }
         tap("exit")
         ui.onNodeWithText("10/10").assertExists()
+    }
+
+    @Test @Config(qualifiers = "w320dp-h568dp-port-mdpi")
+    fun changeOrientationWhileCarIsMoving() {
+        enter(false)
+        tap("look0")
+        tap("look2")
+        ui.mainClock.autoAdvance = false
+        ui.onNodeWithTag("car_east").performClick()
+        ui.mainClock.advanceTimeBy(900)
+        ui.onNodeWithTag("go").assertIsNotEnabled()
+        ui.runOnUiThread { RuntimeEnvironment.setQualifiers("w568dp-h320dp-land-mdpi") }
+        ui.activityRule.scenario.recreate()
+        ui.mainClock.advanceTimeBy(100)
+        ui.onNodeWithTag("go").assertIsNotEnabled()
+        ui.mainClock.autoAdvance = true
+        ui.mainClock.advanceTimeBy(2500)
+        ui.waitForIdle()
+        checkLayout(true)
+        ui.onNodeWithText("Sprawdź ponownie obie strony.").assertIsDisplayed()
+        ui.onNodeWithTag("car_east").assertDoesNotExist()
     }
 
     @Test @Config(qualifiers = "w640dp-h360dp-land-mdpi")

@@ -114,7 +114,8 @@ private class StreetCamera(m: RiderMission, view: Float, val ride: Float) {
         TurnIntent.RIGHT -> 1
     }
     private val entry = if (circle) -7f else -4f
-    private val radius = if (direction < 0) 5.6f else 2.4f
+    // At 90° the camera must be on the centre of the outbound lane.
+    private val radius = if (direction < 0) 1.6f-entry else -1.6f-entry
     private val theta = ((ride-.34f)/.41f).coerceIn(0f,1f) * 1.5707964f
     private val exit = (ride-.75f).coerceAtLeast(0f)*32
     private val x = 1.6f + direction*(radius*(1-cos(theta))+exit)
@@ -231,14 +232,14 @@ private fun DrawScope.traffic(m: RiderMission, step: RiderStep, cam: StreetCamer
         val headOn = p.from == CompassDirection.NORTH
         val e = when {
             pedestrian -> 2.1f-6.8f*u
-            cam.circle -> -5.3f*cos(u*3.141593f)
+            cam.circle -> -5.3f*cos(min(u/.68f,1f)*2.835f) + (u-.68f).coerceAtLeast(0f)*44
             headOn -> -1.6f
             p.from == CompassDirection.WEST -> -9f + 27*u
             else -> 10f - 28*u
         }
         val n = when {
             pedestrian -> -5.35f
-            cam.circle -> -5.3f*sin(u*3.141593f)
+            cam.circle -> -5.3f*sin(min(u/.68f,1f)*2.835f)
             headOn -> 7.5f-22*u
             p.from == CompassDirection.WEST -> -1.6f
             else -> 1.6f
@@ -401,12 +402,14 @@ internal fun RiderPlate(code: String, side: CompassDirection, modifier: Modifier
         withTransform({ scale(u,u,Offset.Zero) }) {
             box(ink,0f,0f,50f,50f,4f)
             box(Color.White,1.5f,1.5f,47f,47f,3f)
-            line(Color.Black,25f,5f,25f,45f,2f)
-            line(Color.Black,5f,25f,45f,25f,2f)
             val end = if (side == CompassDirection.EAST) 7f else 43f
+            line(Color.Black,25f,5f,25f,28f,2f)
+            line(Color.Black,50f-end,25f,25f,25f,2f)
             drawPath(Path().apply {
                 moveTo(25f,44f)
-                quadraticTo(25f,25f,end,25f)
+                lineTo(25f,30f)
+                quadraticTo(25f,25f,if (end < 25f) 20f else 30f,25f)
+                lineTo(end,25f)
             },Color.Black,style=androidx.compose.ui.graphics.drawscope.Stroke(7f))
         }
     }

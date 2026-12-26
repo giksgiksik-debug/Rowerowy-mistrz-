@@ -195,7 +195,15 @@ internal fun RiderScreen(completed: Set<String>, onComplete: (String) -> Unit, o
                         }
                     }
                 }
-                if (wide) {
+                if (wide && height < 330.dp) {
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = gap) {
+                        Column(Modifier.weight(1f), verticalArrangement = gap) {
+                            header()
+                            scene(Modifier.fillMaxWidth().weight(1f))
+                        }
+                        controls(Modifier.width((width*.43f).coerceIn(230.dp, 380.dp)).fillMaxHeight())
+                    }
+                } else if (wide) {
                     Row(Modifier.fillMaxSize(), horizontalArrangement = gap) {
                         scene(Modifier.weight(1f).fillMaxHeight())
                         Column(Modifier.width((width*.39f).coerceIn(250.dp, 420.dp)), verticalArrangement = gap) {
