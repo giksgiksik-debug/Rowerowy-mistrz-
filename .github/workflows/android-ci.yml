@@ -60,6 +60,14 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
 
+      - name: Upload rider contact sheets
+        uses: actions/upload-artifact@v4
+        with:
+          name: rider-frames
+          path: app/build/rider-frames/*.png
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Assemble debug APK
         run: gradle --no-daemon assembleDebug
 
