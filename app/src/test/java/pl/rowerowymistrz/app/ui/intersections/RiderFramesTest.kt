@@ -4,7 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.drawToBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import org.junit.Rule
@@ -39,7 +40,14 @@ class RiderFramesTest {
         fun snap(type: String, index: Int, full: Boolean = false) {
             ui.waitForIdle()
             val node = if (full) ui.onRoot() else ui.onNodeWithTag("street")
-            val image = node.captureToImage().asAndroidBitmap()
+            val bounds = node.fetchSemanticsNode().boundsInRoot
+            val image = ui.runOnIdle {
+                val container = ui.activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                val root = container.getChildAt(0) as ComposeView
+                val bitmap = root.drawToBitmap()
+                Bitmap.createBitmap(bitmap, bounds.left.toInt(), bounds.top.toInt(),
+                    bounds.width.toInt(), bounds.height.toInt())
+            }
             val w = image.width + 8
             val h = image.height + 30
             val board = boards.getOrPut(type) {
