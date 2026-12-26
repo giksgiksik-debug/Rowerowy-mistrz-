@@ -81,6 +81,10 @@ class RiderFramesTest {
                 ui.onNodeWithTag(id).performClick()
                 ui.mainClock.advanceTimeBy(if (id == "go") 1630 else 1160)
                 snap(if (id == "go") "ride" else "traffic", index)
+                if (id == "go") {
+                    ui.mainClock.advanceTimeBy(460)
+                    snap("exit", index)
+                }
                 ui.mainClock.autoAdvance = true
                 ui.mainClock.advanceTimeBy(2600)
                 ui.waitForIdle()

@@ -1,6 +1,6 @@
 # Za kierownicą
 
-W aplikacji wybierz **Skrzyżowania → Za kierownicą**. Strzałki przy numerze zmieniają misję. Znaki na twoim wlocie są skierowane do ciebie. Podpisane miniatury pokazują znaki widziane przez innych kierujących. Kolejność dotyczy pokazanej sytuacji, a nie wszystkich możliwych torów ruchu.
+W aplikacji wybierz **Skrzyżowania → Za kierownicą**. Strzałki przy numerze zmieniają misję. Znaki na twoim wlocie są skierowane do ciebie. Na bocznych drogach możesz zobaczyć tył znaku. Po spojrzeniu w bok opis podaje, co widzi kierowca na tym wlocie. Kolejność dotyczy pokazanej sytuacji, a nie wszystkich możliwych torów ruchu.
 
 | Misja | Co widzisz na swoim wlocie | Kolejność w ćwiczeniu |
 | --- | --- | --- |

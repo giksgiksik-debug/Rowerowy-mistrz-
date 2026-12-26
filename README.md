@@ -20,6 +20,8 @@ Implemented offline-first educational modules:
 
 ## Build
 
+Android CI captures the actual Compose screen with native Robolectric graphics. The separate `rider-frames` artifact contains portrait and landscape contact sheets of every mission, including side views and motion. The traffic sheet has empty cells where there is no preceding vehicle or pedestrian.
+
 Open the project in Android Studio, or run the Android CI GitHub Actions workflow (`gradle --no-daemon testDebugUnitTest` and `gradle --no-daemon assembleDebug`). Release build configuration (`isMinifyEnabled = true`, `isShrinkResources = true`, ProGuard rules) is configured in `app/build.gradle.kts`.
 
 ## Documents

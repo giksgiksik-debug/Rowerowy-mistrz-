@@ -41,11 +41,12 @@ internal class World(
         ride < .34 -> start+(entry-start)*ride/.34
         else -> entry+radius*sin(theta)
     } + abs(view)*.28
-    val yaw = view*.86+turn*theta
+    val yaw = view*(if (view > 0) .68 else .83)+turn*theta
     private val c = cos(yaw)
     private val s = sin(yaw)
-    val horizon = h*.404f
-    val focal = min(w*.61, h*.91)
+    val horizon = h*.42f
+    // Fit the top of the combined S-2 / D-6 installation in a short viewport.
+    val focal = min(w*.554, h*.65)
     private val eyeHeight = 1.62 + .016*sin(ride*PI*10)
     private val brush = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val path = Path()

@@ -64,8 +64,8 @@ internal fun World.signs(plates: Map<String, Bitmap>) {
         val codes = mission.signsAt(side)
         if (codes.isEmpty()) continue
         val pose = when (side) {
-            CompassDirection.SOUTH -> Pose(3.88, if (circle) -10.18 else -6.42, 0.0)
-            CompassDirection.WEST -> Pose(-5.65,-3.84,PI/2)
+            CompassDirection.SOUTH -> Pose(3.98, if (circle) -10.18 else -6.42, 0.0)
+            CompassDirection.WEST -> Pose(-10.25,-3.84,PI/2)
             CompassDirection.EAST -> Pose(5.65,3.84,-PI/2)
             CompassDirection.NORTH -> Pose(-3.84,5.75,PI)
         }
@@ -75,14 +75,16 @@ internal fun World.signs(plates: Map<String, Bitmap>) {
         objectAt(origin,1.25) {
             val scale = (focal/depth(origin)).toFloat()
             val foot = project(origin)
-            val cap = project(pose.at(.0,.0,if (stack.size>1) 3.28 else 2.74))
+            val cap = project(pose.at(.0,.0,if (stack.size>1) 3.12 else 2.74))
             disk(pose.x,pose.z,.28,.19,0x243849,85)
             line(foot,cap,scale*.107f,0x384E5B)
             line(foot.copy(x=foot.x-scale*.017f),cap.copy(x=cap.x-scale*.017f),scale*.043f,0xBDCDD0)
-            line(foot,project(pose.at(.0,.0,.22)),scale*.19f,0x53636A)
-            line(foot,project(pose.at(.0,.0,.045)),scale*.31f,0x334452)
+            val post = project(pose.at(.0,.0,.16))
+            canvas.drawRect(foot.x-scale*.09f,post.y,foot.x+scale*.09f,foot.y,fill(0x53636A))
+            oval(foot.x,foot.y,scale*.14f,scale*.047f,0x334452)
+            oval(foot.x,post.y,scale*.09f,scale*.029f,0x8797A1)
             for ((i,code) in stack.withIndex()) {
-                val center = if (stack.size==1) 2.7 else if (i==0) 3.25 else 2.22
+                val center = if (stack.size==1) 2.7 else if (i==0) 3.11 else 2.08
                 val width = if (code=="S-2") 1.10 else if (i==0) 1.04 else .88
                 val half = width/2
                 fun corner(dx:Double,dy:Double) = pose.at(dx,if (front) -.07 else .07,center+dy)

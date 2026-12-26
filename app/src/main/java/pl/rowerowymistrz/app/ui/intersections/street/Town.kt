@@ -27,6 +27,12 @@ internal fun World.town() {
         val x = ((i*.22-yaw*.62)*w).toFloat()
         oval(x,horizon+4,w*.23f,h*(.05f+.018f*((i+9)%4)),0x91C9AD)
     }
+    // Break up the horizon with a distant, low-contrast town silhouette.
+    for (i in -40..55) {
+        val x = ((i*.044-yaw*.67)*w).toFloat()
+        val y = horizon - (.011f + ((i*17+index*3+800)%13)*.0031f)*h
+        canvas.drawRect(x,y,x+w*.039f,horizon,fill(0x779FA4,155))
+    }
     canvas.drawRect(0f,horizon,w,h,fill(0x9CCF74))
     val tee = mission.spec.layout == IntersectionLayout.T_JUNCTION
     val end = if (tee) 3.2 else 150.0
@@ -49,10 +55,11 @@ internal fun World.town() {
     }
     for (i in listOf(-1,1)) for (j in listOf(-1,1)) {
         if (tee && j>0) continue
-        for ((r,tint) in listOf(1.7 to CURB,1.52 to ROAD)) {
+        slab(0xE2D6BF,3.54*i,3.54*j,4.64*i,4.64*j)
+        for ((r,tint) in listOf(1.09 to CURB,1.35 to 0x424F5C,1.51 to ROAD)) {
             val pts = Array(10) { k ->
                 val t = (k-1)*PI/16
-                if (k==0) Point(3.08*i,3.08*j) else Point((4.63-r*cos(t))*i,(4.63-r*sin(t))*j)
+                if (k==0) Point((4.61-r)*i,(4.61-r)*j) else Point((4.63-r*cos(t))*i,(4.63-r*sin(t))*j)
             }
             face(tint,*pts)
         }
@@ -60,11 +67,15 @@ internal fun World.town() {
     if (circle) {
         disk(0.0,0.0,7.44,7.44,CURB,count=64)
         disk(0.0,0.0,7.14,7.14,ROAD,count=64)
+        for (dir in listOf(-1,1)) {
+            slab(ROAD,-3.12,6.1*dir,3.12,7.55*dir)
+            slab(ROAD,6.1*dir,-3.12,7.55*dir,3.12)
+        }
         disk(0.0,0.0,3.58,3.58,CURB,count=64)
         disk(0.0,0.0,3.23,3.23,0x61B56B,count=64)
-        repeat(12) {
-            val a = it*PI/6
-            tree(Point(cos(a)*2.65,sin(a)*2.65),.62,it)
+        repeat(26) {
+            val a = it*PI/13
+            tree(Point(cos(a)*2.47,sin(a)*2.47),1.04,it)
         }
         tree(Point(0.0,0.0),4.3,index)
     }
@@ -95,6 +106,12 @@ internal fun World.town() {
             if (k>0) house(Point(v*a,11.5*b),seed+1)
             tree(Point(6.65*a,(v+1)*b),4.2+seed%3*.45,seed)
             tree(Point((v+2)*a,6.45*b),4.6,seed+1)
+            if (k < 2) {
+                for (j in 0..3) {
+                    tree(Point(7.43*a,(v-2.8+j*.92)*b),1.46,seed+j)
+                    tree(Point((v-2.8+j*.92)*a,7.43*b),1.46,seed+j)
+                }
+            }
         }
         if (!circle) tree(Point(6.65*a,6.85*b),3.7,index+a+3)
     }
@@ -111,16 +128,21 @@ private fun World.tree(p: Point, height: Double, seed: Int) = objectAt(p,height*
         line(root,Screen(x,y-.68f*k),.074f*k,0x71503D)
         line(Screen(x,y-.21f*k),Screen(x+.17f*k,y-.51f*k),.043f*k,0x71503D)
     }
-    val dark = if (seed%2==0) 0x217456 else 0x367F50
-    val mid = if (seed%2==0) 0x36A56C else 0x71B840
-    val light = if (seed%2==0) 0x76CB67 else 0xACD952
-    val cy = y-k*(if (height>1.0) .62f else .38f)
+    val amber = seed%5==1 && height>3.0
+    val dark = if (amber) 0xBE6333 else if (seed%2==0) 0x217456 else 0x367F50
+    val mid = if (amber) 0xE79032 else if (seed%2==0) 0x36A56C else 0x71B840
+    val light = if (amber) 0xFFD358 else if (seed%2==0) 0x76CB67 else 0xACD952
+    val cy = y-k*(if (height>1.5) .62f else .35f)
     oval(x,cy,k*.306f,k*.365f,dark)
     dot(x-.114f*k,cy-.024f*k,.235f*k,mid)
     dot(x+.082f*k,cy-.115f*k,.216f*k,mid)
     dot(x-.055f*k,cy-.2f*k,.179f*k,light)
     dot(x-.18f*k,cy-.124f*k,.128f*k,light)
     dot(x-.108f*k,cy-.282f*k,.049f*k,0xFFFFAB,100)
+    if (height<1.5) {
+        dot(x+.082f*k,cy-.07f*k,.068f*k,0xFFEEB4)
+        dot(x-.12f*k,cy+.01f*k,.074f*k,0xFF8764)
+    }
 }
 
 private fun World.house(p: Point,seed: Int) = objectAt(p,6.0) {
@@ -151,7 +173,7 @@ private fun World.house(p: Point,seed: Int) = objectAt(p,6.0) {
             }
         }
         face(if (xSide) 0x934F48 else roof,pt(-3.85,top,.33),pt(3.85,top,.33),
-            pt(2.42,top+1.72,-1.7),pt(-2.42,top+1.72,-1.7))
+            pt(1.82,top+1.72,-1.7),pt(-1.82,top+1.72,-1.7))
         face(0xFFF1CF,pt(-3.85,top,.33),pt(3.85,top,.33),pt(3.85,top-.12,.33),pt(-3.85,top-.12,.33))
     }
     if (abs(eyeX-p.x)>3.52) wallSide(true)

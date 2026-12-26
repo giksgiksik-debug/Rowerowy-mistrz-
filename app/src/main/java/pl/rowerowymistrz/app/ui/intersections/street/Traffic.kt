@@ -24,7 +24,7 @@ internal fun World.traffic() {
             }
             p.from==CompassDirection.NORTH -> Pose(-1.6,(if (tram) 10.5 else 6.35)-u*(if (tram) 32 else 23),PI)
             p.from==CompassDirection.EAST -> Pose(6.42-23*u,1.6,-PI/2)
-            else -> Pose(-6.48+23*u,-1.6,PI/2)
+            else -> Pose(-6.05+23*u,-1.6,PI/2)
         }
         val center = pose.at(.0,.0)
         objectAt(center,if (tram) 7.0 else 3.2) {
@@ -57,6 +57,11 @@ private fun World.vehicle(pose: Pose, tram: Boolean, red: Boolean) {
     fun fascia(c:Int,x1:Double,x2:Double,y1:Double,y2:Double) =
         face(c,pt(x1,end,y1),pt(x2,end,y1),pt(x2,end,y2),pt(x1,end,y2))
     face(0x102236,pt(-a-.12,-b-.14,.0),pt(a+.17,-b-.14,.0),pt(a+.17,b+.1,.0),pt(-a-.12,b+.1,.0),alpha=100)
+    // The far tyres remain visible from a head-on view, below the bumper.
+    for (wheel in listOf(-b*.66,b*.66)) for (i in listOf(-1,1)) {
+        face(RUBBER,pt(i*a,wheel,.0),pt(i*a*.74,wheel,.0),
+            pt(i*a*.74,wheel,.54),pt(i*a,wheel,.54))
+    }
     face(lit,pt(-a,-b,sill),pt(a,-b,sill),pt(a,b,sill),pt(-a,b,sill))
     strip(body,-b,b,.22,sill)
     strip(shade,-b,b,.19,.36)
@@ -118,7 +123,7 @@ private fun World.vehicle(pose: Pose, tram: Boolean, red: Boolean) {
 private fun World.walker(p: Point, height: Double, u: Double, child: Boolean) = objectAt(p,.55) {
     val k = (height*focal/depth(p)).toFloat()
     val base = project(p)
-    val wave = if (u==0.0) (if (child) -.45 else .45) else sin(PI*10*u+if(child) PI else .0)
+    val wave = sin(PI*10*u + if (child) PI+.78 else .78)
     val bob = abs(wave).toFloat()*.024f
     fun at(x:Double,y:Double) = Screen(base.x+k*x.toFloat(),base.y-k*y.toFloat())
     fun limb(a: Screen,b: Screen,r:Float,c:Int) = line(a,b,k*r,c)
@@ -138,6 +143,11 @@ private fun World.walker(p: Point, height: Double, u: Double, child: Boolean) = 
         limb(foot,foot.copy(x=foot.x-.078f*k),.066f,0x172936)
         limb(foot.copy(y=foot.y+.025f*k),foot.copy(x=foot.x-.083f*k,y=foot.y+.025f*k),.019f,0xFFF6DE)
     }
+    val farElbow = at(-.095*wave-.055,chest-.122)
+    val farHand = at(-.18*wave-.092,chest-.199+abs(wave)*.046)
+    limb(at(-.042,chest),farElbow,.078f,if(child) 0xD68620 else 0x9E2639)
+    limb(farElbow,farHand,.057f,skin)
+    dot(farHand.x,farHand.y,k*.039f,skin)
     limb(at(-.01,chest),at(.012,hip+.035),.206f,coat)
     limb(at(.105,chest-.013),at(.126,hip+.095),.105f,if(child) 0x147889 else 0x583854)
     limb(at(-.018,chest),at(-.035,chest+.105),.085f,skin)

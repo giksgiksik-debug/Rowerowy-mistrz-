@@ -1,5 +1,9 @@
 # Rowerowy Mistrz — Журнал разработки и точка возврата
 
+### 26 декабря 2026 — визуальная проверка Za kierownicą
+
+Ветка `feature/audit-and-completion`. Кадры исходного рендера `5a0f740` получены через MainActivity в [CI №157](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/51994010055). В [№158](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/51995360243) проверена первая версия общей камеры и перспективной проекции транспорта, дорожных знаков и улицы. По кадрам исправлены обрезка высоких знаков в альбомном режиме, пересечение стойки с автомобилем и разрывы кромки дороги. Снимки в двух ориентациях выдаются отдельным артефактом `rider-frames`. На физическом устройстве требуется оценить плавность.
+
 **Актуально на:** 26 декабря 2026 г.
 **Рабочая ветка:** `feature/audit-and-completion` (пока не влита в `main`)
 **Последний подтверждённый CI-запуск до расширения:** `success` для `e7a552e` ([Android CI №153](https://github.com/giksgiksik-debug/Rowerowy-mistrz-/actions/runs/51985568087)).
