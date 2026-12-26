@@ -431,7 +431,7 @@ object IntersectionCatalog {
                 "Dla samochodu nadjeżdżającego z lewej strony to TY znajdujesz się po jego prawej stronie.",
                 "Upewnij się wzrokowo, że kierowca zwalnia, i przejedź pierwszy."
             ),
-            explanationPl = "Na skrzyżowaniu równorzędnym rowerzysta ma takie same prawa jak kierowca samochodu. Samochód ma cię po swojej prawej stronie, więc musi ustąpić ci pierwszeństwa.",
+            explanationPl = "Tu nie ma A-5, ale drogi są równorzędne. Kierowca z lewej ma cię po prawej stronie, więc ustępuje ci pierwszeństwa.",
             legalReference = "Art. 25 ust. 1 PoRD",
             sourceIds = sourceIds,
             mapActions = listOf(
@@ -550,7 +550,7 @@ object IntersectionCatalog {
             id = "intersection.bent_priority_t6a",
             titlePl = "Łamane pierwszeństwo — tabliczka T-6a",
             category = IntersectionCategory.PRIORITY_SIGNS,
-            situationPl = "Jedziesz od dołu drogą z pierwszeństwem (D-1), ale pod znakiem wisi tabliczka T-6a pokazująca, że droga z pierwszeństwem skręca w prawo (na wschód). Ty chcesz jechać prosto. Ze wschodu (z prawej) nadjeżdża samochód i też jedzie po drodze z pierwszeństwem prosto (na zachód).",
+            situationPl = "T-6a pod D-1 pokazuje, że droga z pierwszeństwem skręca w prawo. Ty i auto z prawej wjeżdżacie z drogi z pierwszeństwem. Oboje jedziecie prosto i opuszczacie tę drogę.",
             diagram = IntersectionDiagramSpec(
                 layout = IntersectionLayout.FOUR_WAY,
                 priorityPattern = PriorityRoadPattern.BENT_SOUTH_TO_EAST,
@@ -605,7 +605,7 @@ object IntersectionCatalog {
                     DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.RIGHT, "Ty (przed rondem)", isUserCyclist = true),
                     DiagramParticipant("car_circ", ParticipantKind.CAR, CompassDirection.WEST, TurnIntent.STRAIGHT, "Auto na rondzie")
                 ),
-                signs = listOf(DiagramSign(CompassDirection.SOUTH, "C-12 + A-7")),
+                signs = listOf(DiagramSign(CompassDirection.SOUTH, "A-7 + C-12")),
                 movementPhases = listOf(setOf("car_circ"), setOf("you"))
             ),
             questionPromptPl = "Kto ma pierwszeństwo przed wjazdem na rondo?",
@@ -641,7 +641,7 @@ object IntersectionCatalog {
             id = "intersection.traffic_lights_s2",
             titlePl = "Sygnalizacja świetlna i zielona strzałka S-2",
             category = IntersectionCategory.TRAFFIC_LIGHTS,
-            situationPl = "Dojeżdżasz do skrzyżowania ze światłami. Na sygnalizatorze pali się czerwone światło, ale świeci się też zielona strzałka warunkowa S-2 w prawo. Przed pasami idą piesi.",
+            situationPl = "Na sygnalizatorze S-2 świeci się czerwone światło i zielona strzałka w prawo. Chcesz skręcić w prawo. Piesi przechodzą po pasach przed tobą.",
             diagram = IntersectionDiagramSpec(
                 layout = IntersectionLayout.FOUR_WAY,
                 priorityPattern = PriorityRoadPattern.NONE_EQUAL,
@@ -649,6 +649,7 @@ object IntersectionCatalog {
                     DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.RIGHT, "Ty (skręt w prawo)", isUserCyclist = true),
                     DiagramParticipant("ped", ParticipantKind.PEDESTRIAN, CompassDirection.EAST, TurnIntent.LEFT, "Piesi na przejściu")
                 ),
+                signs = listOf(DiagramSign(CompassDirection.SOUTH, "D-6")),
                 signals = listOf(
                     DiagramSignal(CompassDirection.SOUTH, "Czerwone + S-2 ↗", isGreen = false, hasGreenArrowRight = true)
                 ),
@@ -742,7 +743,7 @@ object IntersectionCatalog {
             id = "intersection.equal_three_vehicles",
             titlePl = "Równorzędne — ustal kolejność trzech pojazdów",
             category = IntersectionCategory.EQUAL,
-            situationPl = "Skrzyżowanie równorzędne ze znakiem A-5. Od dołu (z południa) jedziesz prosto. Z twojej prawej (ze wschodu) i z lewej (z zachodu) nadjeżdżają dwa samochody prosto. Północny wlot jest pusty.",
+            situationPl = "A-5 ostrzega o skrzyżowaniu równorzędnym. Jedziesz prosto. Auto z prawej jedzie prosto. Auto z lewej zatrzymało się, żeby ci ustąpić. Z naprzeciwka nikt nie jedzie.",
             diagram = IntersectionDiagramSpec(
                 layout = IntersectionLayout.FOUR_WAY,
                 priorityPattern = PriorityRoadPattern.NONE_EQUAL,
@@ -766,7 +767,7 @@ object IntersectionCatalog {
                 "Gdy auto ze wschodu odjedzie, twoja prawa strona robi się wolna — jedziesz jako 2.",
                 "Auto z zachodu ustępowało tobie po swojej prawej stronie, więc przejeżdża jako 3."
             ),
-            explanationPl = "Na skrzyżowaniu równorzędnym zawsze szukaj uczestnika, który ma wolną prawą stronę: 1. auto ze wschodu, 2. ty na rowerze, 3. auto z zachodu.",
+            explanationPl = "Ustępujesz autu z prawej. Auto z lewej czeka na ciebie. W tym przykładzie jedziecie kolejno: auto z prawej, ty, auto z lewej.",
             legalReference = "Art. 25 ust. 1 PoRD; § 5 rozporządzenia o znakach",
             sourceIds = sourceIds,
             mapActions = listOf(

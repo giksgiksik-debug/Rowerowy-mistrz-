@@ -1,0 +1,77 @@
+package pl.rowerowymistrz.app.ui.intersections
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import pl.rowerowymistrz.app.MainActivity
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class RiderEntryTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    private fun tap(tag: String) {
+        ui.onNodeWithTag(tag).assertIsDisplayed().performClick()
+        ui.mainClock.advanceTimeBy(420)
+        ui.waitForIdle()
+    }
+
+    private fun enter(landscape: Boolean) {
+        ui.onNodeWithText("Skrzyżowania").performScrollTo().performClick()
+        ui.onNodeWithText("Za kierownicą", substring = true).performScrollTo().performClick()
+        ui.waitForIdle()
+        val scene = ui.onNodeWithTag("street").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val go = ui.onNodeWithTag("go").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val root = ui.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue(if (landscape) root.width > root.height else root.width < root.height)
+        assertTrue(if (landscape) scene.right <= go.left else scene.bottom <= go.top)
+        for (tag in listOf("exit", "look0", "look1", "look2", "feedback", "go", "street")) {
+            val node = ui.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode()
+            assertTrue(tag, node.boundsInRoot.width >= node.size.width - 2f &&
+                node.boundsInRoot.height >= node.size.height - 2f)
+        }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
+    fun portraitThroughAllMissions() {
+        enter(false)
+        val yield = listOf(listOf("car_east"), emptyList(), listOf("car_west"), emptyList(),
+            listOf("car_east"), listOf("car_circ"), listOf("ped"), listOf("tram"),
+            listOf("car_east"), listOf("car_west", "car_north"))
+        yield.forEachIndexed { index, before ->
+            if (index == 3 || index == 6) tap("halt")
+            for (id in before + "go") {
+                tap("look0")
+                tap("look2")
+                tap(id)
+                ui.mainClock.advanceTimeBy(3100)
+                ui.waitForIdle()
+            }
+            ui.onNodeWithTag("again").assertIsDisplayed()
+            if (index < yield.lastIndex) tap("next")
+        }
+        tap("exit")
+        ui.onNodeWithText("10/10").assertExists()
+    }
+
+    @Test @Config(qualifiers = "w640dp-h360dp-land-mdpi")
+    fun landscapeAndActivityRecreation() {
+        enter(true)
+        tap("look0")
+        ui.activityRule.scenario.recreate()
+        ui.waitForIdle()
+        ui.onNodeWithText("✓ Lewo").assertIsDisplayed()
+        tap("look2")
+        tap("car_east")
+        ui.mainClock.advanceTimeBy(2700)
+        ui.onNodeWithText("Sprawdź ponownie obie strony.").assertIsDisplayed()
+        tap("nextMission")
+        ui.onNodeWithText("2 / 10").assertIsDisplayed()
+        tap("exit")
+    }
+}

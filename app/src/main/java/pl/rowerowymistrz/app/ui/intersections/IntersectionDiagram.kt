@@ -476,7 +476,8 @@ internal fun InteractiveIntersectionMap(
 
             // Road signs in clean corner grass spots (tap to inspect meaning)
             spec.signs.forEach { sign ->
-                val anchor = signCornerPos(sign.approach)
+                val anchor = if (sign.code == "D-6" && spec.signals.isNotEmpty())
+                    Offset(0.91f, 0.68f) else signCornerPos(sign.approach)
                 val codes = sign.code.split(" + ").map { it.trim() }.filter { it.isNotEmpty() }
                 val signSize = 36.dp
                 val boxHeight = (codes.size * 38).dp.coerceAtLeast(48.dp)
@@ -512,13 +513,7 @@ internal fun InteractiveIntersectionMap(
                         verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
                         codes.forEach { singleCode ->
-                            RoadSignSvg(
-                                assetKey = RoadSignSvgAssets.pathFor(singleCode),
-                                contentDescription = "Znak $singleCode na skrzyżowaniu",
-                                plateColor = Color.Transparent,
-                                contentPadding = 1.dp,
-                                modifier = Modifier.size(signSize)
-                            )
+                            RiderPlate(singleCode, sign.approach, Modifier.size(signSize))
                         }
                     }
                 }
@@ -526,7 +521,7 @@ internal fun InteractiveIntersectionMap(
 
             // Traffic lights in clean corner grass spots (tap to inspect state)
             spec.signals.forEach { signal ->
-                val anchor = signCornerPos(signal.approach)
+                val anchor = if (spec.hasPedestrianCrossingSouth) Offset(.86f,.91f) else signCornerPos(signal.approach)
                 val sigKey = "signal:${signal.approach.name}"
                 TopDownTrafficLight(
                     signal = signal,
@@ -886,7 +881,8 @@ internal fun IntersectionDiagramCard(
                 }
 
                 spec.signs.forEach { sign ->
-                    val anchor = signCornerPos(sign.approach)
+                    val anchor = if (sign.code == "D-6" && spec.signals.isNotEmpty())
+                        Offset(0.91f, 0.68f) else signCornerPos(sign.approach)
                     val codes = sign.code.split(" + ").map { it.trim() }.filter { it.isNotEmpty() }
                     val boxHeight = (codes.size * 34).dp.coerceAtLeast(36.dp)
                     Box(
@@ -905,20 +901,14 @@ internal fun IntersectionDiagramCard(
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             codes.forEach { singleCode ->
-                                RoadSignSvg(
-                                    assetKey = RoadSignSvgAssets.pathFor(singleCode),
-                                    contentDescription = "Znak $singleCode",
-                                    plateColor = Color.Transparent,
-                                    contentPadding = 0.dp,
-                                    modifier = Modifier.size(30.dp)
-                                )
+                                RiderPlate(singleCode, sign.approach, Modifier.size(30.dp))
                             }
                         }
                     }
                 }
 
                 spec.signals.forEach { signal ->
-                    val anchor = signCornerPos(signal.approach)
+                    val anchor = if (spec.hasPedestrianCrossingSouth) Offset(.86f,.91f) else signCornerPos(signal.approach)
                     TopDownTrafficLight(
                         signal = signal,
                         modifier = Modifier.offset {

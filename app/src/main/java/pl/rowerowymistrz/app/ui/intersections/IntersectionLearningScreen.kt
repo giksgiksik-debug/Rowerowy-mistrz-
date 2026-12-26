@@ -100,6 +100,11 @@ fun IntersectionLearningScreen(
 
     BackHandler(enabled = riding || selectedScenario != null) { handleBack() }
 
+    if (riding) {
+        RiderScreen(progress.completedScenarioIds, onScenarioCompleted) { riding = false }
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -110,16 +115,14 @@ fun IntersectionLearningScreen(
     ) {
         ModuleTopBar(
             title = "Skrzyżowania",
-            backLabel = if (!riding && selectedScenario == null) "← Start" else "← Lista",
+            backLabel = if (selectedScenario == null) "← Start" else "← Lista",
             badgeText = "${progress.completedScenarioIds.size}/${scenarios.size}",
             badgeBg = BrandColors.BlueTint,
             badgeFg = BrandColors.BlueAccent,
             onBack = { handleBack() }
         )
 
-        if (riding) {
-            RiderScreen(progress.completedScenarioIds, onScenarioCompleted) { riding = false }
-        } else if (selectedScenario == null) {
+        if (selectedScenario == null) {
             Text(
                 text = "Ustal kolejność przejazdu",
                 color = BrandColors.Ink,
@@ -160,7 +163,7 @@ fun IntersectionLearningScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
-                if (selectedCategoryName == "ALL" || selectedCategoryName == IntersectionCategory.EQUAL.name) {
+                if (visibleScenarios.isNotEmpty()) {
                     item(key = "rider") {
                         Button(
                             onClick = { riding = true },
@@ -170,7 +173,7 @@ fun IntersectionLearningScreen(
                         ) {
                             Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                                 Text("Za kierownicą  →", style = MaterialTheme.typography.titleLarge)
-                                Text("Widok z roweru  •  2 misje", color = BrandColors.YellowTint)
+                                Text("Widok z roweru  •  ${scenarios.size} misji", color = BrandColors.YellowTint)
                             }
                         }
                     }

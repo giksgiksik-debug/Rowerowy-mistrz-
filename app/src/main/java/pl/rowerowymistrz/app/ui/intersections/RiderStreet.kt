@@ -9,9 +9,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
-import pl.rowerowymistrz.app.domain.education.RiderMission
-import pl.rowerowymistrz.app.domain.education.RiderPhase
-import kotlin.math.sin
+import kotlin.math.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import pl.rowerowymistrz.app.domain.education.*
+import pl.rowerowymistrz.app.ui.components.RoadSignSvg
 
 private val asphalt = Color(0xFF526071)
 private val paint = Color(0xFFFFF8DD)
@@ -75,7 +80,7 @@ private fun DrawScope.car() {
     }
 }
 
-private fun DrawScope.handlebars() {
+private fun DrawScope.handlebars(turn: TurnIntent) {
     line(ink, 200f,290f,200f,236f,13f)
     for (sign in listOf(-1f, 1f)) {
         fun x(d: Int) = 200 + sign*d
@@ -90,92 +95,319 @@ private fun DrawScope.handlebars() {
     }
     box(ink, 177f,213f,46f,39f,9f)
     box(Color(0xFF126956), 181f,217f,38f,31f,6f)
-    line(paint, 200f,241f,200f,224f,4f)
-    line(paint, 192f,232f,200f,224f,4f)
-    line(paint, 208f,232f,200f,224f,4f)
+    withTransform({ rotate(when (turn) { TurnIntent.LEFT -> -90f; TurnIntent.RIGHT -> 90f; else -> 0f }, Offset(200f,232f)) }) {
+        line(paint, 200f,241f,200f,224f,4f)
+        line(paint, 192f,232f,200f,224f,4f)
+        line(paint, 208f,232f,200f,224f,4f)
+    }
 }
 
-internal fun DrawScope.drawRiderStreet(mission: RiderMission, view: Float, phase: RiderPhase, t: Float) {
-    val ride = when (phase) {
-        RiderPhase.RIDING -> t
+
+// Coordinates are metres east and north of the centre. Project all road edges,
+// crossing stripes, signs and moving participants through the same rider camera.
+private class StreetCamera(m: RiderMission, view: Float, val ride: Float) {
+    val circle = m.spec.layout == IntersectionLayout.ROUNDABOUT
+    val start = if (circle) -14f else -10f
+    private val direction = when (m.cyclist.turn) {
+        TurnIntent.STRAIGHT -> 0
+        TurnIntent.LEFT -> -1
+        TurnIntent.RIGHT -> 1
+    }
+    private val entry = if (circle) -7f else -4f
+    private val radius = if (direction < 0) 5.6f else 2.4f
+    private val theta = ((ride-.34f)/.41f).coerceIn(0f,1f) * 1.5707964f
+    private val exit = (ride-.75f).coerceAtLeast(0f)*32
+    private val x = 1.6f + direction*(radius*(1-cos(theta))+exit)
+    private val z = when {
+        direction == 0 -> start + ride*21
+        ride < .34f -> start+(entry-start)*ride/.34f
+        else -> entry+radius*sin(theta)
+    }
+    private val yaw = view*.97f + direction*theta
+    private val c = cos(yaw)
+    private val s = sin(yaw)
+    fun depth(e: Float, n: Float) = (e-x)*s + (n-z)*c
+    fun project(e: Float, n: Float): Offset {
+        val d = depth(e,n).coerceAtLeast(.12f)
+        return Offset(200f + 177*((e-x)*c-(n-z)*s)/d, 103f+283/d)
+    }
+    fun ground(vararg vertices: Float): Path {
+        val path = Path()
+        var first = true
+        fun add(p: Offset) {
+            if (first) path.moveTo(p.x,p.y) else path.lineTo(p.x,p.y)
+            first = false
+        }
+        var a = vertices[vertices.size-2]
+        var b = vertices.last()
+        for (i in vertices.indices step 2) {
+            val e = vertices[i]
+            val n = vertices[i+1]
+            val da = depth(a,b)
+            val db = depth(e,n)
+            if ((da > .2f) != (db > .2f)) {
+                val k = (.2f-da)/(db-da)
+                add(project(a+(e-a)*k,b+(n-b)*k))
+            }
+            if (db > .2f) add(project(e,n))
+            a=e
+            b=n
+        }
+        if (!first) path.close()
+        return path
+    }
+}
+
+private fun DrawScope.road(m: RiderMission, cam: StreetCamera) {
+    fun rect(c: Color, l: Float, b: Float, r: Float, t: Float) {
+        drawPath(cam.ground(l,b,r,b,r,t,l,t),c)
+    }
+    val tee = m.spec.layout == IntersectionLayout.T_JUNCTION
+    val end = if (tee) 3.2f else 120f
+    val curb = Color(0xFFF9E5BB)
+    rect(curb,-4f,-120f,4f,end)
+    rect(curb,-120f,-4f,120f,4f)
+    rect(asphalt,-3.2f,-120f,3.2f,end)
+    rect(asphalt,-120f,-3.2f,120f,3.2f)
+    for (j in -12..12) {
+        val v = j*4f
+        if (abs(v) < (if (cam.circle) 9f else 6f)) continue
+        rect(paint,v-.95f,-.07f,v+.95f,.07f)
+        if (!tee || v < 0) rect(paint,-.07f,v-.95f,.07f,v+.95f)
+    }
+    if (cam.circle) {
+        fun disk(r: Float, color: Color) {
+            val points = FloatArray(128) { i ->
+                val angle = (i/2)*.09817477f
+                r * if (i%2 == 0) cos(angle) else sin(angle)
+            }
+            drawPath(cam.ground(*points), color)
+        }
+        disk(7.5f,curb)
+        disk(7f,asphalt)
+        disk(3.55f,paint)
+        disk(3.25f,Color(0xFF49A765))
+    }
+    if (m.stop) rect(paint,.05f,if (m.arrow) -7.3f else -4.7f,3.2f,if (m.arrow) -7f else -4.4f)
+    if (m.spec.hasPedestrianCrossingSouth) {
+        repeat(8) { i -> rect(paint,-3.1f+i*.8f,-6.45f,-2.68f+i*.8f,-4.35f) }
+    }
+    if (m.order.any { it.kind == ParticipantKind.TRAM }) {
+        for (e in listOf(-2.3f,-.9f)) {
+            rect(ink,e-.09f,-55f,e+.09f,55f)
+            rect(Color(0xFFB7C7DA),e-.035f,-55f,e+.035f,55f)
+        }
+    }
+}
+
+private fun DrawScope.front(tram: Boolean) {
+    val top = if (tram) -118f else -55f
+    if (tram) {
+        line(ink,-20f,top,9f,top-18,3f)
+        line(ink,-9f,top-18,28f,top-18,4f)
+    }
+    box(ink,-40f,-28f,80f,29f,7f)
+    box(if (tram) Color(0xFFFFBB27) else Color(0xFF2688C8),-44f,top,88f,-top-7,10f)
+    box(ink,-38f,top+6,76f,-top-33,6f)
+    line(glass,-30f,top+15,4f,top+11,4f)
+    box(ink,-16f,-20f,32f,9f,2f)
+    for (side in listOf(-1f,1f)) drawCircle(paint,5f,Offset(side*32,-17f))
+}
+
+private fun DrawScope.walker(x: Float, stride: Float, color: Color) {
+    line(ink,x,-24f,x+stride,0f,5f)
+    line(ink,x,-24f,x-stride,0f,5f)
+    line(color,x,-41f,x,-24f,14f)
+    line(color,x,-40f,x+stride,-28f,5f)
+    drawCircle(Color(0xFFAB6748),8f,Offset(x,-53f))
+    box(ink,x-9,-63f,18f,9f,4f)
+}
+
+private fun DrawScope.traffic(m: RiderMission, step: RiderStep, cam: StreetCamera, t: Float, aspect: Float) {
+    val active = m.order.getOrNull(step.cleared)
+    for (p in m.remaining(step).sortedBy { if (it.from == CompassDirection.NORTH) 0 else 1 }) {
+        val u = if (p == active && step.phase == RiderPhase.PASSING) t else 0f
+        val pedestrian = p.kind == ParticipantKind.PEDESTRIAN
+        val headOn = p.from == CompassDirection.NORTH
+        val e = when {
+            pedestrian -> 2.1f-6.8f*u
+            cam.circle -> -5.3f*cos(u*3.141593f)
+            headOn -> -1.6f
+            p.from == CompassDirection.WEST -> -9f + 27*u
+            else -> 10f - 28*u
+        }
+        val n = when {
+            pedestrian -> -5.35f
+            cam.circle -> -5.3f*sin(u*3.141593f)
+            headOn -> 7.5f-22*u
+            p.from == CompassDirection.WEST -> -1.6f
+            else -> 1.6f
+        }
+        val depth = cam.depth(e,n)
+        if (depth < .8f) continue
+        val pos = cam.project(e,n)
+        val scale = (if (headOn) 5.4f else if (pedestrian) 4.5f else 6.4f)/depth
+        withTransform({
+            translate(pos.x,pos.y)
+            scale(scale*aspect,scale,Offset.Zero)
+        }) {
+            when {
+                pedestrian -> {
+                    walker(-12f,7*sin(28*u),coral)
+                    walker(11f,-6*sin(28*u),Color(0xFF127B71))
+                }
+                headOn -> front(p.kind == ParticipantKind.TRAM)
+                else -> withTransform({
+                    scale(if (p.from == CompassDirection.WEST) -1f else 1f,1f,Offset.Zero)
+                    translate(0f,-18f)
+                }) { car() }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RiderScene(m: RiderMission, step: RiderStep, view: Float, motion: Float, modifier: Modifier) {
+    val t = motion*motion*(3-2*motion)
+    val ride = when (step.phase) {
         RiderPhase.DONE -> 1f
+        RiderPhase.RIDING -> t
         else -> 0f
     }
-    val pan = -view * 204f
-    val unit = size.width / 400f
-    withTransform({ scale(unit, unit, Offset.Zero) }) {
-        drawRect(Brush.verticalGradient(listOf(Color(0xFF7ACDFA),Color(0xFFE6F7F9)), endY = 130f),
-            size = Size(400f, 272f))
-        drawCircle(Color(0xFFFFEB93), 23f, Offset(315f+pan*.25f,40f))
-        for (n in -1..3) {
-            val x = n*164f + pan*.3f
-            box(Color.White, x,40f,78f,14f,7f)
-            drawCircle(Color.White, 16f, Offset(x+25,39f))
-            drawCircle(Color.White, 10f, Offset(x+49,40f))
-        }
-        for (n in -2..5) {
-            drawCircle(Color(0xFF6FB781), 82f, Offset(n*106f+pan*.5f,165f))
-        }
-        box(Color(0xFFA8D777), 0f,111f,400f,162f)
-        // The curb edges diverge as the cyclist approaches and crosses the road.
-        withTransform({ translate(pan, 0f) }) {
-            val far = 138f + 158f*ride*ride
-            val near = 193f + 440f*ride
-            for (side in listOf(-1f, 1f)) {
-                for (n in 0..3) {
-                    val x = 200f + side*(115f + 117*n)*(1f+ride*1.25f)
-                    val y = 124f + 44f*ride
+    val cam = StreetCamera(m,view,ride)
+    BoxWithConstraints(modifier) {
+        val w = maxWidth
+        val h = maxHeight
+        val tile = minOf(w*.16f,h*.165f)
+        Canvas(Modifier.fillMaxSize()) {
+            val sx = size.width/400f
+            val sy = size.height/270f
+            val aspect = (sy/sx).coerceIn(.75f,1.32f)
+            withTransform({ scale(sx,sy,Offset.Zero) }) {
+                drawRect(Brush.verticalGradient(listOf(Color(0xFF75CCFA), Color(0xFFEBFCFF)),endY=114f),
+                    size=Size(400f,270f))
+                withTransform({ scale(aspect,1f,Offset(226f,43f)) }) {
+                    drawCircle(Color(0xFFFFE686),21f,Offset(226f-view*75,43f))
+                }
+                for (j in -2..4) {
+                    val x = j*146f - view*63
+                    box(Color.White,x,40f,72f,11f,5f)
+                    drawCircle(Color.White,14f,Offset(x+24,36f))
+                    drawCircle(Color.White,9f,Offset(x+44,40f))
+                    drawCircle(Color(0xFF78BE86),83f,Offset(x,156f))
+                }
+                box(Color(0xFFA8D777),0f,103f,400f,168f)
+                road(m,cam)
+                val blocks = buildList {
+                    for (a in listOf(-1f,1f)) for (b in listOf(-1f,1f)) {
+                        for (v in listOf(10f,20f,31f,45f)) {
+                            add(Offset(10f*a,v*b))
+                            if (v > 10) add(Offset(v*a,10f*b))
+                        }
+                    }
+                    if (m.spec.layout == IntersectionLayout.T_JUNCTION) add(Offset(0f,11f))
+                }
+                for (block in blocks.sortedByDescending { cam.depth(it.x,it.y) }) {
+                    val depth = cam.depth(block.x,block.y)
+                    if (depth < 3f) continue
+                    val pos = cam.project(block.x,block.y)
+                    val scale = 14f/depth
                     withTransform({
-                        translate(x,y)
-                        scale(1f+ride,1f+ride,Offset.Zero)
+                        translate(pos.x,pos.y)
+                        scale(scale*aspect,scale,Offset.Zero)
                     }) {
-                        house(-39f,-53f,if (n%2 == 0) coral else Color(0xFF328EA8))
-                        tree(49f,6f)
+                        house(-39f,-53f,if (block.x*block.y > 0) coral else Color(0xFF328EA8))
+                        tree(if (block.x < 0) 44f else -44f,6f)
+                    }
+                }
+                if (cam.circle && cam.depth(0f,0f)>3) {
+                    val point = cam.project(0f,0f)
+                    tree(point.x,point.y)
+                }
+                traffic(m,step,cam,t,aspect)
+                withTransform({
+                    translate(0f,2f*sin(ride*25f))
+                    scale(minOf(1f,aspect),1f,Offset(200f,270f))
+                }) { handlebars(if (ride < .8f) m.cyclist.turn else TurnIntent.STRAIGHT) }
+            }
+        }
+        if (ride < .32f) {
+            // Front faces belong to the rider. Other approaches are identified
+            // separately as a teaching inset, never as commands to the rider.
+            val side = when {
+                view < -.55f -> CompassDirection.WEST
+                view > .55f -> CompassDirection.EAST
+                else -> CompassDirection.SOUTH
+            }
+            val own = side == CompassDirection.SOUTH
+            val codes = m.signsAt(side)
+            val lateral = if (own) (w*.82f-tile/2) - w*view*.79f + w*ride else 6.dp
+            if (codes.isNotEmpty()) {
+                Column(Modifier.offset(x = lateral, y = h*.035f),
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    if (!own) ApproachLabel(if (view < 0) "Z lewej" else "Z prawej")
+                    codes.forEach { code ->
+                        RiderPlate(code,side,Modifier.size(tile))
+                    }
+                    if (own) Canvas(Modifier.width(4.dp).height(h*.33f)) {
+                        drawRect(ink, size = Size(size.width, size.height*(if (codes.size > 1) .25f else .68f)))
                     }
                 }
             }
-            poly(Color(0xFFEEDBB7), 186f,109f,208f,109f,429f,276f,-153f,276f)
-            poly(asphalt, 189f,109f,206f,109f,401f,276f,-123f,276f)
-            box(Color(0xFFEEDBB7),-225f,far-5,850f,near-far+11)
-            box(asphalt,-225f,far,850f,near-far)
-            // Keep the road open through the crossing.
-            poly(asphalt, 189f,109f,206f,109f,208f+(far-106)*1.17f,far+2,187f-(far-106)*1.86f,far+2)
-            if (near < 270f) {
-                poly(asphalt, 189f-(near-110)*1.86f,near-1,206f+(near-110)*1.17f,near-1,401f,276f,-123f,276f)
-            }
-            for (n in 0..6) {
-                val p = (n + ride * 3) % 7 / 7f
-                val y = 111f + 190f * p * p
-                val x = 198f - (y - 109) * .57f
-                if (y + 30*p < far - 3 || y > near + 3) {
-                    line(paint, x, y, x-17*p, y+30*p, 1+5*p)
+            if (own && m.arrow) {
+                Canvas(Modifier.offset(x = lateral-tile*1.35f,y = h*.025f).size(tile*1.25f,tile*2.35f)) {
+                    val unit = size.height/111
+                    withTransform({ scale(unit,unit,Offset.Zero) }) {
+                        line(ink,18f,80f,18f,111f,5f)
+                        box(ink,0f,0f,36f,84f,8f)
+                        box(ink,32f,53f,27f,31f,5f)
+                        drawCircle(Color(0xFFFF4538),10f,Offset(18f,15f))
+                        for (y in listOf(42f,69f)) drawCircle(Color(0xFF3B5261),10f,Offset(18f,y))
+                        val green = Color(0xFF64FF88)
+                        line(green,37f,69f,54f,69f,4f)
+                        line(green,47f,62f,54f,69f,4f)
+                        line(green,47f,76f,54f,69f,4f)
+                    }
                 }
             }
-            for (j in -8..12) {
-                val x = 36f*j
-                val middle = (near + far) / 2
-                if (x + 18 < 189 - (middle - 109) * 1.86f || x > 206 + (middle - 109) * 1.17f) {
-                    line(paint, x, middle, x+18, middle, 3f)
+            if (own && m.signsAt(CompassDirection.NORTH).isNotEmpty()) {
+                Column(Modifier.padding(5.dp)) {
+                    ApproachLabel("Z naprzeciwka")
+                    m.signsAt(CompassDirection.NORTH).forEach {
+                        RiderPlate(it, CompassDirection.NORTH, Modifier.size(tile*.85f))
+                    }
                 }
-            }
-            if (mission.hasWarning && ride < .55f) {
-                withTransform({
-                    translate(338f+220*ride,184f+145*ride)
-                    scale(1f+ride,1f+ride,Offset.Zero)
-                }) {
-                    line(ink,0f,0f,0f,-85f,5f)
-                    poly(Color(0xFFBD2B26),0f,-113f,31f,-59f,-31f,-59f)
-                    poly(Color(0xFFFFD83E),0f,-104f,23f,-64f,-23f,-64f)
-                    line(ink,-8f,-85f,8f,-69f,4f)
-                    line(ink,8f,-85f,-8f,-69f,4f)
-                }
-            }
-            if (mission.fromRight && (phase == RiderPhase.LOOK || phase == RiderPhase.PASSING)) {
-                withTransform({ translate(478f - (if (phase == RiderPhase.PASSING) 560*t else 0f), 145f) }) { car() }
-            } else if (!mission.fromRight && ride == 0f) {
-                withTransform({ translate(-84f,172f); scale(-1f,1f,Offset.Zero) }) { car() }
             }
         }
-        withTransform({ translate(0f,2f*sin(ride*25f)) }) { handlebars() }
+    }
+}
+
+@Composable
+private fun ApproachLabel(label: String) {
+    androidx.compose.material3.Surface(color = ink, shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)) {
+        androidx.compose.material3.Text(label, Modifier.padding(4.dp), color = Color.White,
+            style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+    }
+}
+
+@Composable
+internal fun RiderPlate(code: String, side: CompassDirection, modifier: Modifier) {
+    if (code != "T-6a") {
+        RoadSignSvg(RoadSignSvgAssets.pathFor(code), code, modifier, Color.Transparent, 0.dp)
+        return
+    }
+    Canvas(modifier) {
+        val u = size.width/50
+        withTransform({ scale(u,u,Offset.Zero) }) {
+            box(ink,0f,0f,50f,50f,4f)
+            box(Color.White,1.5f,1.5f,47f,47f,3f)
+            line(Color.Black,25f,5f,25f,45f,2f)
+            line(Color.Black,5f,25f,45f,25f,2f)
+            val end = if (side == CompassDirection.EAST) 7f else 43f
+            drawPath(Path().apply {
+                moveTo(25f,44f)
+                quadraticTo(25f,25f,end,25f)
+            },Color.Black,style=androidx.compose.ui.graphics.drawscope.Stroke(7f))
+        }
     }
 }
