@@ -70,6 +70,7 @@ fun IntersectionLearningScreen(
     val scenarios = IntersectionCatalog.scenarios
     var selectedScenarioId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedCategoryName by rememberSaveable { mutableStateOf("ALL") }
+    var riding by rememberSaveable { mutableStateOf(false) }
 
     var clearedPhaseCount by rememberSaveable(selectedScenarioId) { mutableIntStateOf(0) }
     var cyclistStoppedAtLine by rememberSaveable(selectedScenarioId) { mutableStateOf(false) }
@@ -88,16 +89,16 @@ fun IntersectionLearningScreen(
     val selectedScenario = scenarios.firstOrNull { it.id == selectedScenarioId }
 
     fun handleBack() {
-        if (selectedScenario != null) {
+        if (riding) {
+            riding = false
+        } else if (selectedScenario != null) {
             selectedScenarioId = null
         } else {
             onBack()
         }
     }
 
-    BackHandler(enabled = selectedScenario != null) {
-        selectedScenarioId = null
-    }
+    BackHandler(enabled = riding || selectedScenario != null) { handleBack() }
 
     Column(
         modifier = Modifier
@@ -109,14 +110,16 @@ fun IntersectionLearningScreen(
     ) {
         ModuleTopBar(
             title = "Skrzyżowania",
-            backLabel = if (selectedScenario == null) "← Start" else "← Lista",
+            backLabel = if (!riding && selectedScenario == null) "← Start" else "← Lista",
             badgeText = "${progress.completedScenarioIds.size}/${scenarios.size}",
             badgeBg = BrandColors.BlueTint,
             badgeFg = BrandColors.BlueAccent,
             onBack = { handleBack() }
         )
 
-        if (selectedScenario == null) {
+        if (riding) {
+            RiderScreen(progress.completedScenarioIds, onScenarioCompleted) { riding = false }
+        } else if (selectedScenario == null) {
             Text(
                 text = "Ustal kolejność przejazdu",
                 color = BrandColors.Ink,
@@ -157,6 +160,21 @@ fun IntersectionLearningScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
+                if (selectedCategoryName == "ALL" || selectedCategoryName == IntersectionCategory.EQUAL.name) {
+                    item(key = "rider") {
+                        Button(
+                            onClick = { riding = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandColors.ForestDark)
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                                Text("Za kierownicą  →", style = MaterialTheme.typography.titleLarge)
+                                Text("Widok z roweru  •  2 misje", color = BrandColors.YellowTint)
+                            }
+                        }
+                    }
+                }
                 items(visibleScenarios, key = { it.id }) { scenario ->
                     ScenarioListCard(
                         scenario = scenario,
