@@ -59,6 +59,7 @@ internal fun GarageScreen(progress: LearningProgress, equip: (Part?) -> Unit,
             TextButton(onClick = course) { Text("Trasa ›", color = jade) }
         }
         BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
+            val previewHeight = minOf(maxWidth * 0.72f, maxHeight * 0.46f)
             val wide = maxWidth > maxHeight && maxWidth >= 500.dp
             val preview: @Composable (Modifier) -> Unit = { modifier ->
                 Preview(garage, modifier)
@@ -73,7 +74,7 @@ internal fun GarageScreen(progress: LearningProgress, equip: (Part?) -> Unit,
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    preview(Modifier.fillMaxWidth().height(minOf(maxWidth * 0.72f, maxHeight * 0.46f)))
+                    preview(Modifier.fillMaxWidth().height(previewHeight))
                     parts(Modifier.fillMaxWidth().weight(1f))
                 }
             }

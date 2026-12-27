@@ -61,4 +61,36 @@ class GarageFramesTest {
         fit(MTB, FLAT, TRAIL, GRIP, LIME)
         capture("trail")
     }
+
+    @Test @Config(qualifiers = "w320dp-h568dp-port-mdpi")
+    fun smallPhone() {
+        open(2)
+        ui.onNodeWithTag("part_ROAD").assertIsNotEnabled()
+        capture("first")
+        ui.onNodeWithText("Trasa ›").performClick()
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithTag("bicycle").assertIsDisplayed()
+        ui.onNodeWithTag("garageBack").performClick()
+        ui.onNodeWithText("Skrzyżowania").assertExists()
+    }
+
+    @Test @Config(qualifiers = "w640dp-h360dp-land-mdpi")
+    fun landscapeReload() {
+        open(7)
+        fit(ROAD, BLUE, SILVER)
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithTag("bicycle").assertIsDisplayed()
+        val repo = SharedPreferencesProgressRepository(ui.activity)
+        check(Garage(repo.progress.value).bike.values.containsAll(listOf(ROAD, BLUE, SILVER)))
+        capture("landscape")
+        fit(SILVER)
+        ui.onNodeWithTag("part_SILVER").assertIsNotSelected()
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithText("Garaż rowerowy").assertExists()
+        repo.resetProgress()
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithText("Garaż rowerowy").performScrollTo().performClick()
+        ui.onNodeWithTag("part_CITY").assertIsNotEnabled()
+        capture("empty")
+    }
 }
