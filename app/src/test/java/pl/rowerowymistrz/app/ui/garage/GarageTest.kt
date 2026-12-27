@@ -43,4 +43,23 @@ class GarageTest {
         assertEquals(LearningProgress.EMPTY, repo.progress.value)
         assertTrue(Garage(repo.progress.value).bike.isEmpty())
     }
+
+    @Test fun allFramesAndCrossCategoryCombinations() {
+        val full = LearningProgress(stageStars = stages.associate { it.id to 1 })
+        val frames = Part.entries.filter { it.slot == Slot.FRAME }
+        assertEquals(6, frames.size)
+        frames.forEach { frame ->
+            val start = full.copy(bikeParts = Garage(full).select(frame))
+            assertTrue(Garage(start).bike.values.containsAll(frame.kit()))
+            for (part in Part.entries.filter { it.slot != Slot.FRAME }) {
+                val next = start.copy(bikeParts = Garage(start).select(part))
+                val bike = Garage(LearningProgressCodec.decode(LearningProgressCodec.encode(next))).bike
+                assertEquals(part.restriction(frame) == null, part in bike.values)
+                assertEquals(frame, bike[Slot.FRAME])
+            }
+        }
+        val loaded = full.copy(bikeParts = setOf("BAG", "FENDERS", "FAT", "BALLOON"))
+        val swapped = loaded.copy(bikeParts = Garage(loaded).select(BMX))
+        assertTrue(Garage(swapped).bike.values.none { it in listOf(BAG, FENDERS, BALLOON) })
+    }
 }

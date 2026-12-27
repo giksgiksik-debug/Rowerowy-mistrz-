@@ -1,6 +1,7 @@
 package pl.rowerowymistrz.app.ui.garage
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -38,6 +39,9 @@ class GarageFramesTest {
         }
     }
 
+    private val sheet by lazy { Bitmap.createBitmap(1600, 4 * 480, Bitmap.Config.ARGB_8888) }
+    private var pos = 0
+
     private fun capture(name: String) {
         ui.mainClock.advanceTimeBy(1100)
         ui.waitForIdle()
@@ -45,6 +49,17 @@ class GarageFramesTest {
             val root = ui.activity.findViewById<android.view.ViewGroup>(android.R.id.content)
             val image = (root.getChildAt(0) as ComposeView).drawToBitmap()
             val out = File("build/rider-frames").apply { mkdirs() }
+            if (image.width == 800) {
+                val x = pos % 2 * 800
+                val y = pos / 2 * 480
+                val canvas = Canvas(sheet)
+                canvas.clipRect(x, y, x + 800, y + 480)
+                canvas.drawBitmap(image, x.toFloat(), y - 48f, null)
+                pos++
+                if (pos == 8) File(out, "garage-collection.png").outputStream().use {
+                    check(sheet.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+            }
             File(out, "garage-$name.png").outputStream().use {
                 check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
@@ -60,6 +75,19 @@ class GarageFramesTest {
         capture("road")
         fit(MTB, FLAT, TRAIL, GRIP, LIME)
         capture("trail")
+        fit(BMX, VIOLET)
+        capture("bmx")
+        fit(CHOPPER, RED)
+        capture("chopper")
+        fit(FAT, GOLD)
+        capture("fat")
+        fit(MTB, BALLOON, SWEEP, BAG, BLUE)
+        capture("mix")
+        fit(ROAD, FENDERS, CRUISE, BEAMS, SOFT, VIOLET)
+        capture("tour")
+        fit(BMX)
+        ui.onNodeWithTag("slot_RACK").performScrollTo().performClick()
+        ui.onNodeWithTag("part_BAG").assertIsNotEnabled()
     }
 
     @Test @Config(qualifiers = "w320dp-h568dp-port-mdpi")
@@ -92,5 +120,40 @@ class GarageFramesTest {
         ui.onNodeWithText("Garaż rowerowy").performScrollTo().performClick()
         ui.onNodeWithTag("part_CITY").assertIsNotEnabled()
         capture("empty")
+    }
+
+    @Test @Config(qualifiers = "w400dp-h810dp-port-mdpi")
+    fun courseAward() {
+        open(0)
+        fun tap(label: String) {
+            ui.onAllNodesWithText(label)[0].performClick()
+            ui.mainClock.advanceTimeBy(600)
+            ui.waitForIdle()
+        }
+        fun sign(index: Int) {
+            ui.waitUntil(5000) { ui.onAllNodesWithContentDescription("Opcja znaku drogowego")
+                .fetchSemanticsNodes().size == 4 }
+            ui.onAllNodesWithContentDescription("Opcja znaku drogowego")[index]
+                .performScrollTo().performClick()
+            tap("Dalej →")
+        }
+        ui.onNodeWithText("Trasa ›").performClick()
+        tap("Trójkąty ostrzegawcze")
+        repeat(3) { tap("Rozumiem, dalej →") }
+        sign(1)
+        tap("✗ Fałsz")
+        tap("Dalej →")
+        tap("Zaczynam sprawdzian →")
+        sign(1)
+        tap("Pojazdowi z prawej strony")
+        tap("Dalej →")
+        tap("✓ Prawda")
+        tap("Dalej →")
+        sign(2)
+        ui.onNodeWithText("Rama • Miejska").assertIsDisplayed()
+        ui.onNodeWithText("Super!").performClick()
+        tap("Mapa etapów")
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithTag("part_CITY").assertIsSelected()
     }
 }

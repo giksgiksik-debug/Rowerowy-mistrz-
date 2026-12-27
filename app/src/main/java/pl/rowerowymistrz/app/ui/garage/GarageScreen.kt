@@ -138,13 +138,16 @@ private fun Parts(garage: Garage, slot: Slot, choose: (Slot) -> Unit, equip: (Pa
 
 @Composable
 private fun Option(garage: Garage, slot: Slot, part: Part?, equip: (Part?) -> Unit) {
-    val owned = part == null || part in garage.unlocked
+    val conflict = part?.restriction(garage.bike[Slot.FRAME])
+    val owned = (part == null || part in garage.unlocked) && conflict == null
     val current = garage.bike[slot] == part
     val available = owned && (!current || slot.optional)
     val caption = when {
-        !owned -> part!!.requirement
+        part != null && part !in garage.unlocked -> part.requirement
+        conflict != null -> conflict
         current && slot.optional -> "✓ Na rowerze • Zdejmij"
         current -> "✓ Na rowerze"
+        slot == Slot.FRAME -> "Załóż zestaw"
         else -> "Załóż"
     }
     Row(Modifier.fillMaxWidth().clip(rounded)
@@ -157,7 +160,9 @@ private fun Option(garage: Garage, slot: Slot, part: Part?, equip: (Part?) -> Un
         if (slot == Slot.PAINT) {
             Box(Modifier.size(44.dp).background(Color(enamel(part)), CircleShape))
         } else {
-            val sample = Part.entries.take(5).associateBy { it.slot } + garage.bike + (slot to requireNotNull(part))
+            val frame = if (slot == Slot.FRAME) part else garage.bike[Slot.FRAME] ?: Part.CITY
+            val sample = (Part.entries.take(5) + garage.bike.values + requireNotNull(part).kit())
+                .filter { it.restriction(frame) == null }.associateBy { it.slot }
             Bicycle(sample, Modifier.width(90.dp).height(56.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -178,6 +183,9 @@ internal fun RewardDialog(parts: List<Part>, dismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("★   Garaż rowerowy   ★", color = jade, fontWeight = FontWeight.Bold)
             Text("Zdobywasz!", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = navy)
+            val frame = parts.find { it.slot == Slot.FRAME } ?: Part.CITY
+            val sample = (Part.entries.take(5) + frame.kit() + parts).associateBy { it.slot }
+            Bicycle(sample, Modifier.fillMaxWidth().height(116.dp))
             for (part in parts) {
                 Text("${part.slot.label} • ${part.title}", color = navy, fontSize = 18.sp)
             }

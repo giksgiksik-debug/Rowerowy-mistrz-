@@ -35,8 +35,7 @@ internal fun Bicycle(build: Map<Slot, Part>, modifier: Modifier) {
     }
 }
 
-// One side elevation. Both forks end on the hubs, and all frames use the
-// same seat tube, head tube and bottom bracket, even in the assembly guide.
+// Side elevation. The guides and the fitted parts use the same local anchors.
 private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
     private val ink = 0xff19344A.toInt()
     private val rubber = 0xff122237.toInt()
@@ -66,72 +65,129 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
         c.drawRoundRect(x.toFloat(), y.toFloat(), (x+w).toFloat(), (y+h).toFloat(),
             radius, radius, pen(color))
 
+    private val style = bike[Slot.FRAME]
+    private val rear = when (style) { BMX -> 113; CHOPPER -> 77; FAT -> 87; else -> 94 }
+    private val front = when (style) { BMX -> 287; CHOPPER -> 325; FAT -> 314; else -> 307 }
+    private val radius = when (style) { BMX -> 51; CHOPPER -> 57; FAT -> 71; else -> 68 }
+    // Offset the seat post and the top of the steering tube as a single unit with their fittings.
+    private val sx = when (style) { BMX -> 7; CHOPPER -> -17; FAT -> -5; else -> 0 }
+    private val sy = when (style) { BMX -> 29; CHOPPER -> 25; MTB -> 5; else -> 0 }
+    private val hx = when (style) { BMX -> -11; CHOPPER -> -16; FAT -> 3; else -> 0 }
+    private val hy = when (style) { BMX -> 12; CHOPPER -> -3; MTB -> 3; else -> 0 }
+
     private fun wheel(x: Int) {
         val type = bike[Slot.WHEELS]
         if (type == null) {
-            disc(x, 146, 65, ghost, 5)
+            disc(x, 146, radius-3, ghost, 5)
             return
         }
         c.save()
         c.translate(x.toFloat(), 146f)
-        repeat(if (type == SPEED) 5 else 24) {
-            line(if (type == SPEED) ink else steel, if (type == SPEED) 5 else 1, 0, 0, 0, -60)
-            c.rotate(if (type == SPEED) 72f else 15f)
+        c.scale(radius / 68f, radius / 68f)
+        val fat = type == BALLOON
+        val tread = type == TRAIL || fat
+        val width = when (type) { SPEED -> 4; TRAIL -> 12; BALLOON -> 23; else -> 8 }
+        val inner = 68 - width
+        val count = when (type) { SPEED -> 16; BALLOON -> 8; else -> 24 }
+        repeat(count) {
+            line(if (fat) ink else steel, if (fat) 5 else 1, 0, 0, 0, -inner)
+            c.rotate(360f / count)
         }
-        if (type == TRAIL) repeat(44) {
-            box(-3, -69, 6, 6, rubber, 1f)
-            c.rotate(360f / 44)
+        if (tread) repeat(if (fat) 32 else 40) {
+            box(-3, -69, if (fat) 9 else 6, 6, rubber, 1f)
+            c.rotate(if (fat) 11.25f else 9f)
         }
-        val width = when (type) { SPEED -> 5; TRAIL -> 12; else -> 8 }
-        disc(0, 0, 68 - width / 2, rubber, width)
-        disc(0, 0, 67 - width, if (type == CLASSIC) 0xffE6B476.toInt() else accent, 3)
-        disc(0, 0, 64 - width, if (type == SPEED) ink else steel, if (type == SPEED) 6 else 2)
+        disc(0, 0, 68 - width/2 - if (tread) 2 else 0, rubber, width)
+        if (tread) {
+            disc(0, 0, inner+3, 0xff304459.toInt(), 2)
+            c.drawArc(-63f, -63f, 63f, 63f, 213f, 92f, false, pen(0xff45596E.toInt(), 2))
+        }
+        disc(0, 0, inner, if (type == CLASSIC) 0xffE6B476.toInt() else accent, if (type == SPEED) 1 else 3)
+        disc(0, 0, inner-2, if (type == SPEED) ink else steel, 2)
+        if (fat) repeat(24) {
+            disc(0, -50, 2, steel)
+            c.rotate(15f)
+        }
         if (AMBER in bike.values) {
-            c.rotate(if (x == 94) 40f else -65f)
-            for (y in listOf(-45, 37)) {
+            c.rotate(if (x == rear) 40f else -65f)
+            val offset = if (fat) 32 else 41
+            for (y in listOf(-offset-4, offset-4)) {
                 box(-10, y, 20, 8, ink)
                 box(-9, y + 1, 18, 6, honey)
             }
         }
-        disc(0, 0, 9, ink)
+        disc(0, 0, if (tread) 13 else 9, ink)
+        if (tread) disc(0, 0, 10, steel, 2)
         c.restore()
     }
 
     private fun guards() {
         val full = bike[Slot.GUARDS] == FENDERS
         if (Slot.GUARDS !in bike) return
-        for (x in listOf(94, 307)) {
+        for (x in listOf(rear, front)) {
             val a = x.toFloat()
-            val start = if (full) { if (x == 94) 182f else 205f } else 218f
-            c.drawArc(a-74, 72f, a+74, 220f, start, if (full) 123f else 62f, false, pen(ink, 5))
-            c.drawArc(a-75, 71f, a+75, 221f, start, if (full) 123f else 62f, false, pen(if (full) steel else accent, 2))
-            if (full) line(steel, 2, x, 146, x-70, 122)
+            val r = radius + 6f
+            val start = if (full) { if (x == rear) 182f else 205f } else 218f
+            val sweep = if (full) 123f else 62f
+            c.drawArc(a-r, 146-r, a+r, 146+r, start, sweep, false, pen(ink, 5))
+            c.drawArc(a-r, 145-r, a+r, 145+r, start, sweep, false, pen(if (full) steel else accent, 2))
+            if (full) line(steel, 2, x, 146, x-r.toInt()+4, 122)
         }
-        line(ink, 3, 135, 85, 155, 87)
+        line(ink, 3, rear+39, 146-radius, 155+sx, 87+sy)
     }
 
     private fun chassis() {
         fun tube(x: Int, y: Int, u: Int, v: Int, width: Int) {
             if (frame != ghost) line(ink, width+3, x, y, u, v)
             line(frame, width, x, y, u, v)
+            if (width >= 7 && frame != ghost) {
+                line(0x50000000, 2, x+1, y+2, u+1, v+2)
+                line(0x80FFFFFF.toInt(), 2, x-1, y-2, u-1, v-2)
+            }
         }
-        tube(94, 146, 186, 153, 5)
-        tube(94, 146, 157, 89, 5)
-        tube(151, 74, 186, 153, 8)
-        tube(269, 94, 307, 146, 7)
-        tube(260, 61, 270, 96, 10)
-        when (bike[Slot.FRAME]) {
+        tube(rear, 146, 186, 153, 5)
+        tube(rear, 146, 157+sx, 89+sy, 5)
+        tube(151+sx, 74+sy, 186, 153, if (style == FAT) 12 else 8)
+        tube(269+hx, 94+hy, front, 146, if (style == FAT) 12 else 7)
+        tube(260+hx, 61+hy, 270+hx, 96+hy, 10)
+        when (style) {
+            BMX -> {
+                tube(161, 110, 251, 80, 7)
+                tube(186, 153, 258, 105, 8)
+                for (x in listOf(front, rear)) box(x-12, 141, 24, 10, rubber)
+            }
+            CHOPPER -> {
+                val arch = Path().apply {
+                    moveTo(91f, 124f)
+                    cubicTo(153f, 61f, 186f, 122f, 248f, 68f)
+                }
+                c.drawPath(arch, pen(ink, 12))
+                c.drawPath(arch, pen(accent, 9))
+                c.drawPath(arch, pen(0x65FFFFFF, 2))
+                tube(186, 153, 253, 90, 8)
+                line(steel, 4, 242, 64, 323, 146)
+                line(white, 1, 242, 64, 323, 146)
+                line(ink, 4, 250, 86, 260, 82)
+            }
             ROAD -> {
                 tube(155, 79, 263, 71, 7)
                 tube(186, 153, 268, 91, 10)
                 line(white, 4, 216, 130, 239, 113)
             }
+            FAT -> {
+                tube(155, 91, 265, 70, 13)
+                tube(186, 153, 271, 91, 18)
+                for (x in 211..239 step 9) line(ink, 4, x, 131-(x-211)*3/4, x+1, 138-(x-211)*3/4)
+                line(ink, 16, 286, 110, 307, 137)
+                line(steel, 3, 286, 108, 306, 134)
+            }
             MTB -> {
-                tube(163, 103, 262, 68, 11)
-                tube(186, 153, 268, 91, 13)
+                tube(163, 103, 262, 71, 11)
+                tube(186, 153, 268, 94, 13)
                 line(ink, 7, 169, 104, 210, 135)
                 line(honey, 9, 181, 113, 197, 125)
-                line(steel, 10, 274, 101, 298, 134)
+                line(steel, 10, 274, 104, 298, 134)
+                line(white, 2, 272, 103, 295, 132)
                 line(ink, 13, 288, 120, 302, 139)
                 line(accent, 6, 291, 124, 297, 132)
             }
@@ -142,14 +198,13 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
                 }
                 if (frame != ghost) c.drawPath(step, pen(ink, 15))
                 c.drawPath(step, pen(frame, 12))
+                if (frame != ghost) c.drawPath(step, pen(0x60FFFFFF, 3))
                 tube(186, 153, 268, 94, 4)
             }
         }
         if (frame != ghost) {
-            line(white, 4, 161, 98, 165, 107)
-            line(ink, 3, 167, 112, 168, 114)
-            line(ink, 3, 254, 61, 266, 58)
-            for (x in listOf(94, 307)) {
+            line(ink, 3, 254+hx, 61+hy, 266+hx, 58+hy)
+            for (x in listOf(rear, front)) {
                 disc(x, 146, 6, ink)
                 disc(x, 146, 3, white)
             }
@@ -162,8 +217,8 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
             return
         }
         val grip = GRIP in bike.values
-        line(ink, 2, 94, 139, 186, 137)
-        line(ink, 2, 94, 153, 186, 169)
+        line(ink, 2, rear, 139, 186, 137)
+        line(ink, 2, rear, 153, 186, 169)
         disc(186, 153, 17, ink)
         disc(186, 153, 12, steel, 2)
         line(ink, 6, 167, 134, 205, 172)
@@ -176,11 +231,30 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
     }
 
     private fun cockpit() {
+        c.save()
+        c.translate(hx.toFloat(), hy.toFloat())
         val bars = bike[Slot.BARS]
         val color = if (bars == null) ghost else ink
         line(color, 6, 259, 59, 254, 40)
         line(color, 6, 254, 40, 275, 34)
         when (bars) {
+            HIGH -> {
+                line(ink, 6, 275, 34, 262, 1)
+                line(ink, 5, 258, 20, 270, 20)
+                line(ink, 5, 254, 40, 260, 2)
+                line(rubber, 10, 261, 1, 237, 1)
+                line(accent, 3, 240, -3, 240, 5)
+            }
+            SWEEP -> {
+                val sweep = Path().apply {
+                    moveTo(275f, 34f)
+                    cubicTo(274f, -8f, 240f, 5f, 220f, 25f)
+                }
+                c.drawPath(sweep, pen(ink, 7))
+                c.drawPath(sweep, pen(steel, 3))
+                line(rubber, 10, 222, 23, 205, 40)
+                line(accent, 3, 203, 35, 210, 41)
+            }
             DROP -> {
                 val hook = Path().apply {
                     moveTo(275f, 34f)
@@ -207,6 +281,9 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
             disc(275, 23, 6, steel)
             disc(273, 21, 2, white)
         }
+        c.restore()
+        c.save()
+        c.translate(sx.toFloat(), sy.toFloat())
         val seat = bike[Slot.SEAT]
         val soft = seat == SOFT
         val leather = if (seat == null) ghost else ink
@@ -217,13 +294,14 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
             box(113, 41, 31, 17, ink, 8f)
             line(0xffB66A39.toInt(), 7, 119, 47, 140, 47)
         } else if (seat != null) line(accent, 3, 121, 46, 146, 46)
+        c.restore()
     }
 
     private fun accessories() {
         if (Slot.RACK in bike) {
-            line(ink, 3, 94, 146, 57, 61)
-            line(ink, 3, 94, 146, 120, 61)
-            line(ink, 3, 116, 61, 152, 78)
+            line(ink, 3, rear, 146, 57, 61)
+            line(ink, 3, rear, 146, 120, 61)
+            line(ink, 3, 116, 61, 152+sx, 78+sy)
             line(ink, 6, 46, 61, 124, 61)
             if (BAG in bike.values) {
                 box(48, 62, 70, 52, ink, 10f)
@@ -234,20 +312,31 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
             }
         }
         if (BEAMS in bike.values) {
-            line(ink, 4, 262, 69, 286, 76)
-            box(278, 68, 20, 15, ink, 6f)
-            box(291, 70, 6, 11, honey)
+            c.save()
+            c.translate(hx.toFloat(), hy.toFloat() + if (DROP in bike.values) 16f else 0f)
+            line(ink, 4, 260, 58, 277, 51)
+            box(269, 44, 13, 13, ink, 5f)
+            box(278, 46, 5, 9, honey)
+            for (dy in listOf(-4, 0, 4)) line(honey, 2, 286, 51+dy, 293, 51+dy)
+            c.restore()
+            c.save()
+            c.translate(sx.toFloat(), sy.toFloat())
             line(ink, 4, 145, 66, 136, 69)
             box(129, 63, 12, 12, ink)
             box(129, 65, 7, 8, 0xffFF4353.toInt())
-            for (dy in listOf(-7, 0, 7)) line(honey, 2, 302, 76+dy, 312, 76+2*dy)
+            c.restore()
         }
     }
 
     fun draw() {
-        c.drawOval(13f, 207f, 387f, 224f, pen(0x19034350))
-        wheel(94)
-        wheel(307)
+        val floor = 146f + radius
+        c.translate(0f, if (HIGH in bike.values || SWEEP in bike.values) 10f else 0f)
+        if (style == BMX) c.scale(1.09f, 1.09f, 200f, 110f)
+        c.drawOval(rear-60f, floor-6, front+60f, floor+8, pen(0x19034350))
+        for (x in listOf(rear, front)) {
+            c.drawOval(x-31f, floor-2, x+31f, floor+3, pen(0x26034350))
+            wheel(x)
+        }
         guards()
         chassis()
         cockpit()
