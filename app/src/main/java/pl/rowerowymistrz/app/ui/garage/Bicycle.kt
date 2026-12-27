@@ -131,7 +131,8 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
             val sweep = if (full) 123f else 62f
             c.drawArc(a-r, 146-r, a+r, 146+r, start, sweep, false, pen(ink, 5))
             c.drawArc(a-r, 145-r, a+r, 145+r, start, sweep, false, pen(if (full) steel else accent, 2))
-            if (full) line(steel, 2, x, 146, x-r.toInt()+4, 122)
+            // The front arc starts at 205°. Anchor both stays on the arc at 210°.
+            if (full) line(steel, 2, x, 146, x - (0.866f*r).toInt(), 146 - (0.5f*r).toInt())
         }
         line(ink, 3, rear+39, 150-radius, 155+sx, 87+sy)
     }
