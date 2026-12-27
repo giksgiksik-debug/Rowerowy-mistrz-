@@ -185,7 +185,7 @@ internal fun RiderScreen(completed: Set<String>, onComplete: (String) -> Unit, o
                 val header: @Composable () -> Unit = {
                     Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = gap,
                         verticalAlignment = Alignment.CenterVertically) {
-                        RideButton("← Lista", "exit", Modifier.weight(1.35f), action = onExit)
+                        RideButton("← Start", "exit", Modifier.weight(1.35f), action = onExit)
                         RideButton("◀", "previousMission", Modifier.width(48.dp), enabled = !moving) {
                             index = (index + missions.size - 1) % missions.size
                         }

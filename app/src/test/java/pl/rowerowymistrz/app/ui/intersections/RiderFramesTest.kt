@@ -32,7 +32,6 @@ class RiderFramesTest {
 
     private fun capture(name: String, columns: Int) {
         ui.onNodeWithText("Skrzyżowania").performScrollTo().performClick()
-        ui.onNodeWithText("Za kierownicą", substring = true).performScrollTo().performClick()
         ui.waitForIdle()
         val out = File("build/rider-frames").apply { mkdirs() }
         val boards = mutableMapOf<String, Bitmap>()

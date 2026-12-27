@@ -68,7 +68,7 @@ import pl.rowerowymistrz.app.ui.components.CelebrationStarBurst
 import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
 import pl.rowerowymistrz.app.ui.components.HeroCyclistIllustration
 import pl.rowerowymistrz.app.ui.components.ModuleVectorIcon
-import pl.rowerowymistrz.app.ui.intersections.IntersectionLearningScreen
+import pl.rowerowymistrz.app.ui.intersections.RiderScreen
 import pl.rowerowymistrz.app.ui.practice.PracticeTestScreen
 import pl.rowerowymistrz.app.ui.theme.BrandColors
 
@@ -485,7 +485,7 @@ private fun WelcomeHeroCard(
                 }
 
             Text(
-                text = "Poznaj znaki drogowe, przećwicz skrzyżowania na interaktywnych mapach i zdobądź wszystkie odznaki.",
+                text = "Poznaj znaki drogowe, przećwicz przejazd przez skrzyżowania i zdobądź wszystkie odznaki.",
                 color = Color(0xFFE7F7EE),
                 style = MaterialTheme.typography.bodyMedium,
                 lineHeight = 20.sp
@@ -927,10 +927,10 @@ fun ModuleScreen(
             },
             onBack = onBack
         )
-        StudyModule.INTERSECTIONS -> IntersectionLearningScreen(
-            progress = progress,
-            onScenarioCompleted = onScenarioCompleted,
-            onBack = onBack
+        StudyModule.INTERSECTIONS -> RiderScreen(
+            completed = progress.completedScenarioIds,
+            onComplete = onScenarioCompleted,
+            onExit = onBack
         )
         StudyModule.PRACTICE_TEST -> PracticeTestScreen(
             progress = progress,

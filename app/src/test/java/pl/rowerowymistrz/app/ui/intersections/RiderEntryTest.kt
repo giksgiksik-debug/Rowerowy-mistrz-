@@ -24,7 +24,6 @@ class RiderEntryTest {
 
     private fun enter(landscape: Boolean) {
         ui.onNodeWithText("Skrzyżowania").performScrollTo().performClick()
-        ui.onNodeWithText("Za kierownicą", substring = true).performScrollTo().performClick()
         ui.waitForIdle()
         checkLayout(landscape)
     }
@@ -61,7 +60,13 @@ class RiderEntryTest {
             if (index < toPass.lastIndex) tap("next")
         }
         tap("exit")
-        ui.onNodeWithText("10/10").assertExists()
+        ui.activityRule.scenario.recreate()
+        ui.waitForIdle()
+        ui.onNodeWithText("10/10 ukończonych scenariuszy").performScrollTo().assertIsDisplayed()
+        enter(false)
+        ui.onNodeWithText("1 / 10").assertIsDisplayed()
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithText("Skrzyżowania").assertExists()
     }
 
     @Test @Config(qualifiers = "w320dp-h568dp-port-mdpi")
@@ -96,6 +101,15 @@ class RiderEntryTest {
         tap("car_east")
         ui.mainClock.advanceTimeBy(2700)
         ui.onNodeWithText("Sprawdź ponownie obie strony.").assertIsDisplayed()
+        tap("look0")
+        tap("look2")
+        tap("go")
+        ui.mainClock.advanceTimeBy(3100)
+        tap("exit")
+        ui.activityRule.scenario.recreate()
+        enter(true)
+        ui.onNodeWithText("2 / 10").assertIsDisplayed()
+        tap("previousMission")
         tap("nextMission")
         ui.onNodeWithText("2 / 10").assertIsDisplayed()
         tap("exit")

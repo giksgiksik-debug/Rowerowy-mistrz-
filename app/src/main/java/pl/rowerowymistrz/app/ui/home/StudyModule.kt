@@ -32,7 +32,7 @@ enum class StudyModule(
         emoji = "🚦",
         status = "SCENARIUSZE RUCHU",
         topics = listOf(
-            ModuleTopic("Obserwuj sytuację", "Analizuj schematy skrzyżowań, znaki i kierunki jazdy."),
+            ModuleTopic("Obserwuj sytuację", "Rozejrzyj się z siodełka roweru. Sprawdź znaki i kierunki jazdy."),
             ModuleTopic("Ustal kolejność", "Podejmuj decyzje w realistycznych sytuacjach rowerzysty."),
             ModuleTopic("Sprawdź wyjaśnienie", "Każda odpowiedź zawiera analizę krok po kroku.")
         )
