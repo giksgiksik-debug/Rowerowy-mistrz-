@@ -1,0 +1,107 @@
+package pl.rowerowymistrz.app.ui.home
+
+import android.graphics.Bitmap
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.view.drawToBitmap
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import pl.rowerowymistrz.app.MainActivity
+import pl.rowerowymistrz.app.domain.education.GameCourseCatalog
+import pl.rowerowymistrz.app.domain.progress.SharedPreferencesProgressRepository
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35])
+class DashboardTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    private fun capture(name: String) {
+        ui.waitForIdle()
+        ui.runOnIdle {
+            val root = ui.activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+            val image = (root.getChildAt(0) as ComposeView).drawToBitmap()
+            val out = File("build/rider-frames").apply { mkdirs() }
+            File(out, "home-$name.png").outputStream().use {
+                check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
+        }
+    }
+
+    private fun started() {
+        val repo = SharedPreferencesProgressRepository(ui.activity)
+        GameCourseCatalog.allStages.take(8).forEach { repo.recordStageResult(it.id, 2) }
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithText("Etap 9 z 20").assertExists()
+    }
+
+    private fun back() {
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.waitForIdle()
+        ui.onNodeWithTag("course").assertExists()
+    }
+
+    private fun open(tag: String) {
+        ui.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().performClick()
+        ui.waitForIdle()
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
+    fun phone() {
+        capture("phone")
+        started()
+        capture("resume")
+        open("signs")
+        ui.onNodeWithText("Znaki i zasady").assertExists()
+        back()
+        open("quiz")
+        ui.onNodeWithText("Symulacja treningowa").assertExists()
+        back()
+        open("info")
+        ui.onNodeWithText("O aplikacji i źródła").assertExists()
+        back()
+        open("course")
+        ui.onNodeWithText("Medale rozdziałów").assertExists()
+        back()
+        open("results")
+        ui.onNodeWithText("Twoje odznaki").assertExists()
+        capture("results")
+        back()
+    }
+
+    @Test @Config(qualifiers = "w320dp-h568dp-port-mdpi")
+    fun small() {
+        started()
+        capture("small")
+        open("crossings")
+        ui.onNodeWithTag("street").assertIsDisplayed()
+        back()
+    }
+
+    @Test @Config(qualifiers = "w740dp-h360dp-land-mdpi")
+    fun landscape() {
+        started()
+        capture("landscape")
+        open("garage")
+        ui.onNodeWithTag("bicycle").assertIsDisplayed()
+        back()
+    }
+
+    @Test @Config(qualifiers = "w800dp-h1100dp-port-mdpi")
+    fun tablet() {
+        started()
+        capture("tablet")
+    }
+
+    @Test @Config(qualifiers = "w1100dp-h800dp-land-mdpi")
+    fun wideTablet() {
+        started()
+        capture("wide")
+    }
+}

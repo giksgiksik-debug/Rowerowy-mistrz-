@@ -1,6 +1,10 @@
 package pl.rowerowymistrz.app.ui.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,16 +22,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -51,7 +48,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.rowerowymistrz.app.BuildConfig
-import pl.rowerowymistrz.app.ui.garage.GarageLink
 import pl.rowerowymistrz.app.domain.education.GameCourseCatalog
 import pl.rowerowymistrz.app.domain.education.IntersectionCatalog
 import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
@@ -65,10 +61,7 @@ import pl.rowerowymistrz.app.domain.progress.RecommendedActionArea
 import pl.rowerowymistrz.app.ui.components.AchievementBadgeSticker
 import pl.rowerowymistrz.app.ui.components.BadgeDetailDialog
 import pl.rowerowymistrz.app.ui.components.BikeRouteProgressBar
-import pl.rowerowymistrz.app.ui.components.CelebrationStarBurst
 import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
-import pl.rowerowymistrz.app.ui.components.HeroCyclistIllustration
-import pl.rowerowymistrz.app.ui.components.ModuleVectorIcon
 import pl.rowerowymistrz.app.ui.intersections.RiderScreen
 import pl.rowerowymistrz.app.ui.practice.PracticeTestScreen
 import pl.rowerowymistrz.app.ui.theme.BrandColors
@@ -102,40 +95,41 @@ fun HomeScreen(
         )
     }
 
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BrandColors.Canvas)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-    ) {
-        val isWide = maxWidth >= 620.dp
-        val horizontalPadding = if (isWide) 28.dp else 18.dp
+    var details by rememberSaveable { mutableStateOf(false) }
+    if (!details) {
+        Dashboard(progress, rankProgress.points, badges.count { it.unlocked }, badges.size,
+            onSelectModule, onOpenGarage, onOpenGameCourse, onOpenInfo, { details = true })
+        return
+    }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = horizontalPadding, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            Header(
-                points = rankProgress.points,
-                onOpenInfo = onOpenInfo
-            )
-
-            WelcomeHeroCard(
-                hasStarted = progress.hasAnyActivity,
-                isWide = isWide,
-                modifier = Modifier.fillMaxWidth(),
-                onStart = onOpenGameCourse
-            )
-
-            GameCoursePromoCard(
-                stageStars = progress.stageStars,
-                onOpenCourse = onOpenGameCourse
-            )
-
-            GarageLink(progress, onOpenGarage)
+    BackHandler { details = false }
+    BoxWithConstraints(Modifier.fillMaxSize().background(BrandColors.Canvas)
+        .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp)) {
+        val columns = (maxWidth / (144.dp * LocalDensity.current.fontScale)).toInt().coerceIn(1, 4)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { details = false }) { Text("← Start") }
+                Text("Postępy i odznaki", fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge, color = BrandColors.Ink)
+            }
+            val stages = GameCourseCatalog.allStages
+            val stars = progress.stageStars
+            val next = StageRules.nextPlayableStage(stars)
+            val done = StageRules.completedCount(stars)
+            Surface(color = BrandColors.GreenTint, shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                    details = false
+                    onOpenGameCourse()
+                }) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Trasa wyzwań • $done/${stages.size}", fontWeight = FontWeight.Bold)
+                    Text("Rozdziały ${StageRules.completedChaptersCount(stars)}/${GameCourseCatalog.chapters.size}   ★ ${StageRules.totalStars(stars)}/${3*stages.size}")
+                    Text(if (done == stages.size) "Trasa ukończona! Powtórz etap →"
+                        else "Dalej: ${next?.titlePl} →")
+                    Text("Bez dźwięku • etapy odblokowują się po kolei", style = MaterialTheme.typography.bodySmall)
+                }
+            }
 
             NextStepNudgeCard(
                 recommendation = recommendation,
@@ -146,6 +140,7 @@ fun HomeScreen(
                         RecommendedActionArea.MISTAKES_REVIEW,
                         RecommendedActionArea.PRACTICE_TEST -> StudyModule.PRACTICE_TEST
                     }
+                    details = false
                     onSelectModule(targetModule)
                 }
             )
@@ -158,115 +153,17 @@ fun HomeScreen(
                 totalScenarios = totalScenarios
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Wybierz swój trening",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = BrandColors.Ink
-                    )
-                    Text(
-                        text = "Zbieraj punkty, odznaki i przygotuj się do karty rowerowej krok po kroku.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = BrandColors.MutedInk
-                    )
-                }
 
-                if (isWide) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        ModuleCard(
-                            module = StudyModule.ROAD_SIGNS,
-                            metricBadge = "${progress.completedLessonIds.size}/$totalLessons lekcji",
-                            modifier = Modifier.weight(1f),
-                            tint = BrandColors.GreenTint,
-                            accentColor = BrandColors.Forest,
-                            onClick = onSelectModule
-                        )
-                        ModuleCard(
-                            module = StudyModule.INTERSECTIONS,
-                            metricBadge = "${progress.completedScenarioIds.size}/$totalScenarios sytuacji",
-                            modifier = Modifier.weight(1f),
-                            tint = BrandColors.BlueTint,
-                            accentColor = BrandColors.BlueAccent,
-                            onClick = onSelectModule
-                        )
-                        ModuleCard(
-                            module = StudyModule.PRACTICE_TEST,
-                            metricBadge = progress.bestTestPercentage?.let { "Rekord: $it%" } ?: "Symulacja",
-                            modifier = Modifier.weight(1f),
-                            tint = BrandColors.YellowTint,
-                            accentColor = BrandColors.AmberAccent,
-                            onClick = onSelectModule
-                        )
+            Text("Twoje odznaki", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+            badges.chunked(columns).forEach { group ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    group.forEach { badge ->
+                        AchievementBadgeSticker(badge, { selectedBadgeId = badge.id },
+                            Modifier.weight(1f).testTag("badge_${badge.id}"))
                     }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ModuleCard(
-                            module = StudyModule.ROAD_SIGNS,
-                            metricBadge = "${progress.completedLessonIds.size}/$totalLessons lekcji • ${progress.learnedSignIds.size}/$totalSigns znaków",
-                            tint = BrandColors.GreenTint,
-                            accentColor = BrandColors.Forest,
-                            onClick = onSelectModule
-                        )
-                        ModuleCard(
-                            module = StudyModule.INTERSECTIONS,
-                            metricBadge = "${progress.completedScenarioIds.size}/$totalScenarios ukończonych scenariuszy",
-                            tint = BrandColors.BlueTint,
-                            accentColor = BrandColors.BlueAccent,
-                            onClick = onSelectModule
-                        )
-                        ModuleCard(
-                            module = StudyModule.PRACTICE_TEST,
-                            metricBadge = progress.bestTestPercentage?.let { "Najlepszy wynik: $it%" } ?: "Symulacja treningowa",
-                            tint = BrandColors.YellowTint,
-                            accentColor = BrandColors.AmberAccent,
-                            onClick = onSelectModule
-                        )
-                    }
+                    repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                val unlockedCount = badges.count { it.unlocked }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Twoje odznaki",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = BrandColors.Ink
-                    )
-                    Surface(color = BrandColors.YellowTint, shape = RoundedCornerShape(50)) {
-                        Text(
-                            text = "$unlockedCount / ${badges.size}",
-                            color = BrandColors.AmberAccent,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-                }
-
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(end = 6.dp)
-                ) {
-                    items(badges, key = { it.id }) { badge ->
-                        AchievementBadgeSticker(
-                            badge = badge,
-                            onClick = { selectedBadgeId = badge.id }
-                        )
-                    }
-                }
-            }
-
             Surface(
                 color = BrandColors.White,
                 shape = RoundedCornerShape(20.dp),
@@ -330,291 +227,6 @@ fun HomeScreen(
                 textAlign = TextAlign.Center,
                 letterSpacing = 1.4.sp
             )
-        }
-    }
-}
-
-@Composable
-private fun Header(
-    points: Int,
-    onOpenInfo: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(BrandColors.Forest),
-            contentAlignment = Alignment.Center
-        ) {
-            CelebrationStarBurst(modifier = Modifier.size(34.dp))
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(1.dp)
-        ) {
-            Text(
-                text = "ROWEROWY",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.8.sp,
-                color = BrandColors.Forest
-            )
-            Text(
-                text = "MISTRZ",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 0.8.sp,
-                color = BrandColors.Ink
-            )
-        }
-
-        Surface(
-            color = BrandColors.YellowTint,
-            shape = RoundedCornerShape(50),
-            border = BorderStroke(1.dp, BrandColors.Sunflower)
-        ) {
-            Text(
-                text = "$points pkt",
-                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                color = BrandColors.AmberAccent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-        }
-
-        Surface(
-            color = BrandColors.White,
-            shape = RoundedCornerShape(50),
-            border = BorderStroke(1.5.dp, BrandColors.CardBorder),
-            modifier = Modifier
-                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = "Informacje o aplikacji", onClick = onOpenInfo)
-        ) {
-            Box(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "ŹRÓDŁA",
-                    color = BrandColors.Forest,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun WelcomeHeroCard(
-    hasStarted: Boolean,
-    isWide: Boolean,
-    modifier: Modifier = Modifier,
-    onStart: () -> Unit
-) {
-    val gradient = Brush.linearGradient(
-        colors = listOf(BrandColors.ForestDark, BrandColors.Forest, Color(0xFF239E68))
-    )
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(28.dp))
-            .background(gradient)
-    ) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (isWide) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Surface(color = Color(0x33FFFFFF), shape = RoundedCornerShape(50)) {
-                                Text(
-                                    text = "KURS DO KARTY ROWEROWEJ",
-                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                                    color = BrandColors.Sunflower,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 0.6.sp
-                                )
-                            }
-                            Text(
-                                text = "Bezpieczna jazda zaczyna się tutaj!",
-                                color = BrandColors.White,
-                                fontSize = 28.sp,
-                                lineHeight = 33.sp,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                        HeroCyclistIllustration(
-                            modifier = Modifier
-                                .size(width = 210.dp, height = 156.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                        )
-                    }
-                } else {
-                    Surface(color = Color(0x33FFFFFF), shape = RoundedCornerShape(50)) {
-                        Text(
-                            text = "KURS DO KARTY ROWEROWEJ",
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                            color = BrandColors.Sunflower,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.6.sp
-                        )
-                    }
-                    HeroCyclistIllustration(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(182.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                    )
-                    Text(
-                        text = "Bezpieczna jazda zaczyna się tutaj!",
-                        color = BrandColors.White,
-                        fontSize = 24.sp,
-                        lineHeight = 29.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-
-            Text(
-                text = "Poznaj znaki drogowe, przećwicz przejazd przez skrzyżowania i zdobądź wszystkie odznaki.",
-                color = Color(0xFFE7F7EE),
-                style = MaterialTheme.typography.bodyMedium,
-                lineHeight = 20.sp
-            )
-
-            Button(
-                onClick = onStart,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = BrandColors.Sunflower,
-                    contentColor = BrandColors.Ink
-                ),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .sizeIn(minHeight = 52.dp)
-            ) {
-                Text(
-                    text = if (hasStarted) "Kontynuuj trasę wyzwań" else "Zacznij trasę wyzwań",
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "→",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.clearAndSetSemantics {}
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun GameCoursePromoCard(
-    stageStars: Map<String, Int>,
-    onOpenCourse: () -> Unit
-) {
-    val chapters = GameCourseCatalog.chapters
-    val stages = GameCourseCatalog.allStages
-    val completed = StageRules.completedCount(stageStars, stages)
-    val completedChapters = StageRules.completedChaptersCount(stageStars, chapters)
-    val stars = StageRules.totalStars(stageStars, stages)
-    val maxStars = stages.size * 3
-    val nextStage = StageRules.nextPlayableStage(stageStars, stages)
-    val progress = if (stages.isEmpty()) 0f else completed.toFloat() / stages.size.toFloat()
-
-    Surface(
-        color = BrandColors.White,
-        shape = RoundedCornerShape(24.dp),
-        border = BorderStroke(2.dp, BrandColors.MintGlow),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = "Otwórz trasę wyzwań", onClick = onOpenCourse)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(color = BrandColors.PurpleTint, shape = RoundedCornerShape(50)) {
-                    Text(
-                        text = "🎮 ${chapters.size} ROZDZIAŁY • 🏅 $completedChapters/${chapters.size}",
-                        color = BrandColors.PurpleAccent,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
-                }
-                Surface(color = BrandColors.YellowTint, shape = RoundedCornerShape(50)) {
-                    Text(
-                        text = "★ $stars / $maxStars",
-                        color = BrandColors.AmberAccent,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = "${GameCourseCatalog.COURSE_TITLE}: droga do karty rowerowej",
-                    color = BrandColors.Ink,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = if (completed >= stages.size) {
-                        "Wszystkie $completed/${stages.size} etapów zaliczone! Popraw wynik na 3★."
-                    } else if (nextStage != null) {
-                        "Następny: Etap ${nextStage.order} — ${nextStage.titlePl} ($completed/${stages.size})"
-                    } else {
-                        "Krótkie etapy z grą i sprawdzianem na końcu."
-                    },
-                    color = BrandColors.MutedInk,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-
-            BikeRouteProgressBar(
-                progress = progress,
-                milestones = chapters.size
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Bez dźwięku • etapy odblokowują się po kolei",
-                    color = BrandColors.MutedInk,
-                    style = MaterialTheme.typography.labelSmall
-                )
-                Text(
-                    text = if (completed >= stages.size) "Powtórz →" else "Graj →",
-                    color = BrandColors.Forest,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
         }
     }
 }
@@ -826,87 +438,6 @@ private fun RankAndProgressCard(
                 color = BrandColors.MutedInk,
                 style = MaterialTheme.typography.labelSmall
             )
-        }
-    }
-}
-
-@Composable
-private fun ModuleCard(
-    module: StudyModule,
-    metricBadge: String,
-    modifier: Modifier = Modifier,
-    tint: Color,
-    accentColor: Color,
-    onClick: (StudyModule) -> Unit
-) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = "Otwórz moduł ${module.title}") { onClick(module) },
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.5.dp, BrandColors.CardBorder),
-        colors = CardDefaults.cardColors(containerColor = BrandColors.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(tint)
-                        .border(1.dp, accentColor.copy(alpha = 0.22f), RoundedCornerShape(20.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ModuleVectorIcon(
-                        module = module,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Surface(color = tint, shape = CircleShape) {
-                    Text(
-                        text = "↗",
-                        color = accentColor,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                            .clearAndSetSemantics {}
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(
-                    text = module.title,
-                    color = BrandColors.Ink,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = module.subtitle,
-                    color = BrandColors.MutedInk,
-                    style = MaterialTheme.typography.bodySmall,
-                    lineHeight = 18.sp
-                )
-            }
-
-            Surface(color = BrandColors.SoftCardBg, shape = RoundedCornerShape(50)) {
-                Text(
-                    text = metricBadge,
-                    color = BrandColors.ForestDark,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
-                )
-            }
         }
     }
 }
