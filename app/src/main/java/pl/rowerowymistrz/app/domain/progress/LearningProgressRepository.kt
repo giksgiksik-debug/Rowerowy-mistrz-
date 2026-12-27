@@ -113,6 +113,13 @@ open class InMemoryLearningProgressRepository(
         }
     }
 
+    internal fun equip(part: Part?) {
+        updateState { current ->
+            if (part != null && !part.earned(current.stageStars)) current
+            else current.copy(bikeParts = Garage(current).select(part))
+        }
+    }
+
     override fun resetProgress() {
         updateState { LearningProgress.EMPTY }
     }

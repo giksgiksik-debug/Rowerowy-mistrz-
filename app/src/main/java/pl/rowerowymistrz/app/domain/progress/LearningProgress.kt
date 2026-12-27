@@ -17,7 +17,8 @@ data class LearningProgress(
     val completedScenarioIds: Set<String> = emptySet(),
     val missedQuestionIds: Set<String> = emptySet(),
     val quizAttempts: List<QuizAttempt> = emptyList(),
-    val stageStars: Map<String, Int> = emptyMap()
+    val stageStars: Map<String, Int> = emptyMap(),
+    val bikeParts: Set<String> = emptySet()
 ) {
     val bestTestPercentage: Int?
         get() = quizAttempts.maxOfOrNull { it.percentage }
@@ -53,6 +54,7 @@ object LearningProgressCodec {
         if (progress.stageStars.isNotEmpty()) {
             sb.append("stages=").append(encodeStageStars(progress.stageStars)).append('\n')
         }
+        if (progress.bikeParts.isNotEmpty()) sb.append("bike=").append(encodeSet(progress.bikeParts)).append('\n')
         progress.quizAttempts.takeLast(50).forEach { attempt ->
             sb.append("attempt=")
                 .append(escapeToken(attempt.modeId)).append('|')
@@ -73,6 +75,7 @@ object LearningProgressCodec {
         var signs = emptySet<String>()
         var scenarios = emptySet<String>()
         var missed = emptySet<String>()
+        var bikeParts = emptySet<String>()
         var stageStars = emptyMap<String, Int>()
         val attempts = mutableListOf<QuizAttempt>()
 
@@ -88,6 +91,7 @@ object LearningProgressCodec {
                 "signs" -> signs = decodeSet(value)
                 "scenarios" -> scenarios = decodeSet(value)
                 "missed" -> missed = decodeSet(value)
+                "bike" -> bikeParts = decodeSet(value)
                 "stages" -> stageStars = decodeStageStars(value)
                 "attempt" -> {
                     val parts = value.split('|')
@@ -111,7 +115,8 @@ object LearningProgressCodec {
             completedScenarioIds = scenarios,
             missedQuestionIds = missed,
             quizAttempts = attempts,
-            stageStars = stageStars
+            stageStars = stageStars,
+            bikeParts = bikeParts
         )
     }
 

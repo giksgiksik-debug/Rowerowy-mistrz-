@@ -51,7 +51,7 @@ fun AppInfoScreen(
             onDismissRequest = { showResetDialog = false },
             title = { Text("Wyzerować postępy nauki?") },
             text = {
-                Text("Usunie to zapisane na tym urządzeniu ukończone lekcje, poznane znaki, scenariusze skrzyżowań i historię testów.")
+                Text("Usunie to zapisane na tym urządzeniu ukończone lekcje, poznane znaki, scenariusze skrzyżowań, historię testów, wyniki trasy i rower wraz z częściami.")
             },
             confirmButton = {
                 TextButton(

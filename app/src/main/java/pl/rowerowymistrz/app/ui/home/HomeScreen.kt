@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.rowerowymistrz.app.BuildConfig
+import pl.rowerowymistrz.app.ui.garage.GarageLink
 import pl.rowerowymistrz.app.domain.education.GameCourseCatalog
 import pl.rowerowymistrz.app.domain.education.IntersectionCatalog
 import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
@@ -76,6 +77,7 @@ import pl.rowerowymistrz.app.ui.theme.BrandColors
 fun HomeScreen(
     progress: LearningProgress = LearningProgress.EMPTY,
     onSelectModule: (StudyModule) -> Unit,
+    onOpenGarage: () -> Unit = {},
     onOpenGameCourse: () -> Unit = {},
     onOpenInfo: () -> Unit = {}
 ) {
@@ -132,6 +134,8 @@ fun HomeScreen(
                 stageStars = progress.stageStars,
                 onOpenCourse = onOpenGameCourse
             )
+
+            GarageLink(progress, onOpenGarage)
 
             NextStepNudgeCard(
                 recommendation = recommendation,

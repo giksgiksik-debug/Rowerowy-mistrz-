@@ -13,6 +13,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import pl.rowerowymistrz.app.domain.progress.SharedPreferencesProgressRepository
 import pl.rowerowymistrz.app.ui.course.GameCourseScreen
+import pl.rowerowymistrz.app.ui.garage.GarageScreen
+import pl.rowerowymistrz.app.ui.garage.RewardDialog
+import pl.rowerowymistrz.app.domain.progress.Part
 import pl.rowerowymistrz.app.ui.home.HomeScreen
 import pl.rowerowymistrz.app.ui.home.ModuleScreen
 import pl.rowerowymistrz.app.ui.home.StudyModule
@@ -33,14 +36,18 @@ class MainActivity : ComponentActivity() {
                 var showInfo by rememberSaveable { mutableStateOf(false) }
                 var showGameCourse by rememberSaveable { mutableStateOf(false) }
 
+                var showGarage by rememberSaveable { mutableStateOf(false) }
+                var rewards by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+
                 val selectedModule = StudyModule.entries.firstOrNull {
                     it.id == selectedModuleId
                 }
 
-                BackHandler(enabled = showInfo || showGameCourse || selectedModule != null) {
+                BackHandler(enabled = showGarage || showInfo || showGameCourse || selectedModule != null) {
                     when {
                         showInfo -> showInfo = false
                         showGameCourse -> showGameCourse = false
+                        showGarage -> showGarage = false
                         else -> selectedModuleId = null
                     }
                 }
@@ -57,16 +64,23 @@ class MainActivity : ComponentActivity() {
                         GameCourseScreen(
                             progress = progress,
                             onStageCompleted = { stageId, stars ->
+                                val before = progressRepository.progress.value.stageStars
                                 progressRepository.recordStageResult(stageId, stars)
+                                val after = progressRepository.progress.value.stageStars
+                                rewards = Part.entries.filter { !it.earned(before) && it.earned(after) }
+                                    .mapTo(arrayListOf()) { it.name }
                             },
                             onScenarioCompleted = { progressRepository.markScenarioCompleted(it) },
                             onBack = { showGameCourse = false }
                         )
                     }
+                    showGarage -> GarageScreen(progress, progressRepository::equip,
+                        back = { showGarage = false }, course = { showGameCourse = true })
                     selectedModule == null -> {
                         HomeScreen(
                             progress = progress,
                             onSelectModule = { module -> selectedModuleId = module.id },
+                            onOpenGarage = { showGarage = true },
                             onOpenGameCourse = { showGameCourse = true },
                             onOpenInfo = { showInfo = true }
                         )
@@ -90,6 +104,9 @@ class MainActivity : ComponentActivity() {
                             onBack = { selectedModuleId = null }
                         )
                     }
+                }
+                if (rewards.isNotEmpty()) {
+                    RewardDialog(Part.entries.filter { it.name in rewards }) { rewards = arrayListOf() }
                 }
             }
         }
