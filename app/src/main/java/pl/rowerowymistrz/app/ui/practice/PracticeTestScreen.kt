@@ -10,6 +10,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,7 +52,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.random.Random
-import pl.rowerowymistrz.app.domain.education.LearningArea
 import pl.rowerowymistrz.app.domain.education.PracticeQuestion
 import pl.rowerowymistrz.app.domain.education.PracticeTestEngine
 import pl.rowerowymistrz.app.domain.education.PracticeTestMode
@@ -78,12 +80,6 @@ private val AnswersMapSaver: Saver<Map<String, Set<String>>, HashMap<String, Arr
             saved.mapValues { (_, values) -> values.toSet() }
         }
     )
-
-private fun pluralPytania(count: Int): String = when {
-    count == 1 -> "pytanie"
-    count % 10 in 2..4 && count % 100 !in 12..14 -> "pytania"
-    else -> "pytań"
-}
 
 @Composable
 fun PracticeTestScreen(
@@ -259,101 +255,26 @@ fun PracticeTestScreen(
                     }
                 } else {
                     key(question.id) {
-                    val displaySign = question.displaySignId?.let { RoadSignLearningCatalog.signById(it) }
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Pytanie ${questionIndex + 1} z ${activeQuestions.size}",
-                                color = BrandColors.MutedInk,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Surface(color = BrandColors.SoftCardBg, shape = RoundedCornerShape(50)) {
-                                Text(
-                                    text = when (question.area) {
-                                        LearningArea.ROAD_SIGNS -> "Znaki drogowe"
-                                        LearningArea.INTERSECTIONS -> "Skrzyżowania"
-                                        LearningArea.ROAD_SAFETY -> "Zasady jazdy"
-                                    },
-                                    color = BrandColors.Forest,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
+                        ExamQuestion(question, questionIndex, activeQuestions.size, locked) accept@{ optionId ->
+                            if (locked || stage != PracticeStage.ACTIVE ||
+                                activeQuestions.getOrNull(questionIndex)?.id != question.id) return@accept
+                            locked = true
+                            scope.launch {
+                                kotlinx.coroutines.delay(330)
+                                locked = false
+                            }
+                            val answers = answersMap + (question.id to setOf(optionId))
+                            answersMap = answers
+                            if (questionIndex < activeQuestions.lastIndex) {
+                                questionIndex++
+                            } else {
+                                val computed = PracticeTestEngine.evaluateQuiz(activeQuestions, answers)
+                                summary = computed
+                                stage = PracticeStage.RESULT
+                                onTestCompleted(activeMode.id, computed.score, computed.total,
+                                    computed.correctlyAnsweredIds, computed.missedQuestionIds)
                             }
                         }
-
-                        BikeRouteProgressBar(
-                            progress = (questionIndex + 1).toFloat() / activeQuestions.size.coerceAtLeast(1),
-                            milestones = activeQuestions.size.coerceAtMost(10),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        question.officer?.let { OfficerPicture(it, Modifier.fillMaxWidth().height(170.dp)) }
-                        if (displaySign != null) {
-                            RoadSignSvg(
-                                assetKey = displaySign.imageAssetKey,
-                                contentDescription = quizSignContentDescription(question.promptPl, displaySign.code),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(170.dp)
-                            )
-                        }
-
-                        if (question.diagramSpec != null) {
-                            IntersectionDiagramCard(
-                                spec = question.diagramSpec,
-                                revealSolution = false
-                            )
-                        }
-
-                        Text(
-                            text = question.promptPl,
-                            color = BrandColors.Ink,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-
-                        question.options.forEachIndexed { index, option ->
-                            Surface(color = BrandColors.White, shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, BrandColors.CardBorder),
-                                modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 54.dp)
-                                    .testTag("answer$index").clickable(role = Role.Button, enabled = !locked) {
-                                        if (locked || stage != PracticeStage.ACTIVE ||
-                                            activeQuestions.getOrNull(questionIndex)?.id != question.id) return@clickable
-                                        locked = true
-                                        scope.launch {
-                                            kotlinx.coroutines.delay(330)
-                                            locked = false
-                                        }
-                                        val answers = answersMap + (question.id to setOf(option.id))
-                                        answersMap = answers
-                                        if (questionIndex < activeQuestions.lastIndex) {
-                                            questionIndex++
-                                        } else {
-                                            val computed = PracticeTestEngine.evaluateQuiz(activeQuestions, answers)
-                                            summary = computed
-                                            stage = PracticeStage.RESULT
-                                            onTestCompleted(activeMode.id, computed.score, computed.total,
-                                                computed.correctlyAnsweredIds, computed.missedQuestionIds)
-                                        }
-                                    }) {
-                                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    Text(('A' + index).toString(), color = BrandColors.Forest, fontWeight = FontWeight.Black)
-                                    Text(option.textPl, color = BrandColors.Ink, style = MaterialTheme.typography.bodyLarge)
-                                }
-                            }
-                        }
-                    }
                     }
                 }
             }
@@ -473,7 +394,7 @@ fun PracticeTestScreen(
                                     item.question.displaySignId?.let { RoadSignLearningCatalog.signById(it) }?.let {
                                         RoadSignSvg(it.imageAssetKey, it.code, Modifier.fillMaxWidth().height(110.dp))
                                     }
-                                    item.question.diagramSpec?.let { IntersectionDiagramCard(spec = it, revealSolution = true) }
+                                    item.question.diagramSpec?.let { IntersectionDiagramCard(spec = it, revealSolution = true, modifier = Modifier.widthIn(max = 270.dp)) }
                                     if (chosenTexts.isNotBlank()) {
                                         Text(
                                             text = "Twoja odpowiedź: $chosenTexts",
@@ -538,6 +459,59 @@ private fun PracticeModeCard(
                 )
             }
             Text("→", color = BrandColors.AmberAccent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun ExamQuestion(question: PracticeQuestion, index: Int, total: Int, locked: Boolean, choose: (String) -> Unit) {
+    val displaySign = question.displaySignId?.let { RoadSignLearningCatalog.signById(it) }
+    val illustration: @Composable () -> Unit = {
+        question.officer?.let { OfficerPicture(it, Modifier.fillMaxWidth().height(166.dp)) }
+        displaySign?.let {
+            RoadSignSvg(it.imageAssetKey, quizSignContentDescription(question.promptPl, it.code),
+                Modifier.fillMaxWidth().height(140.dp))
+        }
+        question.diagramSpec?.let {
+            IntersectionDiagramCard(spec = it, revealSolution = false, modifier = Modifier.widthIn(max = 258.dp))
+        }
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Pytanie ${index + 1} z $total", color = BrandColors.Ink, fontWeight = FontWeight.Bold)
+        BikeRouteProgressBar((index + 1).toFloat() / total, milestones = total.coerceAtMost(10),
+            modifier = Modifier.weight(1f))
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth > maxHeight && maxWidth >= 500.dp
+        val illustrated = question.officer != null || displaySign != null || question.diagramSpec != null
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (wide && illustrated) {
+                Column(Modifier.fillMaxWidth(.39f).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally) { illustration() }
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!wide && illustrated) {
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { illustration() }
+                }
+                Text(question.promptPl, color = BrandColors.Ink,
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                question.options.forEachIndexed { index, option ->
+                    Surface(color = BrandColors.White, shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, BrandColors.CardBorder),
+                        modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)
+                            .testTag("answer$index").clickable(role = Role.Button, enabled = !locked) {
+                                choose(option.id)
+                            }) {
+                        Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(('A' + index).toString(), color = BrandColors.Forest, fontWeight = FontWeight.Black)
+                            Text(option.textPl, color = BrandColors.Ink, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            }
         }
     }
 }

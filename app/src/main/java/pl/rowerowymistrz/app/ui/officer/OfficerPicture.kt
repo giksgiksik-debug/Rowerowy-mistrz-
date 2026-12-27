@@ -128,9 +128,16 @@ internal fun drawOfficer(c: AndroidCanvas, pose: OfficerPose, x: Float, y: Float
             sleeve(3,-124,33,-124,33,-154)
             palm(33,-154)
         }
+        RIGHT -> {
+            sleeve(23,-123,29,-97,30,-72)
+            val arc = Math.PI * sweep
+            val hx = -22 - (58 * kotlin.math.cos(arc)).toInt()
+            val hy = -123 + (11 * kotlin.math.sin(arc)).toInt()
+            sleeve(-22,-123,(-22+hx)/2,hy,hx,hy)
+        }
         LEFT -> {
-            val hand = (28 - sweep*87).toInt()
-            sleeve(7,-120,(hand+10)/2,-114,hand,-119)
+            val hand = (15 - sweep*77).toInt()
+            sleeve(7,-120,(hand+10)/2,-111,hand,-115)
         }
         else -> sleeve(6,-124,13,-97,16,-72)
     }

@@ -8,6 +8,7 @@ enum class OfficerPose(val description: String) {
     CHANGE("Policjant bokiem unosi prawą rękę nad głowę."),
     ACROSS("Policjant przodem, ramiona w poprzek drogi."),
     PALM("Lewy bok, zgięta lewa ręka, wnętrze dłoni do ciebie."),
+    RIGHT("Policjant przodem prowadzi rękę łukiem od swojej prawej do lewej strony."),
     LEFT("Widzisz lewy bok. Prawa ręka w przód, lewa przywołuje cię w lewo.")
 }
 
@@ -27,18 +28,24 @@ enum class OfficerCase(
         "Ramiona w poprzek drogi zamykają wjazd. Polecenie policjanta jest ważniejsze niż zielone światło.", green = true),
     DIRECT("palm", OfficerPose.PALM, "Policjant stoi bokiem. Zwróć uwagę na dłoń skierowaną do ciebie.",
         "Policjant zatrzymuje cię otwartą dłonią. Ten gest dotyczy ciebie, choć widzisz jego bok."),
-    RED("red", OfficerPose.SIDE, "Masz czerwone światło. Policjant otwiera twój kierunek.",
+    RED("red", OfficerPose.SIDE, "Świeci czerwone. Co mówi postawa policjanta?",
         "Sygnał policjanta ma pierwszeństwo przed czerwonym światłem. Po sprawdzeniu drogi możesz jechać.", true, false);
 
     fun scenario(): IntersectionScenario {
         val rider = DiagramParticipant("you", ParticipantKind.CYCLIST, CompassDirection.SOUTH, TurnIntent.STRAIGHT, "Ty", true)
+        // Cross traffic stays stopped while the officer opens our approach.
+        val waiting = when (this) {
+            OPEN -> DiagramParticipant("car_west", ParticipantKind.CAR, CompassDirection.WEST, TurnIntent.STRAIGHT, "Auto z lewej")
+            RED -> DiagramParticipant("car_east", ParticipantKind.CAR, CompassDirection.EAST, TurnIntent.STRAIGHT, "Auto z prawej")
+            else -> null
+        }
         val spec = IntersectionDiagramSpec(IntersectionLayout.FOUR_WAY,
-            if (priority) PriorityRoadPattern.VERTICAL_MAIN else PriorityRoadPattern.NONE_EQUAL, listOf(rider),
+            if (priority) PriorityRoadPattern.VERTICAL_MAIN else PriorityRoadPattern.NONE_EQUAL, listOfNotNull(rider, waiting),
             signs = if (priority) CompassDirection.entries.map {
                 DiagramSign(it, if (it == CompassDirection.SOUTH || it == CompassDirection.NORTH) "D-1" else "A-7")
             } else emptyList(),
             signals = green?.let { listOf(DiagramSignal(CompassDirection.SOUTH, if (it) "zielone" else "czerwone", it)) }.orEmpty(),
-            movementPhases = if (enter) listOf(setOf("you")) else emptyList())
+            movementPhases = if (waiting != null) listOf(setOf("you"), setOf(waiting.id)) else emptyList())
         return IntersectionScenario("officer.$key", "Policjant kieruje ruchem", IntersectionCategory.CYCLIST_MANEUVERS,
             prompt, spec, "Co robisz?", listOf(AnswerOption("wait", "Czekam"), AnswerOption("you", "Jadę")),
             setOf(if (enter) "you" else "wait"), listOf(pose.description, explanation), explanation,
@@ -48,7 +55,7 @@ enum class OfficerCase(
 
 internal object OfficerTraining {
     val sources = linkedMapOf(
-        "police.art5" to ("Prawo o ruchu drogowym, art. 3, 5 i 19" to "https://api.sejm.gov.pl/eli/acts/DU/2024/1251/text.html"),
+        "police.art5" to ("Prawo o ruchu drogowym, art. 3, 5, 19 i 25" to "https://api.sejm.gov.pl/eli/acts/DU/2024/1251/text.html"),
         "police.108" to ("Znaki i sygnały drogowe, § 108" to "https://eli.gov.pl/api/acts/DU/2019/2310/text.html"),
         "police.annex" to ("Kierowanie ruchem, zał. 1, §§ 3, 5–9" to "https://eli.gov.pl/api/acts/DU/2023/1101/text.pdf"),
         "police.examples" to ("Ilustracje i przykłady KMP Suwałki" to "https://suwalki.policja.gov.pl/po3/informacje/aktualnosci/103893%2CPolicjant-kieruje-ruchem-czy-znasz-te-sygnaly.html")

@@ -62,7 +62,9 @@ class OfficerFramesTest {
             capture("$prefix-street-$index")
             if (case.enter) {
                 tap("look0")
+                capture("$prefix-left-$index")
                 tap("look2")
+                capture("$prefix-right-$index")
                 tap("look1")
             }
             tap(if (case.enter) "go" else "wait")
@@ -93,6 +95,8 @@ class OfficerFramesTest {
             ui.onNodeWithText("Twoja odpowiedź:", substring = true).assertDoesNotExist()
             check(SharedPreferencesProgressRepository(ui.activity).progress.value.quizAttempts.isEmpty())
             if (i == 0) capture("$prefix-question")
+            if (count != 30 && ui.onAllNodesWithContentDescription("Policjant", substring = true)
+                    .fetchSemanticsNodes().isNotEmpty()) capture("$prefix-officer-$i")
             if (i == 2 && count == 30) {
                 val before = ui.onNodeWithTag("answer0").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text]
                 ui.runOnUiThread { RuntimeEnvironment.setQualifiers("w740dp-h360dp-land-mdpi") }

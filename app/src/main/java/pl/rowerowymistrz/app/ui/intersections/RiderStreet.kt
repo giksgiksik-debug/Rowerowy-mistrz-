@@ -69,7 +69,7 @@ internal fun RiderScene(m: RiderMission, step: RiderStep, view: Float, motion: F
         world.signs(plates)
         world.traffic()
         m.officer?.let { officer ->
-            val base = Point(0.0, -1.35)
+            val base = Point(.36, -1.70)
             world.objectAt(base, 1.0) {
                 val foot = world.project(base)
                 world.disk(base.x, base.z, .55, .28, 0x132A47, 105)

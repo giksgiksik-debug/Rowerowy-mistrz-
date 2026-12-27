@@ -31,7 +31,7 @@ private val pages = listOf(
         "Barki wskazują otwarty kierunek. Jeśli nie ma innego polecenia, możesz wjechać. Przy skręcie uważaj na innych. Nie wjeżdżaj bez miejsca na wyjazd.",
         "Art. 25 ust. 4 • § 108 ust. 2"),
     Page(OfficerPose.CHANGE, "Ręka w górze • zmiana",
-        "Czekasz? Jeszcze nie ruszaj. Jedziesz? Jeśli możesz bezpiecznie stanąć przed wjazdem, zatrzymaj się. Nie przyspieszaj i nie stwarzaj zagrożenia gwałtownym hamowaniem.",
+        "Czekasz? Jeszcze nie ruszaj. Jedziesz? Jeśli możesz bezpiecznie stanąć przed wjazdem, zatrzymaj się. Jesteś bardzo blisko? Nie przyspieszaj ani nie hamuj tak, by spowodować zderzenie. Obserwuj dalsze polecenia.",
         "Art. 19 • § 108 ust. 4 • zał. 1, rys. 4"),
     Page(OfficerPose.CHANGE, "Jesteś już na środku?",
         "Jeśli droga jest wolna, spokojnie dokończ przejazd. Gdy policjant wskaże ci miejsce zatrzymania, stań tam. Nie cofaj do linii. W razie zagrożenia unikaj zderzenia.",
@@ -45,7 +45,7 @@ private val pages = listOf(
     Page(OfficerPose.LEFT, "Zaproszenie do skrętu",
         "Jesteś po lewej stronie policjanta. Zatrzymał ruch z przeciwka prawą ręką. Lewą przywołuje cię łukiem do prawej dłoni. To polecenie skrętu w lewo przed nim.",
         "Zał. 1, § 8 • rys. 10–11"),
-    Page(OfficerPose.FRONT, "Skręt w prawo?",
+    Page(OfficerPose.RIGHT, "Skręt w prawo?",
         "Sam widok przodu policjanta nie pozwala skręcić. Może on osobno otworzyć skręt w prawo ruchem ręki po poziomym łuku od swojej prawej do lewej strony. Czekaj na wyraźny gest do ciebie.",
         "Zał. 1, § 7")
 )
@@ -56,8 +56,9 @@ internal fun OfficerLesson() {
     val page = pages[index]
     val uri = LocalUriHandler.current
     val hand = remember { Animatable(0f) }
+    val turning = page.pose == OfficerPose.LEFT || page.pose == OfficerPose.RIGHT
     LaunchedEffect(index) {
-        if (page.pose == OfficerPose.LEFT) repeat(3) {
+        if (turning) repeat(3) {
             hand.snapTo(0f)
             hand.animateTo(1f, tween(1250))
             kotlinx.coroutines.delay(600)
@@ -67,12 +68,13 @@ internal fun OfficerLesson() {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val wide = maxWidth > 455.dp && maxWidth > maxHeight
             val picture: @Composable (Modifier) -> Unit = {
-                OfficerPicture(page.pose, it, if (page.pose == OfficerPose.LEFT) hand.value else 0f)
+                OfficerPicture(page.pose, it, if (turning) hand.value else 0f)
             }
             val lesson: @Composable () -> Unit = {
                 Text(page.title, style = MaterialTheme.typography.titleLarge, color = BrandColors.Ink, fontWeight = FontWeight.Bold)
                 Text(page.body, style = MaterialTheme.typography.bodyLarge, color = BrandColors.Ink)
                 Text(page.rule, style = MaterialTheme.typography.labelMedium, color = BrandColors.Forest)
+                if (turning) Text("Obserwuj ruch ręki, nie tylko końcową pozycję.", color = BrandColors.MutedInk)
                 if (index == pages.lastIndex) {
                     Text("Źródła • otwierają się w przeglądarce", fontWeight = FontWeight.Bold)
                     OfficerTraining.sources.values.forEach { (name, url) ->
