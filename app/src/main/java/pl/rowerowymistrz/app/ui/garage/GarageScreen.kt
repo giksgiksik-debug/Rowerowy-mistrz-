@@ -1,5 +1,6 @@
 package pl.rowerowymistrz.app.ui.garage
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.*
@@ -49,6 +50,14 @@ internal fun GarageScreen(progress: LearningProgress, equip: (Part?) -> Unit,
                           back: () -> Unit, course: () -> Unit) {
     val garage = remember(progress) { Garage(progress) }
     var slot by rememberSaveable { mutableStateOf(Slot.FRAME) }
+    // Practice reassembly using the child's own build without overwriting it.
+    var fitted by rememberSaveable { mutableStateOf<ArrayList<String>?>(null) }
+    val sequence = garage.bike.values.filter { it.slot != Slot.PAINT }
+    val mounted = fitted
+    val build = if (mounted == null) garage.bike else garage.bike.filterValues {
+        it.name in mounted || (it.slot == Slot.PAINT && mounted.isNotEmpty())
+    }
+    BackHandler(enabled = mounted != null) { fitted = null }
     Column(Modifier.fillMaxSize().background(snow).safeDrawingPadding().padding(horizontal = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = back, modifier = Modifier.testTag("garageBack")) {
@@ -62,10 +71,16 @@ internal fun GarageScreen(progress: LearningProgress, equip: (Part?) -> Unit,
             val previewHeight = minOf(maxWidth * 0.72f, maxHeight * 0.46f)
             val wide = maxWidth > maxHeight && maxWidth >= 500.dp
             val preview: @Composable (Modifier) -> Unit = { modifier ->
-                Preview(garage, modifier)
+                Preview(garage, build, modifier, mounted?.size, sequence.size) {
+                    fitted = if (mounted == null) arrayListOf() else null
+                }
             }
             val parts: @Composable (Modifier) -> Unit = { modifier ->
-                Parts(garage, slot, { slot = it }, equip, modifier)
+                if (mounted == null) Parts(garage, slot, { slot = it }, equip, modifier)
+                else Assembly(sequence, mounted, modifier) { part ->
+                    fitted = if (mounted.size + 1 == sequence.size) null
+                        else ArrayList(mounted + part.name)
+                }
             }
             if (wide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -83,27 +98,53 @@ internal fun GarageScreen(progress: LearningProgress, equip: (Part?) -> Unit,
 }
 
 @Composable
-private fun Preview(garage: Garage, modifier: Modifier) {
+private fun Assembly(parts: List<Part>, mounted: List<String>, modifier: Modifier, fit: (Part) -> Unit) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(if (mounted.isEmpty()) "Zacznij od ramy" else "Dotknij części, aby ją zamontować",
+            fontSize = 16.sp, fontWeight = FontWeight.Bold, color = navy)
+        for (part in parts.filterNot { it.name in mounted }) {
+            val enabled = when (part.slot) {
+                Slot.FRAME -> true
+                Slot.BELL -> parts.any { it.slot == Slot.BARS && it.name in mounted }
+                Slot.REFLECTORS -> parts.any { it.slot == Slot.WHEELS && it.name in mounted }
+                else -> mounted.isNotEmpty()
+            }
+            Button(onClick = { fit(part) }, enabled = enabled,
+                colors = ButtonDefaults.buttonColors(containerColor = jade),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("mount_${part.slot.name}")) {
+                Text("+  ${part.slot.label} • ${part.title}")
+            }
+        }
+    }
+}
+
+@Composable
+private fun Preview(garage: Garage, build: Map<Slot, Part>, modifier: Modifier,
+                    fitted: Int?, count: Int, assemble: () -> Unit) {
     val missing = Part.entries.take(5).firstOrNull { it !in garage.unlocked }
     Column(modifier.clip(rounded).background(Brush.verticalGradient(listOf(Color(0xffC6F2F1), Color(0xffEFFDE3))))
         .padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("MÓJ ROWER", Modifier.weight(1f), color = jade, fontSize = 12.sp,
-                fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            if (missing == null) {
+                TextButton(onClick = assemble, modifier = Modifier.testTag("assemble")) {
+                    Text(if (fitted == null) "Złóż sam" else "Wróć", fontWeight = FontWeight.Bold, color = jade)
+                }
+            } else Text("MÓJ ROWER", color = jade, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
             Text("${garage.unlocked.size} / ${Part.entries.size} części",
                 Modifier.background(Color.White, CircleShape).padding(horizontal = 10.dp, vertical = 3.dp),
                 color = navy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         val bounce = remember { Animatable(1f) }
-        LaunchedEffect(garage.bike) {
+        LaunchedEffect(build) {
             bounce.snapTo(0.94f)
             bounce.animateTo(1f, spring(dampingRatio = 0.48f))
         }
-        Bicycle(garage.bike, Modifier.weight(1f).fillMaxWidth().scale(bounce.value)
+        Bicycle(build, Modifier.weight(1f).fillMaxWidth().scale(bounce.value)
             .testTag("bicycle").semantics {
-                contentDescription = "Mój rower. " + garage.bike.values.joinToString { it.slot.label + " " + it.title }
+                contentDescription = "Mój rower. " + build.values.joinToString { it.slot.label + " " + it.title }
             })
-        Text(if (missing != null) "${missing.requirement} • ${missing.slot.label}"
+        Text(if (fitted != null) "Montaż  $fitted / $count" else if (missing != null) "${missing.requirement} • ${missing.slot.label}"
             else "Rower złożony • Wybierz swój styl", color = navy,
             fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     }

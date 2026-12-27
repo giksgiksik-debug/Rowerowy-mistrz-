@@ -111,6 +111,17 @@ class GarageFramesTest {
         val repo = SharedPreferencesProgressRepository(ui.activity)
         check(Garage(repo.progress.value).bike.values.containsAll(listOf(ROAD, BLUE, SILVER)))
         capture("landscape")
+        ui.onNodeWithTag("assemble").performClick()
+        ui.onNodeWithTag("mount_WHEELS").assertIsNotEnabled()
+        for (slot in listOf("FRAME", "WHEELS", "BARS", "SEAT", "PEDALS", "BELL")) {
+            ui.onNodeWithTag("mount_$slot").performScrollTo().performClick()
+            if (slot == "WHEELS") {
+                ui.activityRule.scenario.recreate()
+                ui.onNodeWithText("Montaż  2 / 6").assertIsDisplayed()
+                capture("assembly")
+            }
+        }
+        ui.onNodeWithText("Złóż sam").assertIsDisplayed()
         fit(SILVER)
         ui.onNodeWithTag("part_SILVER").assertIsNotSelected()
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }

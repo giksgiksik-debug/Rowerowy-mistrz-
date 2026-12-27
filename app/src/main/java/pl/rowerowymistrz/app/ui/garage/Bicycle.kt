@@ -67,13 +67,13 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
 
     private val style = bike[Slot.FRAME]
     private val rear = when (style) { BMX -> 113; CHOPPER -> 77; FAT -> 87; else -> 94 }
-    private val front = when (style) { BMX -> 287; CHOPPER -> 325; FAT -> 314; else -> 307 }
+    private val front = when (style) { BMX -> 299; CHOPPER -> 325; FAT -> 320; else -> 319 }
     private val radius = when (style) { BMX -> 51; CHOPPER -> 57; FAT -> 71; else -> 68 }
     // Offset the seat post and the top of the steering tube as a single unit with their fittings.
     private val sx = when (style) { BMX -> 7; CHOPPER -> -17; FAT -> -5; else -> 0 }
     private val sy = when (style) { BMX -> 29; CHOPPER -> 25; MTB -> 5; else -> 0 }
-    private val hx = when (style) { BMX -> -11; CHOPPER -> -16; FAT -> 3; else -> 0 }
-    private val hy = when (style) { BMX -> 12; CHOPPER -> -3; MTB -> 3; else -> 0 }
+    private val hx = when (style) { BMX -> -11; CHOPPER -> -16; FAT -> -3; else -> 0 }
+    private val hy = when (style) { BMX -> 12; CHOPPER -> -3; MTB, FAT -> -3; else -> 0 }
 
     private fun wheel(x: Int) {
         val type = bike[Slot.WHEELS]
@@ -133,7 +133,7 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
             c.drawArc(a-r, 145-r, a+r, 145+r, start, sweep, false, pen(if (full) steel else accent, 2))
             if (full) line(steel, 2, x, 146, x-r.toInt()+4, 122)
         }
-        line(ink, 3, rear+39, 146-radius, 155+sx, 87+sy)
+        line(ink, 3, rear+39, 150-radius, 155+sx, 87+sy)
     }
 
     private fun chassis() {
@@ -148,8 +148,13 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
         tube(rear, 146, 186, 153, 5)
         tube(rear, 146, 157+sx, 89+sy, 5)
         tube(151+sx, 74+sy, 186, 153, if (style == FAT) 12 else 8)
-        tube(269+hx, 94+hy, front, 146, if (style == FAT) 12 else 7)
-        tube(260+hx, 61+hy, 270+hx, 96+hy, 10)
+        val forkY = when (style) {
+            MTB, FAT -> 83
+            CHOPPER, BMX -> 94 + hy
+            else -> 88
+        }
+        tube(269+hx, forkY, front, 146, if (style == FAT) 12 else 7)
+        tube(260+hx, 61+hy, 269+hx, forkY, 10)
         when (style) {
             BMX -> {
                 tube(161, 110, 251, 80, 7)
@@ -158,8 +163,8 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
             }
             CHOPPER -> {
                 val arch = Path().apply {
-                    moveTo(91f, 124f)
-                    cubicTo(153f, 61f, 186f, 122f, 248f, 68f)
+                    moveTo(77f, 146f)
+                    cubicTo(130f, 56f, 186f, 121f, 248f, 68f)
                 }
                 c.drawPath(arch, pen(ink, 12))
                 c.drawPath(arch, pen(accent, 9))
@@ -171,25 +176,25 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
             }
             ROAD -> {
                 tube(155, 79, 263, 71, 7)
-                tube(186, 153, 268, 91, 10)
-                line(white, 4, 216, 130, 239, 113)
+                tube(186, 153, 266, 85, 10)
+                line(white, 4, 216, 128, 239, 108)
             }
             FAT -> {
-                tube(155, 91, 265, 70, 13)
-                tube(186, 153, 271, 91, 18)
-                for (x in 211..239 step 9) line(ink, 4, x, 131-(x-211)*3/4, x+1, 138-(x-211)*3/4)
-                line(ink, 16, 286, 110, 307, 137)
-                line(steel, 3, 286, 108, 306, 134)
+                tube(155, 91, 260, 68, 13)
+                tube(186, 153, 265, 81, 18)
+                for (x in 211..239 step 9) line(ink, 4, x, 126-(x-211)*9/10, x+1, 134-(x-211)*9/10)
+                line(ink, 16, 288, 109, 312, 137)
+                line(steel, 3, 288, 107, 311, 134)
             }
             MTB -> {
-                tube(163, 103, 262, 71, 11)
-                tube(186, 153, 268, 94, 13)
+                tube(163, 103, 262, 66, 11)
+                tube(186, 153, 267, 81, 13)
                 line(ink, 7, 169, 104, 210, 135)
                 line(honey, 9, 181, 113, 197, 125)
-                line(steel, 10, 274, 104, 298, 134)
-                line(white, 2, 272, 103, 295, 132)
-                line(ink, 13, 288, 120, 302, 139)
-                line(accent, 6, 291, 124, 297, 132)
+                line(steel, 10, 274, 89, 301, 123)
+                line(white, 2, 273, 90, 299, 123)
+                line(ink, 13, 290, 109, 313, 138)
+                line(accent, 6, 295, 115, 303, 125)
             }
             else -> {
                 val step = Path().apply {
@@ -199,11 +204,12 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
                 if (frame != ghost) c.drawPath(step, pen(ink, 15))
                 c.drawPath(step, pen(frame, 12))
                 if (frame != ghost) c.drawPath(step, pen(0x60FFFFFF, 3))
-                tube(186, 153, 268, 94, 4)
+                tube(186, 153, 268, 87, 4)
             }
         }
         if (frame != ghost) {
             line(ink, 3, 254+hx, 61+hy, 266+hx, 58+hy)
+            line(ink, 3, 263+hx, forkY+2, 275+hx, forkY-2)
             for (x in listOf(rear, front)) {
                 disc(x, 146, 6, ink)
                 disc(x, 146, 3, white)
