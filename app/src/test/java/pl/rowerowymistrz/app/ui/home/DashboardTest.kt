@@ -34,6 +34,14 @@ class DashboardTest {
         }
     }
 
+    private fun visible() {
+        for (tag in listOf("course", "results", "info", "garage", "quiz", "signs", "crossings")) {
+            val node = ui.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode()
+            check(node.boundsInRoot.width >= node.size.width - 1f &&
+                node.boundsInRoot.height >= node.size.height - 1f) { "Clipped tile: $tag" }
+        }
+    }
+
     private fun started() {
         val repo = SharedPreferencesProgressRepository(ui.activity)
         GameCourseCatalog.allStages.take(8).forEach { repo.recordStageResult(it.id, 2) }
@@ -54,8 +62,10 @@ class DashboardTest {
 
     @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
     fun phone() {
+        visible()
         capture("phone")
         started()
+        visible()
         capture("resume")
         open("signs")
         ui.onNodeWithText("Znaki i zasady").assertExists()
@@ -72,12 +82,15 @@ class DashboardTest {
         open("results")
         ui.onNodeWithText("Twoje odznaki").assertExists()
         capture("results")
+        ui.onNodeWithText("Pierwszy krok").performScrollTo().performClick()
+        ui.onNodeWithText("Super!").performClick()
         back()
     }
 
     @Test @Config(qualifiers = "w320dp-h568dp-port-mdpi")
     fun small() {
         started()
+        visible()
         capture("small")
         open("crossings")
         ui.onNodeWithTag("street").assertIsDisplayed()
@@ -87,6 +100,7 @@ class DashboardTest {
     @Test @Config(qualifiers = "w740dp-h360dp-land-mdpi")
     fun landscape() {
         started()
+        visible()
         capture("landscape")
         open("garage")
         ui.onNodeWithTag("bicycle").assertIsDisplayed()
@@ -96,12 +110,30 @@ class DashboardTest {
     @Test @Config(qualifiers = "w800dp-h1100dp-port-mdpi")
     fun tablet() {
         started()
+        visible()
         capture("tablet")
     }
 
     @Test @Config(qualifiers = "w1100dp-h800dp-land-mdpi")
     fun wideTablet() {
         started()
+        visible()
         capture("wide")
+    }
+
+    @Test @Config(qualifiers = "w568dp-h320dp-land-mdpi")
+    fun narrowLandscape() {
+        started()
+        visible()
+        capture("compact")
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
+    fun enlargedText() {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.4f)
+        started()
+        capture("scaled")
+        open("garage")
+        ui.onNodeWithTag("bicycle").assertExists()
     }
 }

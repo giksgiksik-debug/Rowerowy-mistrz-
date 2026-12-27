@@ -15,10 +15,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -72,7 +71,8 @@ internal fun Dashboard(
         val spotlight = if (split) room - gap - footer
             else (room * 0.285f).coerceIn(118.dp, 280.dp)
         val grid = if (split) room else room - spotlight - footer - gap * 2
-        val art = ((grid - gap) / 2 - (if (large) 78.dp else 58.dp) * scale)
+        val captionHeight = (label + 3 + if (large) 21 else 17).dp * scale + if (large) 18.dp else 9.dp
+        val art = ((grid - gap) / 2 - captionHeight)
             .coerceIn(if (short) 54.dp else 70.dp, 280.dp)
         val metrics: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth().heightIn(min = footer).clip(shape).background(Color.White)
@@ -165,20 +165,23 @@ private fun CourseTile(progress: LearningProgress, height: Dp, large: Boolean, s
         total -> "Trasa ukończona"
         else -> "Etap ${next?.order} z $total"
     }
-    val size = if (large) 28 else if (split || height < 145.dp) 18 else 21
+    val scale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = height).clip(shape)
         .background(pine).testTag("course").clickable(role = Role.Button, onClick = open)) {
-        val stacked = split && height > maxWidth * .92f
-        val picture = if (stacked) minOf(maxWidth * .69f, height * .59f) else 0.dp
+        val stacked = (split && height > maxWidth * 1.18f) || scale > 1.24f
+        val size = when { large -> 28; maxWidth < 260.dp -> 16; split || height < 145.dp -> 18; else -> 21 }
+        val picture = if (stacked) maxWidth * .746f else 0.dp
+        val align = if (stacked || maxWidth * .65f < height * 1.34f) Alignment.Center else Alignment.CenterEnd
         Box(Modifier.matchParentSize(), contentAlignment = Alignment.TopEnd) {
             val region = if (stacked) Modifier.fillMaxWidth().height(picture)
                 else Modifier.fillMaxHeight().fillMaxWidth(.65f)
             Box(region.background(Color(0xff1AA394))) {
                 Image(painterResource(R.drawable.hero_cyclist_3d), null, Modifier.fillMaxSize(),
-                    contentScale = ContentScale.FillHeight)
+                    contentScale = if (stacked) ContentScale.Crop else ContentScale.FillHeight,
+                    alignment = align)
                 Box(Modifier.fillMaxSize().background(
                     if (stacked) Brush.verticalGradient(.68f to Color.Transparent, 1f to pine)
-                    else Brush.horizontalGradient(0f to pine, .43f to Color.Transparent)))
+                    else Brush.horizontalGradient(.12f to pine, .46f to Color.Transparent)))
             }
         }
         val inset = if (large) 22.dp else 12.dp
@@ -190,13 +193,16 @@ private fun CourseTile(progress: LearningProgress, height: Dp, large: Boolean, s
                 color = Color.White, fontWeight = FontWeight.Black)
             Text(label, color = Color.White, fontSize = (size-4).sp, lineHeight = (size-1).sp,
                 fontWeight = FontWeight.Medium)
+            if (large && next != null && done < total) {
+                Text(next.titlePl, color = Color.White, fontWeight = FontWeight.Medium, fontSize = 17.sp)
+            }
             if (done > 0) {
                 Box(Modifier.fillMaxWidth(.77f).height(5.dp).background(Color(0xff50918A), CircleShape)) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(done.toFloat()/total).background(gold, CircleShape))
                 }
             }
             Text("$action  →", Modifier.background(gold, CircleShape)
-                .padding(horizontal = 13.dp, vertical = 7.dp), color = ink,
+                .padding(horizontal = 10.dp, vertical = 7.dp), color = ink,
                 fontSize = (if (large) 18 else 14).sp, fontWeight = FontWeight.Black)
         }
     }
@@ -219,12 +225,17 @@ private fun TrainingTile(tile: Tile, garage: Garage, art: Dp, label: Int, large:
                 Canvas(Modifier.fillMaxSize()) {
                     val unit = size.minDimension / 100f
                     val shine = Color(0xff866FC6)
-                    for ((x,y) in listOf(.17f to .24f, .84f to .36f)) {
-                        val center = Offset(size.width*x, size.height*y)
-                        val h = Offset(5*unit, 0f)
-                        val v = Offset(0f, 5*unit)
-                        drawLine(shine, center-h, center+h, 2.5f*unit, StrokeCap.Round)
-                        drawLine(shine, center-v, center+v, 2.5f*unit, StrokeCap.Round)
+                    for ((x,y) in listOf(.14f to .19f, .88f to .21f)) {
+                        translate(size.width*x, size.height*y) {
+                            val r = unit * if (x < .5f) 8 else 5
+                            drawPath(Path().apply {
+                                moveTo(0f, -r)
+                                quadraticTo(0f, 0f, r, 0f)
+                                quadraticTo(0f, 0f, 0f, r)
+                                quadraticTo(0f, 0f, -r, 0f)
+                                quadraticTo(0f, 0f, 0f, -r)
+                            }, shine)
+                        }
                     }
                 }
                 Bicycle(model, Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp))
