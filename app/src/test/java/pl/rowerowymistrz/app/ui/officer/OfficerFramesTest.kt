@@ -86,7 +86,8 @@ class OfficerFramesTest {
         capture("$prefix-menu")
         ui.onNodeWithTag(mode).performScrollTo().performClick()
         repeat(count) { i ->
-            ui.mainClock.advanceTimeBy(500)
+            ui.waitForIdle()
+            ui.mainClock.advanceTimeBy(550)
             ui.onNodeWithText("Pytanie ${i+1} z $count").assertExists()
             ui.onNodeWithText("Poprawnie:", substring = true).assertDoesNotExist()
             ui.onNodeWithText("Twoja odpowiedź:", substring = true).assertDoesNotExist()
@@ -100,8 +101,11 @@ class OfficerFramesTest {
                 ui.onNodeWithText("Pytanie 3 z 30").assertExists()
                 check(before == ui.onNodeWithTag("answer0").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text])
             }
-            ui.onNodeWithTag("answer0").performScrollTo().performClick()
-            if (i == 0) ui.onNodeWithTag("answer0").performClick()
+            ui.onNodeWithTag("answer0").assertIsEnabled().performScrollTo().assertIsDisplayed().performClick()
+            if (i == 0) {
+                ui.onNodeWithTag("answer0").assertIsNotEnabled().performClick()
+                ui.onNodeWithText("Pytanie 2 z $count").assertExists()
+            }
         }
         ui.waitForIdle()
         val attempt = SharedPreferencesProgressRepository(ui.activity).progress.value.quizAttempts.single()

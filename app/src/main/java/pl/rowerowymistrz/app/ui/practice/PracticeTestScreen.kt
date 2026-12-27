@@ -1,7 +1,8 @@
 package pl.rowerowymistrz.app.ui.practice
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.key
 import androidx.compose.ui.platform.testTag
 import pl.rowerowymistrz.app.ui.officer.OfficerPicture
@@ -100,6 +101,8 @@ fun PracticeTestScreen(
     var activeModeName by rememberSaveable { mutableStateOf(PracticeTestMode.QUICK_10.name) }
     var sessionSeed by rememberSaveable { mutableIntStateOf(0) }
     var sessionMissedIds by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    val scope = rememberCoroutineScope()
+    var locked by remember { mutableStateOf(false) }
     var questionIndex by rememberSaveable { mutableIntStateOf(0) }
     var answersMap by rememberSaveable(stateSaver = AnswersMapSaver) {
         mutableStateOf<Map<String, Set<String>>>(emptyMap())
@@ -125,6 +128,7 @@ fun PracticeTestScreen(
         activeModeName = mode.name
         sessionSeed = Random.nextInt()
         sessionMissedIds = ArrayList(progress.missedQuestionIds.intersect(allQuestionIds))
+        locked = false
         questionIndex = 0
         answersMap = emptyMap()
         summary = null
@@ -255,11 +259,6 @@ fun PracticeTestScreen(
                     }
                 } else {
                     key(question.id) {
-                    var locked by remember { mutableStateOf(questionIndex > 0) }
-                    LaunchedEffect(Unit) {
-                        if (locked) kotlinx.coroutines.delay(330)
-                        locked = false
-                    }
                     val displaySign = question.displaySignId?.let { RoadSignLearningCatalog.signById(it) }
 
                     Column(
@@ -327,10 +326,14 @@ fun PracticeTestScreen(
                             Surface(color = BrandColors.White, shape = RoundedCornerShape(16.dp),
                                 border = BorderStroke(1.dp, BrandColors.CardBorder),
                                 modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 54.dp)
-                                    .testTag("answer$index").clickable(role = Role.Button) {
+                                    .testTag("answer$index").clickable(role = Role.Button, enabled = !locked) {
                                         if (locked || stage != PracticeStage.ACTIVE ||
                                             activeQuestions.getOrNull(questionIndex)?.id != question.id) return@clickable
                                         locked = true
+                                        scope.launch {
+                                            kotlinx.coroutines.delay(330)
+                                            locked = false
+                                        }
                                         val answers = answersMap + (question.id to setOf(option.id))
                                         answersMap = answers
                                         if (questionIndex < activeQuestions.lastIndex) {
