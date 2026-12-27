@@ -62,9 +62,9 @@ class RiderEntryTest {
         tap("exit")
         ui.activityRule.scenario.recreate()
         ui.waitForIdle()
-        ui.onNodeWithText("10/10 ukończonych scenariuszy").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("10/17 sytuacji").performScrollTo().assertIsDisplayed()
         enter(false)
-        ui.onNodeWithText("1 / 10").assertIsDisplayed()
+        ui.onNodeWithText("11 / 17").assertIsDisplayed()
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithText("Skrzyżowania").assertExists()
     }
@@ -108,10 +108,10 @@ class RiderEntryTest {
         tap("exit")
         ui.activityRule.scenario.recreate()
         enter(true)
-        ui.onNodeWithText("2 / 10").assertIsDisplayed()
+        ui.onNodeWithText("2 / 17").assertIsDisplayed()
         tap("previousMission")
         tap("nextMission")
-        ui.onNodeWithText("2 / 10").assertIsDisplayed()
+        ui.onNodeWithText("2 / 17").assertIsDisplayed()
         tap("exit")
     }
 }

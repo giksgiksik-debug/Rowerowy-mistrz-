@@ -68,6 +68,15 @@ internal fun RiderScene(m: RiderMission, step: RiderStep, view: Float, motion: F
         world.town()
         world.signs(plates)
         world.traffic()
+        m.officer?.let { officer ->
+            val base = Point(0.0, -1.35)
+            world.objectAt(base, 1.0) {
+                val foot = world.project(base)
+                world.disk(base.x, base.z, .55, .28, 0x132A47, 105)
+                pl.rowerowymistrz.app.ui.officer.drawOfficer(world.canvas, officer.pose, foot.x, foot.y,
+                    (1.84 * world.focal / world.depth(base)).toFloat())
+            }
+        }
         world.compose()
         val unit = min(size.width / 400f, size.height / 258f)
         withTransform({

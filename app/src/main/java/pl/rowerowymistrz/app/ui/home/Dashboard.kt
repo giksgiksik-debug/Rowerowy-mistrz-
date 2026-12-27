@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.rowerowymistrz.app.R
 import pl.rowerowymistrz.app.domain.education.GameCourseCatalog
-import pl.rowerowymistrz.app.domain.education.IntersectionCatalog
+import pl.rowerowymistrz.app.domain.education.RiderMission
 import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
 import pl.rowerowymistrz.app.domain.education.StageRules
 import pl.rowerowymistrz.app.domain.progress.Garage
@@ -92,9 +92,9 @@ internal fun Dashboard(
                     "${progress.completedLessonIds.size}/${RoadSignLearningCatalog.lessons.size} lekcji",
                     Color(0xffCFF2E4), R.drawable.module_signs_3d, .62f, .50f) { module(StudyModule.ROAD_SIGNS) },
                 Tile("crossings", StudyModule.INTERSECTIONS.title,
-                    if (progress.completedScenarioIds.size == IntersectionCatalog.scenarios.size)
-                        "${progress.completedScenarioIds.size}/${IntersectionCatalog.scenarios.size} ukończonych scenariuszy"
-                    else "${progress.completedScenarioIds.size}/${IntersectionCatalog.scenarios.size} sytuacji",
+                    if (progress.completedScenarioIds.size == RiderMission.all.size)
+                        "${progress.completedScenarioIds.size}/${RiderMission.all.size} ukończonych scenariuszy"
+                    else "${progress.completedScenarioIds.size}/${RiderMission.all.size} sytuacji",
                     Color(0xffDDEFF9), R.drawable.module_intersections_3d, .86f, .58f) { module(StudyModule.INTERSECTIONS) },
                 Tile("quiz", StudyModule.PRACTICE_TEST.title,
                     progress.bestTestPercentage?.let { "Rekord $it%" } ?: "Sprawdź się",

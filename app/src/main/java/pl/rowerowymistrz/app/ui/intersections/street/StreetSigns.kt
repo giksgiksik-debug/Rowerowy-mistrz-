@@ -10,11 +10,23 @@ import kotlin.math.*
 internal fun loadPlates(assets: AssetManager): Map<String, Bitmap> {
     val result = mutableMapOf<String,Bitmap>()
     val codes = RiderMission.missions.flatMap { m -> CompassDirection.entries.flatMap(m::signsAt) }.distinct()
-    for (code in codes + listOf("S-2","T-6a-left")) {
+    for (code in codes + listOf("S-2","T-6a-left","S-1-green","S-1-red")) {
         val image = Bitmap.createBitmap(256,256,Bitmap.Config.ARGB_8888)
         val canvas = Canvas(image)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         when (code) {
+            "S-1-green", "S-1-red" -> {
+                p.color = Color.rgb(25,41,55)
+                canvas.drawRoundRect(76f,0f,180f,256f,22f,22f,p)
+                for (i in 0..2) {
+                    p.color = when {
+                        i == 0 && code == "S-1-red" -> Color.rgb(255,60,55)
+                        i == 2 && code == "S-1-green" -> Color.rgb(53,255,124)
+                        else -> Color.rgb(58,74,89)
+                    }
+                    canvas.drawCircle(128f,45f+83*i,32f,p)
+                }
+            }
             "S-2" -> {
                 p.color = Color.rgb(28,45,56)
                 canvas.drawRoundRect(45f,0f,148f,256f,22f,22f,p)
@@ -61,10 +73,11 @@ internal fun loadPlates(assets: AssetManager): Map<String, Bitmap> {
 internal fun World.signs(plates: Map<String, Bitmap>) {
     for (side in CompassDirection.entries) {
         val own = side == CompassDirection.SOUTH
-        val codes = mission.signsAt(side)
+        val codes = if (own && mission.officer?.green != null)
+            listOf(if (mission.officer.green) "S-1-green" else "S-1-red") else mission.signsAt(side)
         if (codes.isEmpty()) continue
         val pose = when (side) {
-            CompassDirection.SOUTH -> Pose(3.98, if (circle) -10.18 else -6.42, 0.0)
+            CompassDirection.SOUTH -> if (mission.officer != null) Pose(3.66, -4.58, 0.0) else Pose(3.98, if (circle) -10.18 else -6.42, 0.0)
             CompassDirection.WEST -> Pose(-10.25,-3.84,PI/2)
             CompassDirection.EAST -> Pose(5.65,3.84,-PI/2)
             CompassDirection.NORTH -> Pose(-3.84,5.75,PI)

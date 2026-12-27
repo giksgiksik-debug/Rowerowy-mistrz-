@@ -142,8 +142,8 @@ object LearningMotivationEngine {
                 id = "badge.intersections_all",
                 kind = BadgeKind.INTERSECTIONS_ALL,
                 titlePl = "Król skrzyżowań",
-                requirementPl = "Ukończ wszystkie $totalScenarios skrzyżowań",
-                unlocked = totalScenarios > 0 && progress.completedScenarioIds.size >= totalScenarios
+                requirementPl = "Ukończ podstawowe skrzyżowania ($totalScenarios)",
+                unlocked = totalScenarios > 0 && progress.completedScenarioIds.count { !it.startsWith("officer.") } >= totalScenarios
             ),
             AchievementBadge(
                 id = "badge.test_star",

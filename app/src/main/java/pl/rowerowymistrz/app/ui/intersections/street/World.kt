@@ -21,7 +21,7 @@ internal class World(
 ) {
     val circle = mission.spec.layout == IntersectionLayout.ROUNDABOUT
     val ride = when (step.phase) {
-        RiderPhase.DONE -> 1.0
+        RiderPhase.DONE -> if (mission.officer?.enter == false) 0.0 else 1.0
         RiderPhase.RIDING -> progress
         else -> 0.0
     }
@@ -30,7 +30,7 @@ internal class World(
         TurnIntent.RIGHT -> 1
         else -> 0
     }
-    private val start = if (circle) -14.0 else -10.0
+    private val start = if (circle) -14.0 else if (mission.officer != null) -8.7 else -10.0
     private val entry = if (circle) -7.0 else -4.0
     private val radius = if (turn < 0) 1.6-entry else -1.6-entry
     private val theta = ((ride-.34)/.41).coerceIn(0.0,1.0)*PI/2
@@ -46,7 +46,8 @@ internal class World(
     private val s = sin(yaw)
     val horizon = h*.42f
     // Fit the top of the combined S-2 / D-6 installation in a short viewport.
-    val focal = min(w*.554, h*.65)
+    val focal = if (mission.officer == null) min(w*.554, h*.65)
+        else min(w*(if (mission.officer.green != null || mission.officer.priority) .74 else 1.23), h*1.17)
     private val eyeHeight = 1.62 + .016*sin(ride*PI*10)
     private val brush = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val path = Path()

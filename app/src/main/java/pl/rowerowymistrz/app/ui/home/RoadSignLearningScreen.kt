@@ -77,6 +77,7 @@ private enum class LearningPage {
     LESSON,
     SIGNS,
     SIGN,
+    OFFICER,
     SIGNALS_AND_MARKINGS,
     QUIZ,
     QUIZ_RESULT
@@ -149,6 +150,7 @@ fun RoadSignLearningScreen(
             }
             LearningPage.LESSONS,
             LearningPage.SIGNS,
+            LearningPage.OFFICER,
             LearningPage.SIGNALS_AND_MARKINGS,
             LearningPage.QUIZ,
             LearningPage.QUIZ_RESULT -> LearningPage.HOME
@@ -177,6 +179,7 @@ fun RoadSignLearningScreen(
         )
 
         when (page) {
+            LearningPage.OFFICER -> pl.rowerowymistrz.app.ui.officer.OfficerLesson()
             LearningPage.HOME -> {
                 Column(
                     modifier = Modifier
@@ -200,6 +203,12 @@ fun RoadSignLearningScreen(
                         description = "${catalog.lessons.size} lekcji • ukończono ${progress.completedLessonIds.size} z ${catalog.lessons.size}",
                         accent = BrandColors.Forest
                     ) { page = LearningPage.LESSONS }
+
+                    LearningActionCard(
+                        title = "Sygnały osoby kierującej ruchem",
+                        description = "Policjant na skrzyżowaniu • poznaj postawy i gesty",
+                        accent = BrandColors.Forest
+                    ) { page = LearningPage.OFFICER }
 
                     LearningActionCard(
                         title = "🚦  Katalog znaków pionowych",

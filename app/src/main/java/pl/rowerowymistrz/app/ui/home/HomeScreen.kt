@@ -150,7 +150,7 @@ fun HomeScreen(
                 rankProgress = rankProgress,
                 totalSigns = totalSigns,
                 totalLessons = totalLessons,
-                totalScenarios = totalScenarios
+                totalScenarios = pl.rowerowymistrz.app.domain.education.RiderMission.all.size
             )
 
 

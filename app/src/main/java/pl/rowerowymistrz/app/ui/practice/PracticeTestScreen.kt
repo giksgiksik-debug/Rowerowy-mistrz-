@@ -1,6 +1,10 @@
 package pl.rowerowymistrz.app.ui.practice
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.ui.platform.testTag
+import pl.rowerowymistrz.app.ui.officer.OfficerPicture
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,14 +53,12 @@ import pl.rowerowymistrz.app.domain.education.PracticeQuestion
 import pl.rowerowymistrz.app.domain.education.PracticeTestEngine
 import pl.rowerowymistrz.app.domain.education.PracticeTestMode
 import pl.rowerowymistrz.app.domain.education.PracticeTestSummary
-import pl.rowerowymistrz.app.domain.education.QuestionType
 import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
 import pl.rowerowymistrz.app.ui.components.BikeRouteProgressBar
 import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
 import pl.rowerowymistrz.app.ui.components.InfoBlockCard
 import pl.rowerowymistrz.app.ui.components.ModuleTopBar
-import pl.rowerowymistrz.app.ui.components.QuizOptionCard
 import pl.rowerowymistrz.app.ui.components.RoadSignSvg
 import pl.rowerowymistrz.app.ui.components.quizSignContentDescription
 import pl.rowerowymistrz.app.ui.intersections.IntersectionDiagramCard
@@ -97,10 +99,8 @@ fun PracticeTestScreen(
     var stage by rememberSaveable { mutableStateOf(PracticeStage.MENU) }
     var activeModeName by rememberSaveable { mutableStateOf(PracticeTestMode.QUICK_10.name) }
     var sessionSeed by rememberSaveable { mutableIntStateOf(0) }
-    var sessionMissedIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    var sessionMissedIds by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     var questionIndex by rememberSaveable { mutableIntStateOf(0) }
-    var selectedIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
-    var answerSubmitted by rememberSaveable { mutableStateOf(false) }
     var answersMap by rememberSaveable(stateSaver = AnswersMapSaver) {
         mutableStateOf<Map<String, Set<String>>>(emptyMap())
     }
@@ -115,7 +115,7 @@ fun PracticeTestScreen(
     val activeQuestions: List<PracticeQuestion> = remember(activeMode, sessionSeed, sessionMissedIds, allQuestionsPool) {
         PracticeTestEngine.selectQuestions(
             mode = activeMode,
-            missedQuestionIds = sessionMissedIds,
+            missedQuestionIds = sessionMissedIds.toSet(),
             random = Random(sessionSeed),
             pool = allQuestionsPool
         )
@@ -123,11 +123,9 @@ fun PracticeTestScreen(
 
     fun startTest(mode: PracticeTestMode) {
         activeModeName = mode.name
-        sessionSeed++
-        sessionMissedIds = progress.missedQuestionIds.intersect(allQuestionIds)
+        sessionSeed = Random.nextInt()
+        sessionMissedIds = ArrayList(progress.missedQuestionIds.intersect(allQuestionIds))
         questionIndex = 0
-        selectedIds = emptySet()
-        answerSubmitted = false
         answersMap = emptyMap()
         summary = null
         stage = PracticeStage.ACTIVE
@@ -172,34 +170,35 @@ fun PracticeTestScreen(
                 ) {
                     InfoBlockCard(
                         title = "Symulacja treningowa",
-                        body = "Ten moduł służy do ćwiczenia wiedzy przed kartą rowerową. Nie jest oficjalnym arkuszem egzaminacyjnym — po każdym pytaniu zobaczysz wyjaśnienie.",
+                        body = "To trening, a nie oficjalny egzamin. Dotknij jednej odpowiedzi, aby przejść dalej. Wynik i wyjaśnienia zobaczysz na końcu.",
                         accentColor = BrandColors.AmberAccent,
                         containerColor = BrandColors.YellowTint
                     )
 
                     Text(
-                        text = "Wybierz tryb testu",
+                        text = "Ile pytań wybierasz?",
                         color = BrandColors.Ink,
                         style = MaterialTheme.typography.headlineSmall
                     )
 
-                    PracticeTestMode.entries.forEach { mode ->
-                        val extraText = if (mode == PracticeTestMode.MISTAKES_REVIEW) {
-                            val count = progress.missedQuestionIds.count { it in allQuestionIds }
-                            when {
-                                count == 0 -> "Brak zaległych pomyłek (użyje zestawu mieszanego)"
-                                count > mode.questionCount -> "${mode.questionCount} z $count ${pluralPytania(count)} do powtórki"
-                                else -> "$count ${pluralPytania(count)} do powtórki"
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PracticeTestMode.entries.filterNot { it == PracticeTestMode.MISTAKES_REVIEW }.forEach { mode ->
+                            Button(onClick = { startTest(mode) },
+                                colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(6.dp),
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier.weight(1f).sizeIn(minHeight = 78.dp).testTag(mode.id)) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(mode.questionCount.toString(), style = MaterialTheme.typography.headlineMedium)
+                                    Text("pytań")
+                                }
                             }
-                        } else {
-                            "${mode.questionCount} ${pluralPytania(mode.questionCount)} z wyjaśnieniami"
                         }
-                        PracticeModeCard(
-                            title = mode.titlePl,
-                            description = "${mode.subtitlePl}\n$extraText",
-                            onClick = { startTest(mode) }
-                        )
                     }
+                    val review = PracticeTestMode.MISTAKES_REVIEW
+                    val count = progress.missedQuestionIds.count { it in allQuestionIds }
+                    PracticeModeCard(review.titlePl, if (count == 0) "Brak pomyłek. Możesz przećwiczyć zestaw mieszany."
+                        else "Do powtórki: ${minOf(count, review.questionCount)} z $count") { startTest(review) }
 
                     if (progress.quizAttempts.isNotEmpty()) {
                         Text(
@@ -255,7 +254,12 @@ fun PracticeTestScreen(
                         Text("Wróć")
                     }
                 } else {
-                    val isMulti = question.type == QuestionType.MULTIPLE_CHOICE
+                    key(question.id) {
+                    var locked by remember { mutableStateOf(questionIndex > 0) }
+                    LaunchedEffect(Unit) {
+                        if (locked) kotlinx.coroutines.delay(330)
+                        locked = false
+                    }
                     val displaySign = question.displaySignId?.let { RoadSignLearningCatalog.signById(it) }
 
                     Column(
@@ -295,6 +299,7 @@ fun PracticeTestScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
 
+                        question.officer?.let { OfficerPicture(it, Modifier.fillMaxWidth().height(170.dp)) }
                         if (displaySign != null) {
                             RoadSignSvg(
                                 assetKey = displaySign.imageAssetKey,
@@ -308,7 +313,7 @@ fun PracticeTestScreen(
                         if (question.diagramSpec != null) {
                             IntersectionDiagramCard(
                                 spec = question.diagramSpec,
-                                revealSolution = answerSubmitted
+                                revealSolution = false
                             )
                         }
 
@@ -318,95 +323,34 @@ fun PracticeTestScreen(
                             style = MaterialTheme.typography.titleLarge
                         )
 
-                        if (isMulti) {
-                            Text(
-                                text = "Pytanie wielokrotnego wyboru — zaznacz wszystkie poprawne odpowiedzi.",
-                                color = BrandColors.BlueAccent,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-
-                        question.options.forEach { option ->
-                            val chosen = option.id in selectedIds
-                            val isCorrectOpt = option.id in question.correctOptionIds
-                            QuizOptionCard(
-                                text = option.textPl,
-                                chosen = chosen,
-                                isCorrectOption = isCorrectOpt,
-                                submitted = answerSubmitted,
-                                isMultiChoice = isMulti,
-                                onClick = {
-                                    if (!answerSubmitted) {
-                                        selectedIds = if (isMulti) {
-                                            if (chosen) selectedIds - option.id else selectedIds + option.id
+                        question.options.forEachIndexed { index, option ->
+                            Surface(color = BrandColors.White, shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, BrandColors.CardBorder),
+                                modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 54.dp)
+                                    .testTag("answer$index").clickable(role = Role.Button) {
+                                        if (locked || stage != PracticeStage.ACTIVE ||
+                                            activeQuestions.getOrNull(questionIndex)?.id != question.id) return@clickable
+                                        locked = true
+                                        val answers = answersMap + (question.id to setOf(option.id))
+                                        answersMap = answers
+                                        if (questionIndex < activeQuestions.lastIndex) {
+                                            questionIndex++
                                         } else {
-                                            setOf(option.id)
+                                            val computed = PracticeTestEngine.evaluateQuiz(activeQuestions, answers)
+                                            summary = computed
+                                            stage = PracticeStage.RESULT
+                                            onTestCompleted(activeMode.id, computed.score, computed.total,
+                                                computed.correctlyAnsweredIds, computed.missedQuestionIds)
                                         }
-                                    }
+                                    }) {
+                                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Text(('A' + index).toString(), color = BrandColors.Forest, fontWeight = FontWeight.Black)
+                                    Text(option.textPl, color = BrandColors.Ink, style = MaterialTheme.typography.bodyLarge)
                                 }
-                            )
-                        }
-
-                        if (!answerSubmitted) {
-                            Button(
-                                onClick = {
-                                    if (selectedIds.isNotEmpty()) {
-                                        answersMap = answersMap + (question.id to selectedIds)
-                                        answerSubmitted = true
-                                    }
-                                },
-                                enabled = selectedIds.isNotEmpty(),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .sizeIn(minHeight = 50.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Text("Sprawdź odpowiedź", fontWeight = FontWeight.Bold)
-                            }
-                        } else {
-                            val isRight = PracticeTestEngine.isCorrectSelection(question, selectedIds)
-                            InfoBlockCard(
-                                title = if (isRight) "Dobrze! Poprawna odpowiedź" else "Warto zapamiętać",
-                                body = question.explanationPl,
-                                accentColor = if (isRight) BrandColors.Forest else BrandColors.ErrorInk,
-                                containerColor = if (isRight) BrandColors.GreenTint else BrandColors.ErrorBg
-                            )
-                            Button(
-                                onClick = {
-                                    if (questionIndex + 1 < activeQuestions.size) {
-                                        questionIndex++
-                                        selectedIds = emptySet()
-                                        answerSubmitted = false
-                                    } else {
-                                        val computed = PracticeTestEngine.evaluateQuiz(activeQuestions, answersMap)
-                                        summary = computed
-                                        onTestCompleted(
-                                            activeMode.id,
-                                            computed.score,
-                                            computed.total,
-                                            computed.correctlyAnsweredIds,
-                                            computed.missedQuestionIds
-                                        )
-                                        stage = PracticeStage.RESULT
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .sizeIn(minHeight = 50.dp)
-                                    .padding(bottom = 10.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Text(
-                                    text = if (questionIndex + 1 == activeQuestions.size) {
-                                        "Zobacz wynik testu"
-                                    } else {
-                                        "Następne pytanie →"
-                                    },
-                                    fontWeight = FontWeight.Bold
-                                )
                             }
                         }
+                    }
                     }
                 }
             }
@@ -454,11 +398,7 @@ fun PracticeTestScreen(
                                         style = MaterialTheme.typography.headlineLarge
                                     )
                                     Text(
-                                        text = when {
-                                            result.percentage >= 85 -> "Świetny wynik! Dobrze rozumiesz znaki i zasady bezpiecznej jazdy."
-                                            result.percentage >= 65 -> "Dobry krok naprzód. Przejrzyj poniższe wyjaśnienia przy trudniejszych pytaniach."
-                                            else -> "To dobry trening na start. Wróć do lekcji i spróbuj ponownie."
-                                        },
+                                        text = "Porównaj swoje odpowiedzi z rozwiązaniami poniżej.",
                                         color = BrandColors.GreenTint,
                                         style = MaterialTheme.typography.bodyMedium
                                     )
@@ -477,7 +417,7 @@ fun PracticeTestScreen(
                                     .weight(1f)
                                     .sizeIn(minHeight = 48.dp)
                             ) {
-                                Text("Powtórz test")
+                                Text("Nowy test")
                             }
                             OutlinedButton(
                                 onClick = { stage = PracticeStage.MENU },
@@ -526,10 +466,15 @@ fun PracticeTestScreen(
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.SemiBold
                                     )
-                                    if (!item.isCorrect && chosenTexts.isNotBlank()) {
+                                    item.question.officer?.let { OfficerPicture(it, Modifier.fillMaxWidth().height(132.dp)) }
+                                    item.question.displaySignId?.let { RoadSignLearningCatalog.signById(it) }?.let {
+                                        RoadSignSvg(it.imageAssetKey, it.code, Modifier.fillMaxWidth().height(110.dp))
+                                    }
+                                    item.question.diagramSpec?.let { IntersectionDiagramCard(spec = it, revealSolution = true) }
+                                    if (chosenTexts.isNotBlank()) {
                                         Text(
                                             text = "Twoja odpowiedź: $chosenTexts",
-                                            color = BrandColors.ErrorInk,
+                                            color = if (item.isCorrect) BrandColors.Ink else BrandColors.ErrorInk,
                                             style = MaterialTheme.typography.bodySmall
                                         )
                                     }

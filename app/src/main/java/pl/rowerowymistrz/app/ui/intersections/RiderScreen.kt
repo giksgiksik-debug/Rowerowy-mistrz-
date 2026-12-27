@@ -69,7 +69,7 @@ internal fun RiderScreen(completed: Set<String>, onComplete: (String) -> Unit, o
             if (previous != null) controller.systemBarsBehavior = previous
         }
     }
-    val missions = RiderMission.missions
+    val missions = RiderMission.all
     var index by rememberSaveable {
         mutableIntStateOf(missions.indexOfFirst { it.scenario.id !in completed }.coerceAtLeast(0))
     }
@@ -109,6 +109,7 @@ internal fun RiderScreen(completed: Set<String>, onComplete: (String) -> Unit, o
             if (!ready) return
             step = mission.choose(step, id)
             if (step.phase != RiderPhase.LOOK) view = 0
+            if (step.phase == RiderPhase.DONE) onComplete(mission.scenario.id)
         }
         val others = mission.remaining(step)
         val message = when {
@@ -121,7 +122,7 @@ internal fun RiderScreen(completed: Set<String>, onComplete: (String) -> Unit, o
         val gap = Arrangement.spacedBy(6.dp)
         val scene: @Composable (Modifier) -> Unit = { modifier ->
             RiderScene(mission, step, camera, motion, modifier.clip(RoundedCornerShape(18.dp))
-                .testTag("street").semantics { contentDescription = message }
+                .testTag("street").semantics { contentDescription = listOfNotNull(mission.officer?.pose?.description, message).joinToString(" ") }
                 .pointerInput(step.phase, view) {
                     var dx = 0f
                     detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
@@ -132,10 +133,14 @@ internal fun RiderScreen(completed: Set<String>, onComplete: (String) -> Unit, o
         }
         val controls: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier, verticalArrangement = gap, horizontalAlignment = Alignment.CenterHorizontally) {
-                RideLabel(if (done) "Brawo! Kolejność przejazdu" else mission.turn,
+                RideLabel(when {
+                    mission.officer != null -> if (done) "Brawo!" else "Policjant kieruje ruchem"
+                    done -> "Brawo! Kolejność przejazdu"
+                    else -> mission.turn
+                },
                     Modifier.fillMaxWidth().height(29.dp), big = true)
                 if (done) {
-                    RideLabel(mission.order.joinToString(" → ") { mission.label(it) },
+                    RideLabel(mission.officer?.pose?.description ?: mission.order.joinToString(" → ") { mission.label(it) },
                         Modifier.fillMaxWidth().height(41.dp), lines = 2)
                 } else {
                     Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = gap) {
@@ -159,7 +164,9 @@ internal fun RiderScreen(completed: Set<String>, onComplete: (String) -> Unit, o
                         RideButton("Powtórz", "again", Modifier.weight(1f)) { attempt++ }
                         RideButton("Dalej →", "next", Modifier.weight(1f), true) { index = (index+1)%missions.size }
                     } else {
-                        if (mission.stop && !step.stopped) {
+                        if (mission.officer != null) {
+                            RideButton("Czekam", "wait", Modifier.weight(1f), true, ready) { pick("wait") }
+                        } else if (mission.stop && !step.stopped) {
                             RideButton("STOP", "halt", Modifier.weight(1f), true, ready) {
                                 view = 0
                                 step = mission.halt(step)

@@ -11,7 +11,7 @@ data class RiderStep(
     val note: String = ""
 )
 
-class RiderMission(val scenario: IntersectionScenario) {
+class RiderMission(val scenario: IntersectionScenario, val officer: OfficerCase? = null) {
     val spec = scenario.diagram
     val cyclist = spec.participants.single { it.isUserCyclist }
     val order = spec.movementPhases.map { phase -> spec.participants.single { it.id == phase.single() } }
@@ -40,6 +40,7 @@ class RiderMission(val scenario: IntersectionScenario) {
     }
 
     fun observe(step: RiderStep, view: Int): String {
+        if (officer != null && view == 0) return officer.prompt
         val side = when (view) {
             -1 -> CompassDirection.WEST
             1 -> CompassDirection.EAST
@@ -82,7 +83,15 @@ class RiderMission(val scenario: IntersectionScenario) {
     }
 
     fun choose(s: RiderStep, id: String): RiderStep {
-        if (s.phase != RiderPhase.LOOK || order.none { it.id == id }) return s
+        if (s.phase != RiderPhase.LOOK) return s
+        if (officer != null) {
+            if (id !in setOf("wait", cyclist.id)) return s
+            if (id !in scenario.correctOptionIds) return s.copy(note = officer.explanation)
+            if (!officer.enter) return s.copy(phase = RiderPhase.DONE, note = "")
+            if (!s.left || !s.right) return s.copy(note = "Przed wjazdem sprawdź obie strony.")
+            return s.copy(phase = RiderPhase.RIDING, note = "")
+        }
+        if (order.none { it.id == id }) return s
         if (stop && !s.stopped) return s.copy(note = if (arrow)
             "Zatrzymaj się przed sygnalizatorem S-2." else "B-20: zatrzymaj się przed linią.")
         if (!s.left || !s.right) return s.copy(note = when {
@@ -114,6 +123,7 @@ class RiderMission(val scenario: IntersectionScenario) {
     }
 
     companion object {
-        val missions by lazy { IntersectionCatalog.scenarios.map(::RiderMission) }
+        val missions by lazy { IntersectionCatalog.scenarios.map { RiderMission(it) } }
+        val all by lazy { missions + OfficerCase.entries.map { RiderMission(it.scenario(), it) } }
     }
 }

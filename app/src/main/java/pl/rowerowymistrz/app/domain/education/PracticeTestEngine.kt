@@ -20,6 +20,7 @@ enum class PracticeTestMode(
         subtitlePl = "Przekrojowa symulacja treningowa przygotowująca do egzaminu.",
         questionCount = 20
     ),
+    LONG_30("long_30", "Długi test (30 pytań)", "Pełny przekrój tematów.", 30),
     MISTAKES_REVIEW(
         id = "mistakes_review",
         titlePl = "Powtórka trudnych pytań",
@@ -37,7 +38,8 @@ data class PracticeQuestion(
     val correctOptionIds: Set<String>,
     val explanationPl: String,
     val displaySignId: String? = null,
-    val diagramSpec: IntersectionDiagramSpec? = null
+    val diagramSpec: IntersectionDiagramSpec? = null,
+    val officer: OfficerPose? = null
 )
 
 data class PracticeReviewItem(
@@ -88,7 +90,7 @@ object PracticeTestEngine {
                 diagramSpec = scenario.diagram
             )
         }
-        return fromLessons + fromIntersections
+        return fromLessons + fromIntersections + OfficerTraining.questions
     }
 
     fun selectQuestions(
@@ -97,16 +99,38 @@ object PracticeTestEngine {
         random: Random = Random.Default,
         pool: List<PracticeQuestion> = allPracticeQuestions()
     ): List<PracticeQuestion> {
-        if (pool.isEmpty()) return emptyList()
-        val candidates = when (mode) {
-            PracticeTestMode.MISTAKES_REVIEW -> {
-                val missed = pool.filter { it.id in missedQuestionIds }
-                if (missed.isNotEmpty()) missed else pool
-            }
-            PracticeTestMode.QUICK_10,
-            PracticeTestMode.FULL_20 -> pool
+        val bank = pool.distinctBy { it.id }.distinctBy { it.promptPl.trim() }.shuffled(random)
+        val missed = bank.filter { it.id in missedQuestionIds }
+        val candidates = if (mode == PracticeTestMode.MISTAKES_REVIEW && missed.isNotEmpty()) {
+            missed
+        } else {
+            // Reserve one place per topic before filling the remaining places at random.
+            val topics = bank.groupBy { it.officer?.let { "POLICE" } ?: it.area.name }
+            val first = topics.values.map { it.first() }
+            first + (bank - first.toSet())
         }
-        return candidates.shuffled(random).take(mode.questionCount.coerceAtMost(candidates.size))
+        return candidates.take(mode.questionCount).shuffled(random).map {
+            val single = forOneTap(it)
+            single.copy(options = single.options.shuffled(random))
+        }
+    }
+
+    // The lesson quiz retains its multiple-choice tasks. The simulation asks
+    // for a single decision using the same learning objective and stable ID.
+    private fun forOneTap(q: PracticeQuestion): PracticeQuestion = when (q.id) {
+        "q.safety.equipment_multi" -> q.copy(type = QuestionType.SINGLE_CHOICE,
+            promptPl = "Który zestaw zawiera wyłącznie obowiązkowe elementy zwykłego roweru?",
+            options = listOf(AnswerOption("a", "Sprawny hamulec i czerwony tylny odblask inny niż trójkątny."),
+                AnswerOption("b", "Bagażnik i licznik."), AnswerOption("c", "Koszyk i dzwonek.")),
+            correctOptionIds = setOf("a"),
+            explanationPl = "Potrzebujesz m.in. sprawnego hamulca i czerwonego tylnego odblasku innego niż trójkątny. Koszyk, licznik i bagażnik są opcjonalne.")
+        "q.safety.sidewalk_multi" -> q.copy(type = QuestionType.SINGLE_CHOICE,
+            promptPl = "Kiedy rowerzysta może wyjątkowo jechać po drodze dla pieszych?",
+            options = listOf(AnswerOption("a", "Gdy opiekuje się dziewięciolatkiem jadącym rowerem."),
+                AnswerOption("b", "Zawsze, gdy się spieszy."), AnswerOption("c", "Żeby ominąć czerwone światło.")),
+            correctOptionIds = setOf("a"),
+            explanationPl = "Opieka nad dzieckiem do 10 lat jadącym rowerem jest jednym z wyjątków. Jedź z prędkością zbliżoną do pieszego i ustępuj pieszym.")
+        else -> q
     }
 
     fun isCorrectSelection(question: PracticeQuestion, selectedIds: Set<String>): Boolean {
