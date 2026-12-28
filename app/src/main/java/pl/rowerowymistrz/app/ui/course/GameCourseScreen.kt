@@ -1,5 +1,7 @@
 package pl.rowerowymistrz.app.ui.course
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import pl.rowerowymistrz.app.domain.education.Route
 import pl.rowerowymistrz.app.domain.education.Stop
 import androidx.compose.ui.platform.testTag
@@ -19,7 +21,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,13 +43,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -163,7 +160,7 @@ fun GameCourseScreen(
     BackHandler(enabled = activeStage != null) {
         if (running) running = false else activeStageId = null
     }
-    Box(Modifier.fillMaxSize().background(BrandColors.Canvas).windowInsetsPadding(WindowInsets.safeDrawing)) {
+    Box(Modifier.fillMaxSize().clayCanvas().windowInsetsPadding(WindowInsets.safeDrawing)) {
         if (activeStage == null) {
             holder.SaveableStateProvider("map") {
                 CompactMap(progress, mapScroll, ::enter, onBack)
@@ -220,7 +217,7 @@ private data class ChapterColors(
 )
 
 private fun colorsForChapter(accent: ChapterAccent): ChapterColors = when (accent) {
-    ChapterAccent.EMERALD -> ChapterColors(Color(0xFF1D8A56), Color(0xFF145C45), Color(0xFFDFF5E8), Color(0xFF34C78A))
+    ChapterAccent.EMERALD -> ChapterColors(Color(0xFF087453), Color(0xFF145C45), Color(0xFFDFF5E8), Color(0xFF34C78A))
     ChapterAccent.BLUE -> ChapterColors(Color(0xFF1D6FA5), Color(0xFF134B73), Color(0xFFE0F2FE), Color(0xFF38B6FF))
     ChapterAccent.CORAL -> ChapterColors(Color(0xFFD9532F), Color(0xFF9F3519), Color(0xFFFFEAE2), Color(0xFFFF8C42))
     ChapterAccent.VIOLET -> ChapterColors(Color(0xFF6A3CD1), Color(0xFF4A229F), Color(0xFFF0EBFF), Color(0xFF9B6BFF))
@@ -242,7 +239,7 @@ private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.
         ModuleTopBar("Trasa wyzwań", "Start", "★ ${StageRules.totalStars(p.stageStars)}/60", onBack = back)
         Column(Modifier.weight(1f).verticalScroll(scroll).padding(vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Surface(Modifier.fillMaxWidth().testTag("resumeRoute").clickable(role = Role.Button) { enter(next) },
+            ClaySurface(Modifier.fillMaxWidth().testTag("resumeRoute").clayTap(role = Role.Button) { enter(next) },
                 color = BrandColors.ForestDark, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Etapy ${StageRules.completedCount(p.stageStars)}/20    •    Materiały ${Route.done(p)}/${Route.total}", color = Color.White, fontSize = 13.sp)
@@ -254,9 +251,9 @@ private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.
                 val locked = !access.chapter(ch.order)
                 val shown = !locked && ch.order == expanded
                 val count = StageRules.completedCount(p.stageStars, ch.stages)
-                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), color = colors.tint) {
+                ClaySurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), color = colors.tint) {
                     Column {
-                        Row(Modifier.fillMaxWidth().testTag("chapter${ch.order}").clickable(role = Role.Button) {
+                        Row(Modifier.fillMaxWidth().testTag("chapter${ch.order}").clayTap(role = Role.Button) {
                             if (locked) parent() else expanded = if (shown) 0 else ch.order
                         }.sizeIn(minHeight = 54.dp).padding(horizontal = 12.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -265,14 +262,15 @@ private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.
                                 Text(ch.titlePl, color = BrandColors.Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 if (count == ch.stages.size) Text(ch.medalTitlePl, color = colors.dark, fontSize = 12.sp)
                             }
-                            Text(if (locked) "🔒 Premium" else "$count/${ch.stages.size}  " + if (shown) "−" else "+", color = colors.dark, fontWeight = FontWeight.Bold)
+                            if (locked) ClayStamp(Stamp.LOCK)
+                            Text(if (locked) "Premium" else "$count/${ch.stages.size}  " + if (shown) "−" else "+", color = colors.dark, fontWeight = FontWeight.Bold)
                         }
                         if (shown) ch.stages.forEach { stage ->
                             val units = Route.modules.getValue(stage.id)
                             val stars = p.stageStars[stage.id] ?: 0
                             Row(Modifier.fillMaxWidth().padding(start = 9.dp, end = 9.dp, bottom = 6.dp)
-                                .background(Color.White, RoundedCornerShape(12.dp)).testTag(stage.id)
-                                .clickable(role = Role.Button) { enter(stage) }.sizeIn(minHeight = 50.dp).padding(9.dp),
+                                .clay(Color.White, RoundedCornerShape(12.dp)).testTag(stage.id)
+                                .clayTap(role = Role.Button) { enter(stage) }.sizeIn(minHeight = 50.dp).padding(9.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                                 val first = units.flatMap { it.cards }.firstOrNull()
                                 if (first?.asset != null) RoadSignSvg(first.asset, first.title, Modifier.size(36.dp))
@@ -304,19 +302,19 @@ private fun StageLobby(stage: LearningStage, units: List<Stop>, p: LearningProgr
         ModuleTopBar("Etap ${stage.order}", "← Mapa", "★ ${p.stageStars[stage.id] ?: 0}/3", onBack = back)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Column(Modifier.fillMaxWidth().background(color.tint, RoundedCornerShape(20.dp)).padding(15.dp),
+            Column(Modifier.fillMaxWidth().clay(color.tint, RoundedCornerShape(20.dp)).padding(15.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(stage.titlePl, fontWeight = FontWeight.Black, fontSize = 21.sp, color = color.dark)
                 if (units.isNotEmpty()) Text("Opanowane materiały • ${units.meter(p)}", color = BrandColors.Ink)
-                if (run || next != null) Button({
+                if (run || next != null) ClayButton({
                     if (run) practice(false) else next?.let(open)
                 }, Modifier.fillMaxWidth().testTag("continueStage"), colors = ButtonDefaults.buttonColors(containerColor = color.dark)) {
                     Text(if (run) "Dalej • ćwiczenia i sprawdzian" else "Dalej • ${next?.title}")
                 }
             }
             units.forEachIndexed { index, unit ->
-                Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(15.dp))
-                    .testTag(unit.id).clickable(role = Role.Button) { open(unit) }.sizeIn(minHeight = 58.dp).padding(12.dp),
+                Row(Modifier.fillMaxWidth().clay(Color.White, RoundedCornerShape(15.dp))
+                    .testTag(unit.id).clayTap(role = Role.Button) { open(unit) }.sizeIn(minHeight = 58.dp).padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     val first = unit.cards.firstOrNull()
                     if (first?.asset != null) RoadSignSvg(first.asset, first.title, Modifier.size(42.dp))
@@ -326,14 +324,14 @@ private fun StageLobby(stage: LearningStage, units: List<Stop>, p: LearningProgr
                 }
             }
             if (stage == GameCourseCatalog.allStages.last()) {
-                OutlinedButton(review, Modifier.fillMaxWidth().testTag("reviewAll")) { Text("Powtórka • 23 pytania z lekcji") }
+                ClayOutlinedButton(review, Modifier.fillMaxWidth().testTag("reviewAll")) { Text("Powtórka • 23 pytania z lekcji") }
             }
             if (!accessible) Text("Możesz już się uczyć. Żeby zdobyć gwiazdki, zalicz poprzedni etap.", color = BrandColors.Ink)
             else {
-                OutlinedButton({ practice(false) }, Modifier.fillMaxWidth().testTag("practice")) {
+                ClayOutlinedButton({ practice(false) }, Modifier.fillMaxWidth().testTag("practice")) {
                     Text(if (resumePractice) "Wznów ćwiczenia" else "Ćwiczenia i sprawdzian ★")
                 }
-                if (resumePractice) OutlinedButton({ practice(true) }, Modifier.fillMaxWidth()) { Text("Ćwicz od początku") }
+                if (resumePractice) ClayOutlinedButton({ practice(true) }, Modifier.fillMaxWidth()) { Text("Ćwicz od początku") }
             }
         }
     }
@@ -542,7 +540,7 @@ private fun StageRunnerView(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
+                ClaySurface(
                     color = when {
                         currentItem.isRetry -> BrandColors.CoralTint
                         currentItem.step.isCheckpoint -> BrandColors.YellowTint
@@ -679,7 +677,7 @@ private fun StageRunnerView(
                                     accentColor = BrandColors.ErrorInk,
                                     containerColor = BrandColors.ErrorBg
                                 )
-                                Button(
+                                ClayButton(
                                     onClick = { if (isActiveStep) advanceOrFinish() },
                                     modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)
                                 ) {
@@ -793,7 +791,7 @@ private fun StageRunnerView(
                                 )
 
                                 if (!ans.submitted) {
-                                    Surface(
+                                    ClaySurface(
                                         color = BrandColors.BlueTint,
                                         shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier.fillMaxWidth()
@@ -811,7 +809,7 @@ private fun StageRunnerView(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        OutlinedButton(
+                                        ClayOutlinedButton(
                                             onClick = { showHintOverlay = !showHintOverlay },
                                             shape = RoundedCornerShape(14.dp),
                                             modifier = Modifier.sizeIn(minHeight = 44.dp)
@@ -823,7 +821,7 @@ private fun StageRunnerView(
                                             )
                                         }
                                         if (requiresStop) {
-                                            OutlinedButton(
+                                            ClayOutlinedButton(
                                                 onClick = ::handleStop,
                                                 enabled = !ans.cyclistStoppedAtLine,
                                                 shape = RoundedCornerShape(14.dp),
@@ -870,7 +868,7 @@ private fun StageRunnerView(
                                 }
 
                                 if (ans.submitted) {
-                                    Button(
+                                    ClayButton(
                                         onClick = { if (isActiveStep) advanceOrFinish() },
                                         colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
                                         shape = RoundedCornerShape(16.dp),
@@ -898,7 +896,7 @@ private fun StageRunnerView(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(
+                ClayOutlinedButton(
                     onClick = ::goBackOneStep,
                     enabled = queueIndex > 0,
                     shape = RoundedCornerShape(14.dp),
@@ -916,7 +914,7 @@ private fun StageRunnerView(
                         fontWeight = FontWeight.Bold
                     )
                 }
-                Button(
+                ClayButton(
                     onClick = ::advanceOrFinish,
                     enabled = canGoNext,
                     colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
@@ -948,7 +946,7 @@ private fun CheckpointIntroCard(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
+        ClaySurface(
             color = BrandColors.YellowTint,
             shape = RoundedCornerShape(28.dp),
             border = BorderStroke(2.dp, BrandColors.Sunflower),
@@ -978,7 +976,7 @@ private fun CheckpointIntroCard(
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Button(
+                ClayButton(
                     onClick = onStart,
                     colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
                     shape = RoundedCornerShape(16.dp),
@@ -988,7 +986,7 @@ private fun CheckpointIntroCard(
                 ) {
                     Text("Zaczynam sprawdzian →", fontWeight = FontWeight.ExtraBold)
                 }
-                OutlinedButton(
+                ClayOutlinedButton(
                     onClick = onBack,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
@@ -1008,7 +1006,7 @@ private fun TheoryStepContent(
     onNext: () -> Unit
 ) {
     val sign = RoadSignLearningCatalog.signById(step.signId)
-    Card(
+    ClayCard(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = BrandColors.White),
         border = BorderStroke(1.5.dp, BrandColors.CardBorder),
@@ -1043,7 +1041,7 @@ private fun TheoryStepContent(
                 textAlign = TextAlign.Center,
                 lineHeight = 23.sp
             )
-            Surface(
+            ClaySurface(
                 color = BrandColors.YellowTint,
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, BrandColors.Sunflower),
@@ -1069,7 +1067,7 @@ private fun TheoryStepContent(
         }
     }
 
-    Button(
+    ClayButton(
         onClick = onNext,
         colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
         shape = RoundedCornerShape(16.dp),
@@ -1158,7 +1156,7 @@ private fun TrueFalseStepContent(
         }
     }
 
-    Surface(
+    ClaySurface(
         color = BrandColors.White,
         shape = RoundedCornerShape(22.dp),
         border = BorderStroke(1.5.dp, BrandColors.CardBorder),
@@ -1237,13 +1235,13 @@ private fun TrueFalseButton(
         else -> BrandColors.CoralAccent
     }
 
-    Surface(
+    ClaySurface(
         color = bg,
         shape = RoundedCornerShape(18.dp),
         border = BorderStroke(2.dp, border),
         modifier = modifier
             .sizeIn(minHeight = 68.dp)
-            .clickable(enabled = !submitted, role = Role.Button, onClick = onClick)
+            .clayTap(enabled = !submitted, role = Role.Button, onClick = onClick)
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -1303,14 +1301,14 @@ private fun FindSignStepContent(
                         else -> BrandColors.CardBorder
                     }
 
-                    Surface(
+                    ClaySurface(
                         color = bg,
                         shape = RoundedCornerShape(20.dp),
                         border = BorderStroke(if (submitted && (isRight || chosen)) 2.5.dp else 1.5.dp, border),
                         modifier = Modifier
                             .weight(1f)
                             .aspectRatio(1f)
-                            .clickable(
+                            .clayTap(
                                 enabled = !submitted,
                                 role = Role.Button,
                                 onClickLabel = "Wybierz znak",
@@ -1376,7 +1374,7 @@ private fun FeedbackAndNext(
         accentColor = if (isCorrect) BrandColors.Forest else BrandColors.ErrorInk,
         containerColor = if (isCorrect) BrandColors.GreenTint else BrandColors.ErrorBg
     )
-    Button(
+    ClayButton(
         onClick = onNext,
         colors = ButtonDefaults.buttonColors(
             containerColor = if (isCorrect) BrandColors.Forest else BrandColors.AmberAccent
@@ -1414,7 +1412,7 @@ private fun StageResultView(
         verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
+        ClaySurface(
             color = if (summary.passed) BrandColors.GreenTint else BrandColors.YellowTint,
             shape = RoundedCornerShape(26.dp),
             border = BorderStroke(
@@ -1471,7 +1469,7 @@ private fun StageResultView(
                 )
 
                 if (bonusPoints > 0) {
-                    Surface(
+                    ClaySurface(
                         color = BrandColors.YellowTint,
                         shape = RoundedCornerShape(50),
                         border = BorderStroke(1.dp, BrandColors.Sunflower)
@@ -1486,7 +1484,7 @@ private fun StageResultView(
                 }
 
                 if (summary.passed && chapterMedalTitle != null) {
-                    Surface(
+                    ClaySurface(
                         color = BrandColors.White,
                         shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(2.dp, BrandColors.Sunflower)
@@ -1535,7 +1533,7 @@ private fun StageResultView(
         }
 
         if (summary.passed && onOpenNextStage != null) {
-            Button(
+            ClayButton(
                 onClick = onOpenNextStage,
                 colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
                 shape = RoundedCornerShape(16.dp),
@@ -1546,7 +1544,7 @@ private fun StageResultView(
                 Text("Następny etap →", fontWeight = FontWeight.ExtraBold)
             }
         } else if (!summary.passed) {
-            Button(
+            ClayButton(
                 onClick = onRetryCheckpointOnly,
                 colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
                 shape = RoundedCornerShape(16.dp),
@@ -1562,7 +1560,7 @@ private fun StageResultView(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            OutlinedButton(
+            ClayOutlinedButton(
                 onClick = onRetryFullStage,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
@@ -1571,7 +1569,7 @@ private fun StageResultView(
             ) {
                 Text("Powtórz etap")
             }
-            OutlinedButton(
+            ClayOutlinedButton(
                 onClick = onExitToMap,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier

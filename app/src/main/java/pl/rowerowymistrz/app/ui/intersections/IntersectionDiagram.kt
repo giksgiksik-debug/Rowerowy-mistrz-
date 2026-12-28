@@ -1,5 +1,7 @@
 package pl.rowerowymistrz.app.ui.intersections
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -12,7 +14,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,11 +31,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -501,7 +499,7 @@ internal fun InteractiveIntersectionMap(
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color.White.copy(alpha = 0.94f))
                         .border(if (isInspected) 1.5.dp else 2.dp, borderColor, RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button, onClickLabel = "Sprawdź znak ${sign.code}") {
+                        .clayTap(role = Role.Button, onClickLabel = "Sprawdź znak ${sign.code}") {
                             inspectedKeys = inspectedKeys + signKey
                             onSignInspected()
                             inspectedTooltip = buildSignTooltip(codes)
@@ -563,7 +561,7 @@ internal fun InteractiveIntersectionMap(
                         }
                         .size(width = 60.dp, height = 44.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .clickable(
+                        .clayTap(
                             enabled = !stoppedAtLine && !completed,
                             role = Role.Button,
                             onClickLabel = "Zatrzymaj się przed linią STOP",
@@ -571,7 +569,7 @@ internal fun InteractiveIntersectionMap(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Surface(
+                    androidx.compose.material3.Surface(
                         color = if (stoppedAtLine) BrandColors.Forest else BrandColors.ErrorInk,
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.5.dp, Color.White),
@@ -634,7 +632,7 @@ internal fun InteractiveIntersectionMap(
                             }
                             .size(56.dp)
                             .clip(CircleShape)
-                            .clickable(
+                            .clayTap(
                                 role = Role.Button,
                                 onClickLabel = "Wybierz: ${participant.labelPl}"
                             ) {
@@ -647,7 +645,7 @@ internal fun InteractiveIntersectionMap(
             // Rich floating tooltip card when child taps a sign or signal
             if (inspectedTooltip != null) {
                 val tipData = inspectedTooltip!!
-                Surface(
+                ClaySurface(
                     color = BrandColors.White,
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.5.dp, BrandColors.BlueAccent),
@@ -656,7 +654,7 @@ internal fun InteractiveIntersectionMap(
                         .align(Alignment.TopCenter)
                         .padding(horizontal = 10.dp, vertical = 10.dp)
                         .fillMaxWidth()
-                        .clickable { inspectedTooltip = null }
+                        .clayTap { inspectedTooltip = null }
                 ) {
                     Row(
                         modifier = Modifier.padding(10.dp),
@@ -707,7 +705,7 @@ internal fun InteractiveIntersectionMap(
                     .filter { it.id in activeIds }
                     .joinToString(", ") { it.labelPl }
                 if (movingNames.isNotBlank()) {
-                    Surface(
+                    ClaySurface(
                         color = BrandColors.ForestDark.copy(alpha = 0.92f),
                         shape = RoundedCornerShape(50),
                         border = BorderStroke(1.5.dp, PriorityGold),
@@ -737,7 +735,7 @@ internal fun InteractiveIntersectionMap(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
+                ClaySurface(
                     color = BrandColors.GreenTint,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.weight(1f)
@@ -754,7 +752,7 @@ internal fun InteractiveIntersectionMap(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                     )
                 }
-                Button(
+                ClayButton(
                     onClick = {
                         animState = DriveAnimState(mode = DriveMode.FULL_REPLAY, phaseIndex = 0, progress = 0f)
                         replayTrigger++
@@ -817,7 +815,7 @@ internal fun IntersectionDiagramCard(
         spec.participants.forEach { append("${it.labelPl}: ${it.turn.labelPl}. ") }
     }
 
-    Surface(
+    ClaySurface(
         color = BrandColors.White,
         shape = RoundedCornerShape(22.dp),
         border = BorderStroke(1.5.dp, BrandColors.CardBorder),
@@ -930,7 +928,7 @@ internal fun IntersectionDiagramCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
+                    ClaySurface(
                         color = BrandColors.GreenTint,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.weight(1f)
@@ -943,7 +941,7 @@ internal fun IntersectionDiagramCard(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                         )
                     }
-                    OutlinedButton(
+                    ClayOutlinedButton(
                         onClick = { replayTrigger++ },
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -1000,13 +998,13 @@ private fun TopDownTrafficLight(
     val boxModifier = if (onClick != null) {
         modifier
             .size(48.dp)
-            .clickable(role = Role.Button, onClickLabel = "Sprawdź sygnalizator", onClick = onClick)
+            .clayTap(role = Role.Button, onClickLabel = "Sprawdź sygnalizator", onClick = onClick)
     } else {
         modifier.size(44.dp)
     }
 
     Box(modifier = boxModifier, contentAlignment = Alignment.Center) {
-        Surface(
+        androidx.compose.material3.Surface(
             color = Color(0xFF1F2B28),
             shape = RoundedCornerShape(9.dp),
             border = BorderStroke(1.5.dp, Color(0xFF536660)),
@@ -1061,7 +1059,7 @@ private fun ParticipantLegendChip(
     isMovingNow: Boolean
 ) {
     val dotColor = participantAccentColor(participant)
-    Surface(
+    ClaySurface(
         color = when {
             isMovingNow -> BrandColors.GreenTint
             participant.isUserCyclist -> BrandColors.YellowTint

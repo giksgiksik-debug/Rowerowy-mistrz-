@@ -1,5 +1,7 @@
 package pl.rowerowymistrz.app.ui.practice
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -8,7 +10,6 @@ import androidx.compose.ui.platform.testTag
 import pl.rowerowymistrz.app.ui.officer.OfficerPicture
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,13 +29,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -146,7 +143,7 @@ fun PracticeTestScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BrandColors.Canvas)
+            .clayCanvas()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -183,7 +180,7 @@ fun PracticeTestScreen(
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PracticeTestMode.entries.filterNot { it == PracticeTestMode.MISTAKES_REVIEW }.forEach { mode ->
-                            Button(onClick = { startTest(mode) },
+                            ClayButton(onClick = { startTest(mode) },
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(6.dp),
                                 shape = RoundedCornerShape(18.dp),
@@ -210,7 +207,7 @@ fun PracticeTestScreen(
                         progress.quizAttempts.asReversed().take(5).forEach { attempt ->
                             val modeLabel = PracticeTestMode.entries.firstOrNull { it.id == attempt.modeId }?.titlePl
                                 ?: "Trening"
-                            Card(
+                            ClayCard(
                                 colors = CardDefaults.cardColors(containerColor = BrandColors.White),
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
@@ -226,7 +223,7 @@ fun PracticeTestScreen(
                                         style = MaterialTheme.typography.bodyMedium,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Surface(
+                                    ClaySurface(
                                         color = if (attempt.percentage >= 80) BrandColors.GreenTint else BrandColors.YellowTint,
                                         shape = RoundedCornerShape(50)
                                     ) {
@@ -250,7 +247,7 @@ fun PracticeTestScreen(
                 val question = activeQuestions.getOrNull(questionIndex)
                 if (question == null) {
                     Text("Brak pytań w zestawie.", color = BrandColors.Ink)
-                    OutlinedButton(onClick = { stage = PracticeStage.MENU }) {
+                    ClayOutlinedButton(onClick = { stage = PracticeStage.MENU }) {
                         Text("Wróć")
                     }
                 } else {
@@ -294,7 +291,7 @@ fun PracticeTestScreen(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Surface(
+                        ClaySurface(
                             color = BrandColors.ForestDark,
                             shape = RoundedCornerShape(24.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -334,7 +331,7 @@ fun PracticeTestScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Button(
+                            ClayButton(
                                 onClick = { startTest(activeMode) },
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
                                 modifier = Modifier
@@ -343,7 +340,7 @@ fun PracticeTestScreen(
                             ) {
                                 Text("Nowy test")
                             }
-                            OutlinedButton(
+                            ClayOutlinedButton(
                                 onClick = { stage = PracticeStage.MENU },
                                 modifier = Modifier
                                     .weight(1f)
@@ -367,7 +364,7 @@ fun PracticeTestScreen(
                                 .filter { it.id in item.selectedOptionIds }
                                 .joinToString("; ") { it.textPl }
 
-                            Card(
+                            ClayCard(
                                 colors = CardDefaults.cardColors(
                                     containerColor = if (item.isCorrect) BrandColors.White else BrandColors.ErrorBg
                                 ),
@@ -430,10 +427,10 @@ private fun PracticeModeCard(
     description: String,
     onClick: () -> Unit
 ) {
-    Card(
+    ClayCard(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = "Rozpocznij test", onClick = onClick),
+            .clayTap(role = Role.Button, onClickLabel = "Rozpocznij test", onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = BrandColors.White),
         border = BorderStroke(1.5.dp, BrandColors.CardBorder),
         shape = RoundedCornerShape(20.dp)
@@ -498,10 +495,10 @@ private fun ExamQuestion(question: PracticeQuestion, index: Int, total: Int, loc
                 Text(question.promptPl, color = BrandColors.Ink,
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 question.options.forEachIndexed { index, option ->
-                    Surface(color = BrandColors.White, shape = RoundedCornerShape(16.dp),
+                    ClaySurface(color = BrandColors.White, shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.dp, BrandColors.CardBorder),
                         modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)
-                            .testTag("answer$index").clickable(role = Role.Button, enabled = !locked) {
+                            .testTag("answer$index").clayTap(role = Role.Button, enabled = !locked) {
                                 choose(option.id)
                             }) {
                         Row(Modifier.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),

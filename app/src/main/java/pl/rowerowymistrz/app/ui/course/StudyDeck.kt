@@ -1,5 +1,7 @@
 package pl.rowerowymistrz.app.ui.course
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
@@ -49,7 +51,7 @@ internal fun StudyDeck(stop: Stop, progress: LearningProgress, master: (String) 
     var index by rememberSaveable { mutableIntStateOf(stop.cards.indexOfFirst { it.id == saved?.substringBefore('|') }
         .takeIf { it >= 0 } ?: stop.cards.indexOfFirst { !it.learned(progress) }.coerceAtLeast(0)) }
     val task = stop.cards[index]
-    Column(Modifier.fillMaxSize().background(BrandColors.Canvas).safeDrawingPadding().padding(14.dp),
+    Column(Modifier.fillMaxSize().clayCanvas().safeDrawingPadding().padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ModuleTopBar(title = "Trasa wyzwań", backLabel = "← Etap", badgeText = "${index+1} / ${stop.size}",
             badgeBg = BrandColors.GreenTint, badgeFg = BrandColors.Forest, onBack = exit)
@@ -97,7 +99,7 @@ internal fun StudyDeck(stop: Stop, progress: LearningProgress, master: (String) 
                             if (answer == null) {
                                 Text(task.prompt, color = BrandColors.Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                                 task.choices.forEachIndexed { i, option ->
-                                    OutlinedButton({ answer = option; if (option == task.answer) master(task.id) },
+                                    ClayOutlinedButton({ answer = option; if (option == task.answer) master(task.id) },
                                         Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("choice$i"),
                                         shape = RoundedCornerShape(16.dp)) { Text(option, color = BrandColors.Ink) }
                                 }
@@ -110,7 +112,7 @@ internal fun StudyDeck(stop: Stop, progress: LearningProgress, master: (String) 
                                 val next = (1..stop.size).map { (index + it) % stop.size }
                                     .firstOrNull { it != index && !stop.cards[it].learned(progress) }
                                     ?: (index + 1).takeIf { it < stop.size }
-                                Button({
+                                ClayButton({
                                     if (!right) answer = null else if (next != null) index = next else { save(stop.id, ""); back() }
                                 }, Modifier.fillMaxWidth().testTag("cardNext")) {
                                     Text(if (!right) "Spróbuj jeszcze raz" else if (next != null) "Dalej →" else "Wróć do etapu")

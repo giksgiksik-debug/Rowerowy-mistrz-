@@ -1,5 +1,7 @@
 package pl.rowerowymistrz.app.ui.components
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import android.graphics.Picture
 import android.util.LruCache
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -8,7 +10,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,13 +19,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -223,14 +222,14 @@ internal fun ModuleTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        OutlinedButton(
+        ClayOutlinedButton(
             onClick = onBack,
-            border = BorderStroke(1.5.dp, BrandColors.CardBorder),
             shape = RoundedCornerShape(14.dp),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
             modifier = Modifier.sizeIn(minHeight = 46.dp)
         ) {
-            Text(text = backLabel, fontWeight = FontWeight.Bold, color = BrandColors.Ink)
+            ClayStamp(Stamp.BACK, Modifier.size(16.dp))
+            Text(text = backLabel.removePrefix("←").trim(), modifier = Modifier.padding(start = 4.dp), fontWeight = FontWeight.Bold, color = BrandColors.Ink)
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -244,11 +243,9 @@ internal fun ModuleTopBar(
                 text = title,
                 color = BrandColors.Ink,
                 style = if (title.length > 18) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                maxLines = if (title.length > 18) 2 else 1,
-                overflow = TextOverflow.Ellipsis
             )
         }
-        Surface(color = badgeBg, shape = RoundedCornerShape(50)) {
+        ClaySurface(color = badgeBg, shape = RoundedCornerShape(50)) {
             Text(
                 text = badgeText,
                 color = badgeFg,
@@ -267,7 +264,7 @@ internal fun InfoBlockCard(
     accentColor: Color = BrandColors.Forest,
     containerColor: Color = BrandColors.White
 ) {
-    Card(
+    ClayCard(
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = BorderStroke(1.5.dp, if (containerColor == BrandColors.White) BrandColors.CardBorder else accentColor.copy(alpha = 0.25f)),
         shape = RoundedCornerShape(18.dp),
@@ -333,12 +330,12 @@ internal fun QuizOptionCard(
         else -> null
     }
 
-    Card(
+    ClayCard(
         modifier = Modifier
             .fillMaxWidth()
             .sizeIn(minHeight = 52.dp)
             .semantics { selected = chosen }
-            .clickable(
+            .clayTap(
                 enabled = !submitted,
                 role = if (isMultiChoice) Role.Checkbox else Role.RadioButton,
                 onClick = onClick
@@ -437,7 +434,7 @@ internal fun BikeRouteProgressBar(
 
         // Track background (soft cool slate-mint road)
         drawRoundRect(
-            color = Color(0xFFE4EFEA),
+            brush = Brush.verticalGradient(listOf(Color(0xff9ABDBD),Color(0xffE6F3E9)),trackTop,trackTop+trackH),
             topLeft = Offset(trackLeft, trackTop),
             size = Size(trackW, trackH),
             cornerRadius = corner

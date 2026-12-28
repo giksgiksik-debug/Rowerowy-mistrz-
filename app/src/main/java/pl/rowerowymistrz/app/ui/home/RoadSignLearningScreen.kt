@@ -1,5 +1,7 @@
 package pl.rowerowymistrz.app.ui.home
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import pl.rowerowymistrz.app.domain.education.Route
 import pl.rowerowymistrz.app.ui.course.HandSignal
 import androidx.compose.runtime.key
@@ -7,7 +9,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,17 +31,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -182,7 +176,7 @@ fun RoadSignLearningScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BrandColors.Canvas)
+            .clayCanvas()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -205,12 +199,13 @@ fun RoadSignLearningScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    OutlinedTextField(searchQuery, { searchQuery = it }, Modifier.fillMaxWidth().testTag("lookup"),
+                    ClayField(searchQuery, { searchQuery = it }, Modifier.fillMaxWidth().testTag("lookup"),
                         singleLine = true, placeholder = { Text("Szukaj • A-7, ręka, światła…") })
                     val q = searchQuery.trim()
                     if (!access.premium) {
-                        OutlinedButton(parent,Modifier.fillMaxWidth().testTag("referenceAccess")) {
-                            Text("🔒 ${pl.rowerowymistrz.app.Access.available} z ${pl.rowerowymistrz.app.Access.total} bezpłatnie • Dla rodzica")
+                        ClayOutlinedButton(parent,Modifier.fillMaxWidth().testTag("referenceAccess")) {
+                            ClayStamp(Stamp.LOCK,Modifier.padding(end = 4.dp))
+                            Text("${pl.rowerowymistrz.app.Access.available} z ${pl.rowerowymistrz.app.Access.total} bezpłatnie • Dla rodzica")
                         }
                     }
                     if (q.isNotEmpty()) {
@@ -239,7 +234,7 @@ fun RoadSignLearningScreen(
                         hands.forEach { HandSignal(it) }
                         if (hands.isEmpty() && matching.isEmpty() && poses.isEmpty() && visibleSigns.isEmpty())
                             Text("Brak wyników. Spróbuj krótszej nazwy.")
-                        TextButton({ searchQuery = "" }) { Text("Wyczyść") }
+                        ClayTextButton({ searchQuery = "" }) { Text("Wyczyść") }
                     } else {
                     LearningActionCard(
                         title = "Sygnały osoby kierującej ruchem",
@@ -294,7 +289,7 @@ fun RoadSignLearningScreen(
                         }
 
                         items(selectedLesson.sections, key = { it.id }) { section ->
-                            Card(
+                            ClayCard(
                                 colors = CardDefaults.cardColors(containerColor = BrandColors.White),
                                 shape = RoundedCornerShape(18.dp),
                                 modifier = Modifier.fillMaxWidth()
@@ -316,7 +311,7 @@ fun RoadSignLearningScreen(
 
                                     section.relatedRuleIds.mapNotNull { rulesById[it] }.forEach { rule ->
                                         val isLegal = rule.classification == RuleClassification.LEGAL_REQUIREMENT
-                                        Surface(
+                                        ClaySurface(
                                             color = if (isLegal) BrandColors.SoftCardBg else BrandColors.YellowTint,
                                             shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier.fillMaxWidth()
@@ -353,12 +348,12 @@ fun RoadSignLearningScreen(
                                     if (linkedSigns.isNotEmpty()) {
                                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                             linkedSigns.forEach { sign ->
-                                                Surface(
+                                                ClaySurface(
                                                     color = BrandColors.SignPlateBg,
                                                     shape = RoundedCornerShape(12.dp),
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .clickable(role = Role.Button) {
+                                                        .clayTap(role = Role.Button) {
                                                             selectedSignId = sign.id
                                                             returnFromSignPage = LearningPage.LESSON
                                                             page = LearningPage.SIGN
@@ -404,7 +399,7 @@ fun RoadSignLearningScreen(
                         }
 
                         item {
-                            Button(
+                            ClayButton(
                                 onClick = { startQuiz() },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isDone) BrandColors.GreenTint else BrandColors.Forest,
@@ -432,7 +427,7 @@ fun RoadSignLearningScreen(
                     style = MaterialTheme.typography.headlineSmall
                 )
 
-                OutlinedTextField(
+                ClayField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
                     modifier = Modifier.fillMaxWidth(),
@@ -441,7 +436,7 @@ fun RoadSignLearningScreen(
                     placeholder = { Text("Szukaj kodu lub nazwy, np. A-7, rower, stop") },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
-                            TextButton(onClick = { searchQuery = "" }) {
+                            ClayTextButton(onClick = { searchQuery = "" }) {
                                 Text("Wyczyść")
                             }
                         }
@@ -450,28 +445,28 @@ fun RoadSignLearningScreen(
 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item {
-                        FilterChip(
+                        ClayChip(
                             selected = selectedFilter == "ALL",
                             onClick = { selectedFilter = "ALL" },
                             label = { Text("Wszystkie") }
                         )
                     }
                     item {
-                        FilterChip(
+                        ClayChip(
                             selected = selectedFilter == "CORE",
                             onClick = { selectedFilter = "CORE" },
                             label = { Text("Podstawowe P1") }
                         )
                     }
                     item {
-                        FilterChip(
+                        ClayChip(
                             selected = selectedFilter == "LEARNED",
                             onClick = { selectedFilter = "LEARNED" },
                             label = { Text("Poznane (${progress.learnedSignIds.size})") }
                         )
                     }
                     item {
-                        FilterChip(
+                        ClayChip(
                             selected = selectedFilter == "EXTENDED",
                             onClick = { selectedFilter = "EXTENDED" },
                             label = { Text("Rozszerzone") }
@@ -480,7 +475,7 @@ fun RoadSignLearningScreen(
                     items(RoadSignCategory.entries.filter { cat ->
                         signs.any { it.category == cat }
                     }) { category ->
-                        FilterChip(
+                        ClayChip(
                             selected = selectedFilter == category.name,
                             onClick = { selectedFilter = category.name },
                             label = { Text(category.labelPl) }
@@ -489,7 +484,7 @@ fun RoadSignLearningScreen(
                 }
 
                 if (visibleSigns.isEmpty()) {
-                    Card(
+                    ClayCard(
                         colors = CardDefaults.cardColors(containerColor = BrandColors.White),
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -504,7 +499,7 @@ fun RoadSignLearningScreen(
                                 color = BrandColors.Ink,
                                 fontWeight = FontWeight.Bold
                             )
-                            OutlinedButton(onClick = {
+                            ClayOutlinedButton(onClick = {
                                 searchQuery = ""
                                 selectedFilter = "ALL"
                             }) {
@@ -575,7 +570,7 @@ fun RoadSignLearningScreen(
             LearningPage.QUIZ -> {
                 if (currentQuestion == null) {
                     Text("W tym zestawie nie ma pytań.", color = BrandColors.Ink)
-                    OutlinedButton(onClick = onBack) { Text("Wróć do etapu") }
+                    ClayOutlinedButton(onClick = onBack) { Text("Wróć do etapu") }
                 } else {
                     key(questionIndex) { SignQuizContent(
                         question = currentQuestion,
@@ -627,7 +622,7 @@ fun RoadSignLearningScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Surface(
+                    ClaySurface(
                         color = BrandColors.ForestDark,
                         shape = RoundedCornerShape(24.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -667,7 +662,7 @@ fun RoadSignLearningScreen(
                         }
                     }
 
-                    Button(
+                    ClayButton(
                         onClick = { startQuiz() },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -676,7 +671,7 @@ fun RoadSignLearningScreen(
                     ) {
                         Text("Powtórz quiz", fontWeight = FontWeight.Bold)
                     }
-                    OutlinedButton(
+                    ClayOutlinedButton(
                         onClick = onBack,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -698,10 +693,10 @@ private fun LearningActionCard(
     accent: Color,
     onClick: () -> Unit
 ) {
-    Card(
+    ClayCard(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick),
+            .clayTap(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         border = BorderStroke(1.5.dp, BrandColors.CardBorder),
         colors = CardDefaults.cardColors(containerColor = BrandColors.White)
@@ -711,7 +706,7 @@ private fun LearningActionCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
+            ClaySurface(
                 color = accent.copy(alpha = 0.14f),
                 shape = CircleShape,
                 modifier = Modifier.size(42.dp)
@@ -746,10 +741,10 @@ private fun SignListCard(
     learned: Boolean,
     onClick: () -> Unit
 ) {
-    Card(
+    ClayCard(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = "Zobacz szczegóły znaku", onClick = onClick),
+            .clayTap(role = Role.Button, onClickLabel = "Zobacz szczegóły znaku", onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = BrandColors.White),
         border = BorderStroke(1.5.dp, if (learned) BrandColors.Forest.copy(alpha = 0.35f) else BrandColors.CardBorder),
         shape = RoundedCornerShape(18.dp)
@@ -776,7 +771,7 @@ private fun SignListCard(
                         style = MaterialTheme.typography.labelLarge
                     )
                     if (learned) {
-                        Surface(color = BrandColors.GreenTint, shape = RoundedCornerShape(50)) {
+                        ClaySurface(color = BrandColors.GreenTint, shape = RoundedCornerShape(50)) {
                             Text(
                                 text = "✓ Znam",
                                 color = BrandColors.Forest,
@@ -823,7 +818,7 @@ private fun SignDetail(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(
+        ClaySurface(
             color = BrandColors.White,
             shape = RoundedCornerShape(22.dp),
             modifier = Modifier.fillMaxWidth()
@@ -851,7 +846,7 @@ private fun SignDetail(
                     color = BrandColors.Ink,
                     style = MaterialTheme.typography.titleLarge
                 )
-                Surface(color = BrandColors.SoftCardBg, shape = RoundedCornerShape(50)) {
+                ClaySurface(color = BrandColors.SoftCardBg, shape = RoundedCornerShape(50)) {
                     Text(
                         text = sign.category.labelPl,
                         color = BrandColors.Forest,
@@ -885,7 +880,7 @@ private fun SignDetail(
                     .padding(bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedButton(
+                ClayOutlinedButton(
                     onClick = { onPrev?.invoke() },
                     enabled = onPrev != null,
                     modifier = Modifier
@@ -894,7 +889,7 @@ private fun SignDetail(
                 ) {
                     Text("← Poprzedni")
                 }
-                OutlinedButton(
+                ClayOutlinedButton(
                     onClick = { onNext?.invoke() },
                     enabled = onNext != null,
                     modifier = Modifier
@@ -910,7 +905,7 @@ private fun SignDetail(
 
 @Composable
 private fun AuxiliaryElementCard(element: AuxiliaryTrafficElement) {
-    Card(
+    ClayCard(
         colors = CardDefaults.cardColors(containerColor = BrandColors.White),
         shape = RoundedCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth()
@@ -943,7 +938,7 @@ private fun AuxiliaryElementCard(element: AuxiliaryTrafficElement) {
                     )
                 }
             Text(element.explanationPl, color = BrandColors.Ink, style = MaterialTheme.typography.bodyMedium)
-            Surface(color = BrandColors.GreenTint, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+            ClaySurface(color = BrandColors.GreenTint, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = "Dla rowerzysty: ${element.cyclistActionPl}",
                     color = BrandColors.ForestDark,
@@ -1033,7 +1028,7 @@ private fun SignQuizContent(
                 accentColor = if (isRight) BrandColors.Forest else BrandColors.ErrorInk,
                 containerColor = if (isRight) BrandColors.GreenTint else BrandColors.ErrorBg
             )
-            Button(
+            ClayButton(
                 onClick = onNext,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1047,7 +1042,7 @@ private fun SignQuizContent(
                 )
             }
         } else {
-            Button(
+            ClayButton(
                 onClick = onSubmit,
                 enabled = selectedOptionIds.isNotEmpty(),
                 modifier = Modifier

@@ -1,5 +1,7 @@
 package pl.rowerowymistrz.app.ui.info
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,14 +17,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,14 +45,14 @@ fun AppInfoScreen(
     var showResetDialog by remember { mutableStateOf(false) }
 
     if (showResetDialog) {
-        AlertDialog(
+        ClayDialog(
             onDismissRequest = { showResetDialog = false },
             title = { Text("Wyzerować postępy nauki?") },
             text = {
                 Text("Usunie to zapisane na tym urządzeniu ukończone lekcje, poznane znaki, scenariusze skrzyżowań, historię testów, wyniki trasy i rower wraz z częściami.")
             },
             confirmButton = {
-                TextButton(
+                ClayTextButton(
                     onClick = {
                         onResetProgress()
                         showResetDialog = false
@@ -64,7 +62,7 @@ fun AppInfoScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
+                ClayTextButton(onClick = { showResetDialog = false }) {
                     Text("Anuluj")
                 }
             }
@@ -74,7 +72,7 @@ fun AppInfoScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BrandColors.Canvas)
+            .clayCanvas()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -104,7 +102,7 @@ fun AppInfoScreen(
                 body = "Nauka działa offline, bez reklam i rejestracji. Postępy i opcjonalne imię lub pseudonim są zapisane na tym urządzeniu. Imię możesz usunąć w profilu, niezależnie od postępów. Przy zapisie PDF lub drukowaniu imię trafia do wybranego pliku lub usługi. Usunięcie imienia nie usuwa tych kopii. Google Play obsługuje płatność rodzica i sprawdzanie dostępu Premium. Potwierdzenie zakupu przechowujemy lokalnie do pracy offline. Nie wysyłamy do sklepu imienia ani wyników. Linki do źródeł otwierają przeglądarkę."
             )
 
-            Card(
+            ClayCard(
                 colors = CardDefaults.cardColors(containerColor = BrandColors.White),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -136,7 +134,7 @@ fun AppInfoScreen(
                 }
             }
 
-            Card(
+            ClayCard(
                 colors = CardDefaults.cardColors(containerColor = BrandColors.White),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -174,7 +172,7 @@ fun AppInfoScreen(
             }
 
             if (progress.hasAnyActivity) {
-                OutlinedButton(
+                ClayOutlinedButton(
                     onClick = { showResetDialog = true },
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = BrandColors.ErrorInk),
                     shape = RoundedCornerShape(14.dp),

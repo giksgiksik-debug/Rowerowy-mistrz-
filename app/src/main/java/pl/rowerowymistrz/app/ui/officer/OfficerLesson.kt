@@ -1,5 +1,7 @@
 package pl.rowerowymistrz.app.ui.officer
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
@@ -49,7 +51,7 @@ internal fun OfficerLesson(start: Int = 0) {
                 if (index == pages.lastIndex) {
                     Text("Źródła • otwierają się w przeglądarce", fontWeight = FontWeight.Bold)
                     OfficerTraining.sources.values.forEach { (name, url) ->
-                        TextButton(onClick = { uri.openUri(url) }) { Text(name) }
+                        ClayTextButton(onClick = { uri.openUri(url) }) { Text(name) }
                     }
                 }
             }
@@ -66,9 +68,9 @@ internal fun OfficerLesson(start: Int = 0) {
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
-            OutlinedButton({ current = index - 1 }, enabled = index > 0) { Text("Wstecz") }
+            ClayOutlinedButton({ current = index - 1 }, enabled = index > 0) { Text("Wstecz") }
             Text("${index+1} / ${pages.size}")
-            Button({ current = (index+1) % pages.size }, Modifier.testTag("poseNext"),
+            ClayButton({ current = (index+1) % pages.size }, Modifier.testTag("poseNext"),
                 colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest)) {
                 Text(if (index == pages.lastIndex) "Powtórz" else "Dalej")
             }

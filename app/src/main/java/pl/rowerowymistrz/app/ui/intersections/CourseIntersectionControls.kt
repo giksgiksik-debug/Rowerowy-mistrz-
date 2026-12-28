@@ -1,9 +1,10 @@
 package pl.rowerowymistrz.app.ui.intersections
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,10 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -86,11 +85,11 @@ private fun StepPill(
         else -> BrandColors.MutedInk
     }
     val clickMod = if (onClick != null) {
-        Modifier.clickable(role = Role.Button, onClickLabel = "Odtwórz krok $label", onClick = onClick)
+        Modifier.clayTap(role = Role.Button, onClickLabel = "Odtwórz krok $label", onClick = onClick)
     } else {
         Modifier
     }
-    Surface(
+    ClaySurface(
         color = bg,
         shape = RoundedCornerShape(50),
         border = BorderStroke(1.dp, if (active) BrandColors.AmberAccent else Color.Transparent),
@@ -119,11 +118,11 @@ internal fun ParticipantOrderButton(
     val isCleared = clearedOrder != null
     val dotColor = participantAccentColor(participant)
 
-    Card(
+    ClayCard(
         modifier = Modifier
             .fillMaxWidth()
             .sizeIn(minHeight = 52.dp)
-            .clickable(
+            .clayTap(
                 enabled = !isCleared,
                 role = Role.Button,
                 onClickLabel = "Wybierz ${participant.labelPl}",

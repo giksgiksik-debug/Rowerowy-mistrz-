@@ -1,5 +1,7 @@
 package pl.rowerowymistrz.app.ui.home
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import android.content.Context
 import android.print.PrintAttributes
 import android.print.PrintManager
@@ -83,9 +85,9 @@ internal fun ProfileScreen(progress: LearningProgress, award: Diploma?, back: ()
             finally { busy = false }
         }
     }
-    Column(Modifier.fillMaxSize().background(BrandColors.Canvas).safeDrawingPadding().imePadding()
+    Column(Modifier.fillMaxSize().clayCanvas().safeDrawingPadding().imePadding()
         .verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(back) { Text("← Start") }
+        ClayTextButton(back) { Text("← Start") }
         Text(if (award == null) "Mój profil" else "Brawo! Kurs ukończony", fontWeight = FontWeight.Black,
             fontSize = 24.sp, color = BrandColors.Forest)
         if (certificate != null && valid == name) {
@@ -103,11 +105,11 @@ internal fun ProfileScreen(progress: LearningProgress, award: Diploma?, back: ()
             }
             Text("Poproś dorosłego o pomoc. Wybierz pamięć urządzenia lub zaufaną drukarkę. Plik zawiera Twoje imię.")
             Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({
+                ClayButton({
                     runCatching { export.launch("Rowerowy-Mistrz.pdf") }
                         .onFailure { message = "Brak systemowego wyboru pliku." }
                 },Modifier.weight(1f).testTag("export"),enabled = !busy) { Text("Zapisz PDF") }
-                OutlinedButton({
+                ClayOutlinedButton({
                     scope.launch {
                         busy = true
                         try {
@@ -125,17 +127,17 @@ internal fun ProfileScreen(progress: LearningProgress, award: Diploma?, back: ()
             Text("Chcesz dostać certyfikat? Zapisz imię lub pseudonim. Możesz też wrócić później.")
         } else {
             Text("Certyfikat czeka po opanowaniu wszystkich materiałów i zaliczeniu 20 etapów, w tym egzaminu finałowego. Test próbny się nie liczy.",
-                Modifier.background(BrandColors.GreenTint,RoundedCornerShape(16.dp)).padding(14.dp))
+                Modifier.clay(BrandColors.GreenTint,RoundedCornerShape(16.dp)).padding(14.dp))
             Text("Materiały ${Route.done(progress)}/${Route.total}  •  Etapy ${progress.stageStars.size}/20")
         }
         if (message.isNotEmpty()) Text(message,Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        OutlinedTextField(draft, { draft = it.take(36); message = "" }, Modifier.fillMaxWidth().testTag("nickname"),
+        ClayField(draft, { draft = it.take(36); message = "" }, Modifier.fillMaxWidth().testTag("nickname"),
             enabled = !busy, singleLine = true, label = { Text("Imię lub pseudonim (opcjonalnie)") },
             supportingText = { Text("Bez nazwiska. Do 36 znaków. Tylko na tym urządzeniu.") })
         if (draft.isNotBlank() && valid != draft.trim()) Text("Na certyfikacie: $valid")
-        Button({ save(valid) }, Modifier.fillMaxWidth().testTag("saveName"),
+        ClayButton({ save(valid) }, Modifier.fillMaxWidth().testTag("saveName"),
             enabled = !busy && valid.isNotEmpty() && valid != name) { Text("Zapisz imię") }
-        if (name.isNotEmpty()) TextButton({ save("") },Modifier.testTag("forget"), enabled = !busy) {
+        if (name.isNotEmpty()) ClayTextButton({ save("") },Modifier.testTag("forget"), enabled = !busy) {
             Text("Usuń imię bez utraty postępów")
         }
         Text("Zmiana imienia nie zmienia wyniku ani wcześniej zapisanych plików. Imię usuwa się tutaj, oddzielnie od postępów.")

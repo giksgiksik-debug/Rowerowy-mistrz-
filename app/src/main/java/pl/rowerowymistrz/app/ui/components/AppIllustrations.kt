@@ -1,11 +1,12 @@
 package pl.rowerowymistrz.app.ui.components
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,11 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -208,12 +206,12 @@ internal fun AchievementBadgeSticker(
     val shape = RoundedCornerShape(22.dp)
 
     val clickableModifier = if (onClick != null) {
-        Modifier.clickable(role = Role.Button, onClickLabel = "Zobacz odznakę ${badge.titlePl}", onClick = onClick)
+        Modifier.clayTap(role = Role.Button, onClickLabel = "Zobacz odznakę ${badge.titlePl}", onClick = onClick)
     } else {
         Modifier
     }
 
-    Surface(
+    ClaySurface(
         color = if (badge.unlocked) palette.cardTop else Color.White,
         shape = shape,
         shadowElevation = if (badge.unlocked) 2.dp else 0.dp,
@@ -245,7 +243,7 @@ internal fun AchievementBadgeSticker(
                     textAlign = TextAlign.Center
             )
 
-            Surface(
+            ClaySurface(
                 color = if (badge.unlocked) palette.chipBg else palette.lockedCardBg,
                 shape = RoundedCornerShape(50),
                 border = if (badge.unlocked) null else BorderStroke(1.dp, palette.lockedBorder)
@@ -269,7 +267,7 @@ internal fun BadgeDetailDialog(
     onDismiss: () -> Unit
 ) {
     val palette = paletteForBadge(badge.kind)
-    AlertDialog(
+    ClayDialog(
         onDismissRequest = onDismiss,
         containerColor = if (badge.unlocked) palette.cardTop else Color.White,
         shape = RoundedCornerShape(26.dp),
@@ -284,7 +282,7 @@ internal fun BadgeDetailDialog(
                     unlocked = badge.unlocked,
                     size = 92.dp
                 )
-                Surface(
+                ClaySurface(
                     color = if (badge.unlocked) palette.chipBg else palette.lockedCardBg,
                     shape = RoundedCornerShape(50),
                     border = if (badge.unlocked) null else BorderStroke(1.dp, palette.lockedBorder)
@@ -320,7 +318,7 @@ internal fun BadgeDetailDialog(
             )
         },
         confirmButton = {
-            Button(
+            ClayButton(
                 onClick = onDismiss,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (badge.unlocked) palette.chipBg else BrandColors.Forest

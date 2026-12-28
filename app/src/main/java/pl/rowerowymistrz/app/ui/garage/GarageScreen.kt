@@ -1,5 +1,7 @@
 package pl.rowerowymistrz.app.ui.garage
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -27,20 +29,19 @@ import pl.rowerowymistrz.app.domain.progress.*
 private val navy = Color(0xff133447)
 private val jade = Color(0xff00725D)
 private val mint = Color(0xffD2F6E9)
-private val snow = Color(0xffF3F8F8)
 private val rounded = RoundedCornerShape(20.dp)
 
 @Composable
 internal fun GarageLink(progress: LearningProgress, open: () -> Unit) {
     val garage = Garage(progress)
-    Row(Modifier.fillMaxWidth().clip(rounded).background(navy)
-        .clickable(role = Role.Button, onClick = open).padding(16.dp),
+    Row(Modifier.fillMaxWidth().clay(navy,rounded).clip(rounded)
+        .clayTap(role = Role.Button, onClick = open).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Garaż rowerowy", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 19.sp)
             Text("Zdobyte części  ${garage.unlocked.size} / ${Part.entries.size}", color = mint, fontSize = 14.sp)
         }
-        Bicycle(garage.bike, Modifier.width(94.dp).height(58.dp).background(mint, rounded))
+        Bicycle(garage.bike, Modifier.width(94.dp).height(58.dp).clay(mint, rounded))
         Text("  ›", color = Color.White, fontSize = 26.sp)
     }
 }
@@ -58,14 +59,14 @@ internal fun GarageScreen(progress: LearningProgress, equip: (Part?) -> Unit,
         it.name in mounted || (it.slot == Slot.PAINT && mounted.isNotEmpty())
     }
     BackHandler(enabled = mounted != null) { fitted = null }
-    Column(Modifier.fillMaxSize().background(snow).safeDrawingPadding().padding(horizontal = 12.dp)) {
+    Column(Modifier.fillMaxSize().clayCanvas().safeDrawingPadding().padding(horizontal = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = back, modifier = Modifier.testTag("garageBack")) {
+            ClayTextButton(onClick = back, modifier = Modifier.testTag("garageBack")) {
                 Text("← Start", color = jade)
             }
-            Text("Garaż rowerowy", Modifier.weight(1f), color = navy,
+            Text("Garaż rowerowy", Modifier.weight(1f).padding(horizontal = 6.dp), color = navy,
                 fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            TextButton(onClick = course) { Text("Trasa ›", color = jade) }
+            ClayTextButton(onClick = course) { Text("Trasa ›", color = jade) }
         }
         BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = 8.dp)) {
             val previewHeight = minOf(maxWidth * 0.72f, maxHeight * 0.46f)
@@ -109,7 +110,7 @@ private fun Assembly(parts: List<Part>, mounted: List<String>, modifier: Modifie
                 Slot.REFLECTORS -> parts.any { it.slot == Slot.WHEELS && it.name in mounted }
                 else -> mounted.isNotEmpty()
             }
-            Button(onClick = { fit(part) }, enabled = enabled,
+            ClayButton(onClick = { fit(part) }, enabled = enabled,
                 colors = ButtonDefaults.buttonColors(containerColor = jade),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("mount_${part.slot.name}")) {
                 Text("+  ${part.slot.label} • ${part.title}")
@@ -122,17 +123,17 @@ private fun Assembly(parts: List<Part>, mounted: List<String>, modifier: Modifie
 private fun Preview(garage: Garage, build: Map<Slot, Part>, modifier: Modifier,
                     fitted: Int?, count: Int, assemble: () -> Unit) {
     val missing = Part.entries.take(5).firstOrNull { it !in garage.unlocked }
-    Column(modifier.clip(rounded).background(Brush.verticalGradient(listOf(Color(0xffC6F2F1), Color(0xffEFFDE3))))
+    Column(modifier.clay(Color(0xffD1F4E7),rounded).clip(rounded)
         .padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (missing == null) {
-                TextButton(onClick = assemble, modifier = Modifier.testTag("assemble")) {
+                ClayTextButton(onClick = assemble, modifier = Modifier.testTag("assemble")) {
                     Text(if (fitted == null) "Złóż sam" else "Wróć", fontWeight = FontWeight.Bold, color = jade)
                 }
             } else Text("MÓJ ROWER", color = jade, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Text("${garage.unlocked.size} / ${Part.entries.size} części",
-                Modifier.background(Color.White, CircleShape).padding(horizontal = 10.dp, vertical = 3.dp),
+                Modifier.clay(Color.White, CircleShape).padding(horizontal = 10.dp, vertical = 3.dp),
                 color = navy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         val bounce = remember { Animatable(1f) }
@@ -157,10 +158,9 @@ private fun Parts(garage: Garage, slot: Slot, choose: (Slot) -> Unit, equip: (Pa
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Slot.entries.forEach { item ->
                 val active = slot == item
-                Box(Modifier.heightIn(min = 48.dp).clip(CircleShape)
-                    .background(if (active) navy else Color.White)
+                Box(Modifier.heightIn(min = 48.dp).padding(bottom = 3.dp).clay(if (active) navy else Color.White,CircleShape).clip(CircleShape)
                     .testTag("slot_${item.name}").semantics { selected = active }
-                    .clickable(role = Role.Tab) { choose(item) }.padding(horizontal = 15.dp, vertical = 10.dp),
+                    .clayTap(role = Role.Tab) { choose(item) }.padding(horizontal = 15.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center) {
                     Text(item.label, color = if (active) Color.White else navy,
                         fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -191,15 +191,14 @@ private fun Option(garage: Garage, slot: Slot, part: Part?, equip: (Part?) -> Un
         slot == Slot.FRAME -> "Załóż zestaw"
         else -> "Załóż"
     }
-    Row(Modifier.fillMaxWidth().clip(rounded)
-        .background(if (current) mint else Color.White)
+    Row(Modifier.fillMaxWidth().clay(if (current) mint else Color.White,rounded).clip(rounded)
         .border(if (current) 2.dp else 1.dp, if (current) jade else Color(0xffD6E4E6), rounded)
         .testTag("part_${part?.name ?: "TEAL"}").semantics { selected = current }
-        .clickable(enabled = available, role = Role.Button) { equip(part) }
+        .clayTap(enabled = available, role = Role.Button) { equip(part) }
         .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (slot == Slot.PAINT) {
-            Box(Modifier.size(44.dp).background(Color(enamel(part)), CircleShape))
+            Box(Modifier.size(44.dp).clay(Color(enamel(part)), CircleShape))
         } else {
             val frame = if (slot == Slot.FRAME) part else garage.bike[Slot.FRAME] ?: Part.CITY
             val sample = (Part.entries.take(5) + garage.bike.values + requireNotNull(part).kit())
@@ -230,7 +229,7 @@ internal fun RewardDialog(parts: List<Part>, dismiss: () -> Unit) {
             for (part in parts) {
                 Text("${part.slot.label} • ${part.title}", color = navy, fontSize = 18.sp)
             }
-            Button(onClick = dismiss, colors = ButtonDefaults.buttonColors(containerColor = jade)) {
+            ClayButton(onClick = dismiss, colors = ButtonDefaults.buttonColors(containerColor = jade)) {
                 Text("Super!")
             }
         }

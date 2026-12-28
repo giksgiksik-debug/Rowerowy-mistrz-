@@ -1,5 +1,7 @@
 package pl.rowerowymistrz.app.ui.intersections
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import android.app.Activity
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -46,12 +48,26 @@ private fun RideLabel(text: String, modifier: Modifier = Modifier, lines: Int = 
 @Composable
 private fun RideButton(text: String, tag: String, modifier: Modifier, active: Boolean = false,
                        enabled: Boolean = true, action: () -> Unit) {
-    Button(onClick = action, enabled = enabled, modifier = modifier.fillMaxHeight().testTag(tag),
+    ClayButton(onClick = action, enabled = enabled, modifier = modifier.fillMaxHeight().testTag(tag).semantics {
+            if (tag == "previousMission") contentDescription = "Poprzednia sytuacja"
+            if (tag == "nextMission") contentDescription = "Następna sytuacja"
+        },
         contentPadding = PaddingValues(3.dp), shape = RoundedCornerShape(15.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (active) BrandColors.ForestDark else BrandColors.BlueTint,
-            contentColor = if (active) BrandColors.White else BrandColors.Ink)
-    ) { RideLabel(text, lines = 2) }
+            containerColor = when (tag) {
+                "halt" -> BrandColors.ErrorInk
+                "wait" -> BrandColors.Sunflower
+                "go", "next" -> BrandColors.Forest
+                else -> if (active) BrandColors.ForestDark else BrandColors.BlueTint
+            },
+            contentColor = if (active && tag != "wait") BrandColors.White else BrandColors.Ink)
+    ) {
+        when (tag) {
+            "previousMission" -> ClayStamp(Stamp.BACK)
+            "nextMission" -> ClayStamp(Stamp.NEXT)
+            else -> RideLabel(text, lines = 2)
+        }
+    }
 }
 
 @Composable
@@ -152,7 +168,7 @@ internal fun RiderScreen(completed: Set<String>, onComplete: (String) -> Unit, o
                         }
                     }
                 }
-                Surface(Modifier.fillMaxWidth().weight(1f).testTag("feedback"),
+                ClaySurface(Modifier.fillMaxWidth().weight(1f).testTag("feedback"),
                     color = if (step.note.isEmpty()) BrandColors.GreenTint else BrandColors.YellowTint,
                     contentColor = BrandColors.Ink, shape = RoundedCornerShape(16.dp)) {
                     Box(Modifier.padding(horizontal = 7.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
@@ -185,7 +201,7 @@ internal fun RiderScreen(completed: Set<String>, onComplete: (String) -> Unit, o
             }
         }
         Surface(color = BrandColors.Canvas, contentColor = BrandColors.Ink) {
-            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(6.dp)) {
+            BoxWithConstraints(Modifier.fillMaxSize().clayCanvas().windowInsetsPadding(WindowInsets.safeDrawing).padding(6.dp)) {
                 val width = maxWidth
                 val height = maxHeight
                 val wide = width > height && width >= 490.dp

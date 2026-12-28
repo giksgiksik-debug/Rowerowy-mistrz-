@@ -1,13 +1,13 @@
 package pl.rowerowymistrz.app.ui.home
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,10 +27,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -104,13 +102,13 @@ fun HomeScreen(
     }
 
     BackHandler { details = false }
-    BoxWithConstraints(Modifier.fillMaxSize().background(BrandColors.Canvas)
+    BoxWithConstraints(Modifier.fillMaxSize().clayCanvas()
         .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp)) {
         val columns = (maxWidth / (144.dp * LocalDensity.current.fontScale)).toInt().coerceIn(1, 4)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { details = false }) { Text("← Start") }
+                ClayTextButton(onClick = { details = false }) { Text("← Start") }
                 Text("Postępy i odznaki", fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleLarge, color = BrandColors.Ink)
             }
@@ -118,8 +116,8 @@ fun HomeScreen(
             val stars = progress.stageStars
             val next = StageRules.nextPlayableStage(stars)
             val done = StageRules.completedCount(stars)
-            Surface(color = BrandColors.GreenTint, shape = RoundedCornerShape(22.dp),
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) {
+            ClaySurface(color = BrandColors.GreenTint, shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth().clayTap(role = Role.Button) {
                     details = false
                     onOpenGameCourse()
                 }) {
@@ -166,13 +164,13 @@ fun HomeScreen(
                     repeat(columns - group.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            Surface(
+            ClaySurface(
                 color = BrandColors.White,
                 shape = RoundedCornerShape(20.dp),
                 border = BorderStroke(1.5.dp, BrandColors.CardBorder),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(role = Role.Button, onClickLabel = "Otwórz informacje i źródła", onClick = onOpenInfo)
+                    .clayTap(role = Role.Button, onClickLabel = "Otwórz informacje i źródła", onClick = onOpenInfo)
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -182,8 +180,7 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(BrandColors.BlueTint),
+                            .clay(BrandColors.BlueTint, RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -251,13 +248,13 @@ private fun NextStepNudgeCard(
         RecommendedActionArea.PRACTICE_TEST -> BrandColors.AmberAccent
     }
 
-    Card(
+    ClayCard(
         colors = CardDefaults.cardColors(containerColor = container),
         border = BorderStroke(1.5.dp, accent.copy(alpha = 0.3f)),
         shape = RoundedCornerShape(22.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = recommendation.ctaLabelPl) {
+            .clayTap(role = Role.Button, onClickLabel = recommendation.ctaLabelPl) {
                 onOpenTarget(recommendation.area)
             }
     ) {
@@ -289,7 +286,7 @@ private fun NextStepNudgeCard(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            Surface(color = accent, shape = RoundedCornerShape(14.dp)) {
+            ClaySurface(color = accent, shape = RoundedCornerShape(14.dp)) {
                 Text(
                     text = recommendation.ctaLabelPl,
                     color = BrandColors.White,
@@ -313,11 +310,10 @@ private fun RankAndProgressCard(
     val totalUnits = totalLessons + totalScenarios
     val doneUnits = progress.completedLessonIds.size + progress.completedScenarioIds.size
 
-    Card(
+    ClayCard(
         colors = CardDefaults.cardColors(containerColor = BrandColors.White),
         border = BorderStroke(1.5.dp, BrandColors.CardBorder),
         shape = RoundedCornerShape(22.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -333,8 +329,7 @@ private fun RankAndProgressCard(
                 Box(
                     modifier = Modifier
                         .size(54.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(BrandColors.YellowTint)
+                        .clay(BrandColors.YellowTint, RoundedCornerShape(16.dp))
                         .border(1.dp, BrandColors.Sunflower.copy(alpha = 0.45f), RoundedCornerShape(16.dp)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -360,7 +355,7 @@ private fun RankAndProgressCard(
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
-                Surface(color = BrandColors.GreenTint, shape = RoundedCornerShape(12.dp)) {
+                ClaySurface(color = BrandColors.GreenTint, shape = RoundedCornerShape(12.dp)) {
                     Text(
                         text = "${(rankProgress.progressFraction * 100).toInt()}%",
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),

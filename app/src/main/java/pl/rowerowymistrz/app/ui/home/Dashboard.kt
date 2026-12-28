@@ -1,9 +1,10 @@
 package pl.rowerowymistrz.app.ui.home
 
+import pl.rowerowymistrz.app.ui.theme.*
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -54,7 +55,7 @@ internal fun Dashboard(
 ) {
     val workshop = remember(progress) { Garage(progress) }
     val scale = LocalDensity.current.fontScale
-    BoxWithConstraints(Modifier.fillMaxSize().background(BrandColors.Canvas).safeDrawingPadding(),
+    BoxWithConstraints(Modifier.fillMaxSize().clayCanvas().safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter) {
         val width = minOf(maxWidth, 1200.dp)
         val split = width > maxHeight && width >= 510.dp * scale
@@ -73,8 +74,8 @@ internal fun Dashboard(
         val art = ((grid - gap) / 2 - captionHeight)
             .coerceIn(if (short) 54.dp else 70.dp, 280.dp)
         val metrics: @Composable () -> Unit = {
-            Row(Modifier.fillMaxWidth().heightIn(min = footer).clip(shape).background(Color.White)
-                .testTag("results").clickable(role = Role.Button, onClick = results)
+            Row(Modifier.fillMaxWidth().heightIn(min = footer).clay(Color.White,shape).clip(shape)
+                .testTag("results").clayTap(role = Role.Button, onClick = results)
                 .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CelebrationTrophyIllustration(Modifier.size(if (large) 52.dp else 36.dp))
@@ -118,19 +119,21 @@ internal fun Dashboard(
                     lineHeight = (heading + 2).sp, color = pine)
                 val diploma = progress.diploma != null
                 Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).testTag("profile")
-                    .clickable(role = Role.Button, onClick = profile), contentAlignment = Alignment.Center) {
-                    Text(if (diploma) "Certyfikat" else "Profil", Modifier.background(Color(0xffCFF2E4), CircleShape)
+                    .clayTap(role = Role.Button, onClick = profile), contentAlignment = Alignment.Center) {
+                    Text(if (diploma) "Certyfikat" else "Profil", Modifier.clay(Color(0xffCFF2E4), CircleShape)
                         .padding(horizontal = 10.dp, vertical = 7.dp), color = pine, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
                 if (!diploma && (width >= 380.dp * scale || split)) Box(Modifier.heightIn(min = 48.dp).clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = results), contentAlignment = Alignment.Center) {
-                    Text("★  $points pkt", Modifier.background(Color(0xffFFE9A7), CircleShape)
-                        .padding(horizontal = 11.dp, vertical = 6.dp),
+                    .clayTap(role = Role.Button, onClick = results), contentAlignment = Alignment.Center) {
+                    Row(Modifier.clay(Color(0xffFFE9A7), CircleShape).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ClayStamp(Stamp.STAR,Modifier.size(16.dp))
+                        Text(" $points pkt",
                         fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xff684100))
+                    }
                 }
                 Box(Modifier.size(48.dp).clip(CircleShape).testTag("info")
-                    .clickable(role = Role.Button, onClick = info), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(32.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                    .clayTap(role = Role.Button, onClick = info), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(32.dp).clay(Color.White, CircleShape), contentAlignment = Alignment.Center) {
                         Text("i", Modifier.clearAndSetSemantics { contentDescription = "O aplikacji i źródła" },
                             color = pine, fontWeight = FontWeight.Black, fontSize = 19.sp)
                     }
@@ -173,8 +176,7 @@ private fun CourseTile(progress: LearningProgress, height: Dp, large: Boolean, s
         else -> if (next != null) "Etap ${next.order} z $total" else "Etapy $done/$total"
     }
     val scale = LocalDensity.current.fontScale
-    BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = height).clip(shape)
-        .background(pine).testTag("course").clickable(role = Role.Button, onClick = open)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = height).clay(pine,shape,3.dp).clip(shape).testTag("course").clayTap(role = Role.Button, onClick = open)) {
         val narrow = maxWidth < 280.dp
         val stacked = (split && height > maxWidth * 1.18f) || scale > 1.24f
         val size = when { large -> 28; maxWidth < 260.dp -> 16; split || height < 145.dp -> 16; else -> 18 }
@@ -209,10 +211,10 @@ private fun CourseTile(progress: LearningProgress, height: Dp, large: Boolean, s
             }
             if (done > 0) {
                 Box(Modifier.fillMaxWidth(.77f).height(5.dp).background(Color(0xff50918A), CircleShape)) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(done.toFloat()/total).background(gold, CircleShape))
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(done.toFloat()/total).clay(gold, CircleShape))
                 }
             }
-            Text(if (narrow) action else "$action  →", Modifier.background(gold, CircleShape)
+            Text(if (narrow) action else "$action  →", Modifier.clay(gold, CircleShape)
                 .padding(horizontal = 10.dp, vertical = 7.dp), color = ink,
                 fontSize = (if (large) 18 else if (narrow) 12 else 14).sp, fontWeight = FontWeight.Black)
         }
@@ -226,8 +228,8 @@ private data class Tile(
 
 @Composable
 private fun TrainingTile(tile: Tile, art: Dp, label: Int, large: Boolean, modifier: Modifier) {
-    Column(modifier.clip(shape).background(tile.tint).testTag(tile.id)
-        .clickable(role = Role.Button, onClick = tile.open)
+    Column(modifier.clay(tile.tint,shape,3.dp).clip(shape).testTag(tile.id)
+        .clayTap(role = Role.Button, onClick = tile.open)
         .padding(bottom = if (large) 18.dp else 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(art).clip(RoundedCornerShape(0.dp))) {
