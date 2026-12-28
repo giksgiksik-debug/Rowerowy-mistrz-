@@ -109,7 +109,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ClayTextButton(onClick = { details = false }) { Text("← Start") }
-                Text("Postępy i odznaki", fontWeight = FontWeight.Bold,
+                Text("Postępy i odznaki", Modifier.padding(start = 8.dp),fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleLarge, color = BrandColors.Ink)
             }
             val stages = GameCourseCatalog.allStages

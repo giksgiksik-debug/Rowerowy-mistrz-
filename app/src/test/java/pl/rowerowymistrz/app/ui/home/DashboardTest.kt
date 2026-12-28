@@ -226,8 +226,22 @@ class DashboardTest {
         started()
         visible()
         capture("small")
+        sizeCheck("small")
+    }
+
+    private fun sizeCheck(layout: String) {
         open("crossings")
-        ui.onNodeWithTag("street").assertIsDisplayed()
+        for (tag in listOf("street","previousMission","nextMission","look0","look1","look2","feedback","go")) {
+            val node = ui.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode()
+            check(node.boundsInRoot.height >= node.size.height - 1f && node.boundsInRoot.width >= node.size.width - 1f) { "Clipped control $tag on $layout" }
+        }
+        capture("road-$layout")
+        back()
+        open("course")
+        capture("map-$layout")
+        back()
+        open("garage")
+        capture("garage-$layout")
         back()
     }
 
@@ -246,6 +260,7 @@ class DashboardTest {
         started()
         visible()
         capture("tablet")
+        sizeCheck("tablet")
     }
 
     @Test @Config(qualifiers = "w1100dp-h800dp-land-mdpi")
@@ -253,6 +268,7 @@ class DashboardTest {
         started()
         visible()
         capture("wide")
+        sizeCheck("wide")
     }
 
     @Test @Config(qualifiers = "w568dp-h320dp-land-mdpi")
@@ -260,6 +276,7 @@ class DashboardTest {
         started()
         visible()
         capture("compact")
+        sizeCheck("compact")
     }
 
     @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")

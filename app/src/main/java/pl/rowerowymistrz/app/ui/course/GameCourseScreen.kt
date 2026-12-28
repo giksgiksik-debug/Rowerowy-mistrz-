@@ -238,10 +238,10 @@ private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp)) {
         ModuleTopBar("Trasa wyzwań", "Start", "★ ${StageRules.totalStars(p.stageStars)}/60", onBack = back)
         Column(Modifier.weight(1f).verticalScroll(scroll).padding(vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ClaySurface(Modifier.fillMaxWidth().testTag("resumeRoute").clayTap(role = Role.Button) { enter(next) },
                 color = BrandColors.ForestDark, shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Etapy ${StageRules.completedCount(p.stageStars)}/20    •    Materiały ${Route.done(p)}/${Route.total}", color = Color.White, fontSize = 13.sp)
                     Text("Dalej • ${next.titlePl}  →", fontWeight = FontWeight.Bold, color = BrandColors.Sunflower)
                 }
@@ -1438,12 +1438,7 @@ private fun StageResultView(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (s in 1..3) {
-                        Text(
-                            text = "★",
-                            fontSize = 40.sp,
-                            color = if (s <= summary.stars) Color(0xFFFFB703) else Color(0xFFD0DBD7),
-                            modifier = Modifier.clearAndSetSemantics {}
-                        )
+                        ClayStamp(Stamp.STAR, Modifier.size(42.dp), earned = s <= summary.stars)
                     }
                 }
 

@@ -48,23 +48,25 @@ private fun RideLabel(text: String, modifier: Modifier = Modifier, lines: Int = 
 @Composable
 private fun RideButton(text: String, tag: String, modifier: Modifier, active: Boolean = false,
                        enabled: Boolean = true, action: () -> Unit) {
+    val yielding = active && tag !in setOf("go","next","halt") && !tag.startsWith("look")
     ClayButton(onClick = action, enabled = enabled, modifier = modifier.fillMaxHeight().testTag(tag).semantics {
             if (tag == "previousMission") contentDescription = "Poprzednia sytuacja"
             if (tag == "nextMission") contentDescription = "Następna sytuacja"
         },
         contentPadding = PaddingValues(3.dp), shape = RoundedCornerShape(15.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = when (tag) {
-                "halt" -> BrandColors.ErrorInk
-                "wait" -> BrandColors.Sunflower
-                "go", "next" -> BrandColors.Forest
+            containerColor = when {
+                tag == "halt" -> BrandColors.ErrorInk
+                yielding -> BrandColors.Sunflower
+                tag == "go" || tag == "next" -> BrandColors.Forest
                 else -> if (active) BrandColors.ForestDark else BrandColors.BlueTint
             },
-            contentColor = if (active && tag != "wait") BrandColors.White else BrandColors.Ink)
+            contentColor = if (active && !yielding) BrandColors.White else BrandColors.Ink)
     ) {
         when (tag) {
             "previousMission" -> ClayStamp(Stamp.BACK)
             "nextMission" -> ClayStamp(Stamp.NEXT)
+            "exit" -> { ClayStamp(Stamp.BACK, Modifier.size(16.dp)); RideLabel("Start", Modifier.padding(start = 4.dp)) }
             else -> RideLabel(text, lines = 2)
         }
     }

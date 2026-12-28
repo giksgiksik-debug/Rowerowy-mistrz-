@@ -228,8 +228,8 @@ private data class Tile(
 
 @Composable
 private fun TrainingTile(tile: Tile, art: Dp, label: Int, large: Boolean, modifier: Modifier) {
-    Column(modifier.clay(tile.tint,shape,3.dp).clip(shape).testTag(tile.id)
-        .clayTap(role = Role.Button, onClick = tile.open)
+    Column(modifier.testTag(tile.id).clayTap(role = Role.Button, onClick = tile.open)
+        .clay(tile.tint,shape,3.dp,illustrated = true).clip(shape)
         .padding(bottom = if (large) 18.dp else 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(art).clip(RoundedCornerShape(0.dp))) {

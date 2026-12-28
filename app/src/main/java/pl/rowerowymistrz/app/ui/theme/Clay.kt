@@ -40,16 +40,16 @@ internal fun Modifier.clayCanvas() = background(Brush.verticalGradient(
     listOf(Color(0xFFFFF8E8),BrandColors.Canvas,Color(0xFFE0F4EF))))
 
 // Draw the lip and highlight underneath content. No filter touches a sign or illustration.
-internal fun Modifier.clay(color: Color, shape: Shape = Clay.panel, depth: Dp = 2.dp) =
+internal fun Modifier.clay(color: Color, shape: Shape = Clay.panel, depth: Dp = 2.dp, illustrated: Boolean = false) =
     drawWithCache {
-        val face = if (color == Color.White) Clay.porcelain else color
+        val face = if (color == Color.White) Clay.porcelain else color.compositeOver(Clay.porcelain)
         val outline = shape.createOutline(size,layoutDirection,this)
         val dark = face.luminance() < .32f
         val h = size.height.coerceAtLeast(1f)
         val d = depth.toPx().coerceAtMost(h*.14f)
         val base = lerp(face,if (dark) Color.Black else Clay.rim,if (dark) .25f else .20f)
         val fill = Brush.verticalGradient(
-            0f to lerp(face,Color.White,if (dark) .15f else .5f),
+            0f to if (illustrated) face else lerp(face,Color.White,if (dark) .15f else .5f),
             .38f to face,
             .80f to face,
             1f to lerp(face,base,.56f))
@@ -154,14 +154,26 @@ internal fun ClayField(value: String,onValueChange: (String) -> Unit,modifier: M
     label: @Composable (() -> Unit)? = null,placeholder: @Composable (() -> Unit)? = null,
     supportingText: @Composable (() -> Unit)? = null,trailingIcon: @Composable (() -> Unit)? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default) {
-    OutlinedTextField(value,onValueChange,modifier,enabled = enabled,shape = shape,label = label,
+    val well = modifier.drawWithCache {
+        val top = if (label == null) 0f else 8.dp.toPx()*fontScale
+        val outline = shape.createOutline(androidx.compose.ui.geometry.Size(size.width,(size.height-top).coerceAtLeast(0f)),layoutDirection,this)
+        val fill = Brush.verticalGradient(listOf(Color(0xffC6DCD9),Clay.porcelain),0f,9.dp.toPx())
+        onDrawBehind {
+            translate(top = top) {
+                translate(top = 2.dp.toPx()) { drawOutline(outline,Color.White) }
+                drawOutline(outline,fill)
+            }
+        }
+    }
+    OutlinedTextField(value,onValueChange,well,enabled = enabled,shape = shape,label = label,
         placeholder = placeholder,singleLine = singleLine,trailingIcon = trailingIcon,
         leadingIcon = if (placeholder != null) { { ClayStamp(Stamp.FIND) } } else null,
-        supportingText = supportingText,keyboardOptions = keyboardOptions,
+        keyboardOptions = keyboardOptions,
         colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color(0xff91B5B4),
-            focusedBorderColor = BrandColors.Forest,unfocusedContainerColor = Clay.porcelain,
-            focusedContainerColor = Color.White,focusedLabelColor = BrandColors.ForestDark,
+            focusedBorderColor = BrandColors.Forest,unfocusedContainerColor = Color.Transparent,
+            focusedContainerColor = Color.Transparent,focusedLabelColor = BrandColors.ForestDark,
             unfocusedLabelColor = BrandColors.MutedInk))
+    if (supportingText != null) ProvideTextStyle(MaterialTheme.typography.bodySmall,supportingText)
 }
 
 @Composable
@@ -184,13 +196,11 @@ internal fun ClayDialog(onDismissRequest: () -> Unit,confirmButton: @Composable 
     }
 }
 
-internal enum class Stamp(val label: String) {
-    BACK("Wstecz"), NEXT("Dalej"), LOCK("Premium"), FIND("Szukaj"), STAR("Gwiazdki")
-}
+internal enum class Stamp { BACK, NEXT, LOCK, FIND, STAR }
 
 // Direction and status stamps are drawn from a 24-unit mould. Labels belong to the parent.
 @Composable
-internal fun ClayStamp(mark: Stamp, modifier: Modifier = Modifier, ink: Color = BrandColors.Ink) {
+internal fun ClayStamp(mark: Stamp, modifier: Modifier = Modifier, ink: Color = BrandColors.Ink, earned: Boolean = true) {
     Canvas(modifier.size(20.dp)) {
         val unit = size.minDimension / 24f
         scale(unit,unit,Offset.Zero) {
@@ -225,8 +235,9 @@ internal fun ClayStamp(mark: Stamp, modifier: Modifier = Modifier, ink: Color = 
                         lineTo(18.5f,21f); lineTo(12f,17.5f); lineTo(5.5f,21f); lineTo(7f,14f)
                         lineTo(2f,9f); lineTo(9f,8.5f); close()
                     }
-                    drawPath(star,Color(0xffc47806),style = Stroke(2.4f,join = StrokeJoin.Round))
-                    drawPath(star,Brush.verticalGradient(listOf(Color(0xffffef86),BrandColors.Sunflower),1f,20f))
+                    drawPath(star,if (earned) Color(0xffc47806) else Color(0xff97afac),style = Stroke(2.4f,join = StrokeJoin.Round))
+                    drawPath(star,Brush.verticalGradient(if (earned) listOf(Color(0xffffef86),BrandColors.Sunflower)
+                        else listOf(Color.White,Clay.disabled),1f,20f))
                     drawCircle(Color.White,1.3f,Offset(11f,9f))
                 }
             }

@@ -158,7 +158,7 @@ private fun Parts(garage: Garage, slot: Slot, choose: (Slot) -> Unit, equip: (Pa
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Slot.entries.forEach { item ->
                 val active = slot == item
-                Box(Modifier.heightIn(min = 48.dp).padding(bottom = 3.dp).clay(if (active) navy else Color.White,CircleShape).clip(CircleShape)
+                Box(Modifier.heightIn(min = 51.dp).padding(bottom = 3.dp).clay(if (active) navy else Color.White,CircleShape).clip(CircleShape)
                     .testTag("slot_${item.name}").semantics { selected = active }
                     .clayTap(role = Role.Tab) { choose(item) }.padding(horizontal = 15.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center) {
@@ -209,7 +209,7 @@ private fun Option(garage: Garage, slot: Slot, part: Part?, equip: (Part?) -> Un
             Text(part?.title ?: "Mięta", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = navy)
             Text(caption, color = if (owned) jade else Color(0xff516577), fontSize = 13.sp, lineHeight = 17.sp)
         }
-        if (!owned) Text("🔒", Modifier.semantics { contentDescription = "Zablokowane" }, fontSize = 15.sp)
+        if (!owned) ClayStamp(Stamp.LOCK, Modifier.semantics { contentDescription = "Zablokowane" })
     }
 }
 
@@ -218,7 +218,7 @@ internal fun RewardDialog(parts: List<Part>, dismiss: () -> Unit) {
     Dialog(onDismissRequest = dismiss) {
         val pop = remember { Animatable(0.65f) }
         LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = 0.52f)) }
-        Column(Modifier.scale(pop.value).background(mint, rounded).verticalScroll(rememberScrollState())
+        Column(Modifier.scale(pop.value).clay(mint, rounded).verticalScroll(rememberScrollState())
             .padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("★   Garaż rowerowy   ★", color = jade, fontWeight = FontWeight.Bold)

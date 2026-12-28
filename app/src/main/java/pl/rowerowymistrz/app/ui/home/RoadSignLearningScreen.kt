@@ -712,25 +712,14 @@ private fun LearningActionCard(
                 modifier = Modifier.size(42.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "›",
-                        color = accent,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clearAndSetSemantics {}
-                    )
+                    ClayStamp(Stamp.NEXT, ink = accent)
                 }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, color = BrandColors.Ink, fontWeight = FontWeight.Bold)
                 Text(description, color = BrandColors.MutedInk, style = MaterialTheme.typography.bodySmall)
             }
-            Text(
-                text = "→",
-                color = accent,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.clearAndSetSemantics {}
-            )
+
         }
     }
 }
