@@ -102,6 +102,7 @@ import pl.rowerowymistrz.app.ui.theme.BrandColors
 @Composable
 fun GameCourseScreen(
     progress: LearningProgress = LearningProgress.EMPTY,
+    save: (String, String) -> Unit = { _, _ -> },
     onMaster: (String) -> Unit = {},
     onStudyQuiz: (Int, Int, Set<String>, Set<String>) -> Unit = { _, _, _, _ -> },
     onStageCompleted: (stageId: String, stars: Int) -> Unit = { _, _ -> },
@@ -118,88 +119,95 @@ fun GameCourseScreen(
     val activeStage = stages.getOrNull(activeStageIndex)
     val mapScroll = rememberScrollState()
     val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    var running by rememberSaveable { mutableStateOf(false) }
     var stopId by rememberSaveable { mutableStateOf<String?>(null) }
     var reviewAll by rememberSaveable { mutableStateOf(false) }
+    val modules = Route.modules[activeStageId.orEmpty()].orEmpty()
+    val stop = modules.find { it.id == stopId }
+    val accessible = activeStage != null && StageRules.statusFor(activeStageIndex, stages, progress.stageStars) != StageStatus.LOCKED
+    fun enter(stage: LearningStage) {
+        activeStageId = stage.id
+        stopId = null
+        running = false
+        checkpointOnlyRun = false
+        runNonce++
+    }
+    fun open(item: Stop) {
+        stopId = item.id
+        save("last", activeStageId.orEmpty())
+        save("unit.$activeStageId", item.id)
+    }
+    fun finishUnit() {
+        save("unit.$activeStageId", "")
+        stopId = null
+    }
     if (reviewAll) {
         pl.rowerowymistrz.app.ui.home.RoadSignLearningScreen(progress, onQuizCompleted = onStudyQuiz,
-            reviewAll = true, onBack = { reviewAll = false })
+            reviewAll = true, save = save, onBack = { reviewAll = false })
         return
     }
-    val stop = Route.stops.find { it.id == stopId }
     if (stop != null) {
         if (stop.lesson != null) {
-            pl.rowerowymistrz.app.ui.home.RoadSignLearningScreen(progress, stop.id, onMaster, onStudyQuiz) { stopId = null }
+            pl.rowerowymistrz.app.ui.home.RoadSignLearningScreen(progress, stop.id, onMaster, onStudyQuiz, save = save) {
+                if (stop.count(progress) == stop.size) finishUnit() else stopId = null
+            }
         } else {
             BackHandler { stopId = null }
-            StudyDeck(stop, progress, onMaster) { stopId = null }
+            StudyDeck(stop, progress, onMaster, save, exit = { stopId = null }, back = { finishUnit() })
         }
         return
     }
     BackHandler(enabled = activeStage != null) {
-        activeStageId = null
-        checkpointOnlyRun = false
+        if (running) running = false else activeStageId = null
     }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BrandColors.Canvas)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-    ) {
+    Box(Modifier.fillMaxSize().background(BrandColors.Canvas).windowInsetsPadding(WindowInsets.safeDrawing)) {
         if (activeStage == null) {
-            holder.SaveableStateProvider("map") { CourseMapView(
-                chapters = chapters,
-                stages = stages,
-                progress = progress,
-                mapScroll = mapScroll,
-                onStudy = { stopId = it.id },
-                onReview = { reviewAll = true },
-                onSelectStage = { stage ->
-                    activeStageId = stage.id
-                    checkpointOnlyRun = false
-                    runNonce++
-                },
-                onBack = onBack
-            ) }
+            holder.SaveableStateProvider("map") {
+                CompactMap(progress, mapScroll, ::enter, onBack)
+            }
+        } else if (!running || !accessible) {
+            holder.SaveableStateProvider(activeStage.id) {
+                StageLobby(activeStage, modules, progress, accessible, ::open,
+                    practice = { reset ->
+                        if (reset) save(activeStage.id, "")
+                        save("last", activeStage.id)
+                        save("unit.${activeStage.id}", "practice")
+                        checkpointOnlyRun = false
+                        runNonce++
+                        running = true
+                    }, review = { reviewAll = true }, back = { activeStageId = null })
+            }
         } else {
             val nextStage = stages.getOrNull(activeStageIndex + 1)
             val currentChapter = StageRules.chapterForStage(activeStage.id, chapters)
             val isChapterFinalStage = currentChapter?.stages?.lastOrNull()?.id == activeStage.id
             StageRunnerView(
                 key = "${activeStage.id}_$runNonce",
+                resume = progress.bookmarks[activeStage.id].orEmpty(),
+                store = { value -> save(activeStage.id, value) },
                 stage = activeStage,
                 chapterMedalTitle = if (isChapterFinalStage) currentChapter?.medalTitlePl else null,
                 chapterMedalEmoji = if (isChapterFinalStage) currentChapter?.medalEmoji else null,
                 checkpointOnly = checkpointOnlyRun,
                 nextStageTitle = nextStage?.titlePl,
                 previousBestStars = progress.stageStars[activeStage.id] ?: 0,
-                onStagePassed = { stars -> onStageCompleted(activeStage.id, stars) },
+                onStagePassed = { stars ->
+                    save("unit.${activeStage.id}", "")
+                    save("last", "")
+                    onStageCompleted(activeStage.id, stars)
+                },
                 onScenarioCompleted = onScenarioCompleted,
-                onRetryFullStage = {
-                    checkpointOnlyRun = false
-                    runNonce++
-                },
-                onRetryCheckpointOnly = {
-                    checkpointOnlyRun = true
-                    runNonce++
-                },
-                onOpenNextStage = if (nextStage != null) {
-                    {
-                        activeStageId = nextStage.id
-                        checkpointOnlyRun = false
-                        runNonce++
-                    }
-                } else {
-                    null
-                },
-                onExitToMap = {
-                    activeStageId = null
-                    checkpointOnlyRun = false
-                }
+                onRetryFullStage = { save(activeStage.id, ""); checkpointOnlyRun = false; runNonce++ },
+                onRetryCheckpointOnly = { save(activeStage.id, ""); checkpointOnlyRun = true; runNonce++ },
+                onOpenNextStage = nextStage?.let { { enter(it) } },
+                onExitToMap = { running = false; activeStageId = null }
             )
         }
     }
 }
+
+private fun List<Stop>.meter(p: LearningProgress) = "${sumOf { it.count(p) }}/${sumOf { it.size }}"
+
 
 private data class ChapterColors(
     val primary: Color,
@@ -218,582 +226,108 @@ private fun colorsForChapter(accent: ChapterAccent): ChapterColors = when (accen
 }
 
 @Composable
-private fun CourseMapView(
-    chapters: List<CourseChapter>,
-    stages: List<LearningStage>,
-    progress: LearningProgress,
-    mapScroll: androidx.compose.foundation.ScrollState,
-    onStudy: (Stop) -> Unit,
-    onReview: () -> Unit,
-    onSelectStage: (LearningStage) -> Unit,
-    onBack: () -> Unit
-) {
-    val haptic = LocalHapticFeedback.current
-    val completedCount = StageRules.completedCount(progress.stageStars, stages)
-    val completedChapters = StageRules.completedChaptersCount(progress.stageStars, chapters)
-    val earnedStars = StageRules.totalStars(progress.stageStars, stages)
-    val maxStars = stages.size * 3
-    var lockedNotice by remember { mutableStateOf<String?>(null) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        ModuleTopBar(
-            title = GameCourseCatalog.COURSE_TITLE,
-            backLabel = "Start",
-            badgeText = "$completedCount/${stages.size} etapów",
-            badgeBg = BrandColors.YellowTint,
-            badgeFg = BrandColors.AmberAccent,
-            onBack = onBack
-        )
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(mapScroll),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // Course overview banner
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = BrandColors.ForestDark,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Box(
-                    modifier = Modifier.background(
-                        Brush.linearGradient(
-                            listOf(BrandColors.ForestDark, BrandColors.Forest, BrandColors.MintGlow)
-                        )
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(color = Color(0x33FFFFFF), shape = RoundedCornerShape(50)) {
-                                Text(
-                                    text = "${chapters.size} ROZDZIAŁÓW • ${stages.size} ETAPÓW",
-                                    color = BrandColors.Sunflower,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 0.8.sp,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                            Surface(color = Color(0x33FFFFFF), shape = RoundedCornerShape(50)) {
-                                Text(
-                                    text = "★ $earnedStars / $maxStars",
-                                    color = BrandColors.White,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            text = "Twoja droga do karty rowerowej",
-                            color = BrandColors.White,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            text = "Karty i lekcje • ${Route.done(progress)}/${Route.total}  ·  Etapy dają gwiazdki i części do roweru.",
-                            color = Color(0xFFE7F7EE),
-                            style = MaterialTheme.typography.bodySmall,
-                            lineHeight = 19.sp
-                        )
-                        BikeRouteProgressBar(
-                            progress = (completedCount + Route.done(progress)).toFloat() / (stages.size + Route.total),
-                            milestones = chapters.size
-                        )
-                        val next = Route.next(progress)
-                        val stage = StageRules.nextPlayableStage(progress.stageStars)
-                        if (next != null || completedCount < stages.size) {
-                            val study = next != null && (completedCount == stages.size || stage == null ||
-                                next.chapter <= (StageRules.chapterForStage(stage.id, chapters)?.order ?: 1))
-                            Button(onClick = {
-                                if (study) onStudy(next) else if (stage != null) onSelectStage(stage)
-                            }, modifier = Modifier.fillMaxWidth().testTag("resumeRoute"),
-                                colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Sunflower, contentColor = BrandColors.Ink)) {
-                                Text("Dalej • " + if (study) next?.title.orEmpty() else stage?.titlePl.orEmpty())
-                            }
-                        }
-                    }
+private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.ScrollState,
+    enter: (LearningStage) -> Unit, back: () -> Unit) {
+    val stages = GameCourseCatalog.allStages
+    val next = stages.find { it.id == p.bookmarks["last"] }
+        ?: stages.firstOrNull { stage -> stage.id !in p.stageStars || Route.modules.getValue(stage.id).any { it.count(p) != it.size } }
+        ?: stages.first()
+    var expanded by rememberSaveable { mutableIntStateOf(StageRules.chapterForStage(next.id)?.order ?: 1) }
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp)) {
+        ModuleTopBar("Trasa wyzwań", "Start", "★ ${StageRules.totalStars(p.stageStars)}/60", onBack = back)
+        Column(Modifier.weight(1f).verticalScroll(scroll).padding(vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Surface(Modifier.fillMaxWidth().testTag("resumeRoute").clickable(role = Role.Button) { enter(next) },
+                color = BrandColors.ForestDark, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Etapy ${StageRules.completedCount(p.stageStars)}/20    •    Materiały ${Route.done(p)}/${Route.total}", color = Color.White, fontSize = 13.sp)
+                    Text("Dalej • ${next.titlePl}  →", fontWeight = FontWeight.Bold, color = BrandColors.Sunflower)
                 }
             }
-
-            // Chapter medals trophy shelf
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Medale rozdziałów",
-                        color = BrandColors.Ink,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Surface(color = BrandColors.YellowTint, shape = RoundedCornerShape(50)) {
-                        Text(
-                            text = "$completedChapters / ${chapters.size}",
-                            color = BrandColors.AmberAccent,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(chapters, key = { it.id }) { chapter ->
-                        val unlocked = StageRules.isChapterCompleted(chapter, progress.stageStars)
-                        val c = colorsForChapter(chapter.accentKey)
-                        Surface(
-                            color = if (unlocked) c.tint else Color(0xFFF3F6F5),
-                            shape = RoundedCornerShape(18.dp),
-                            border = BorderStroke(
-                                width = if (unlocked) 2.dp else 1.dp,
-                                color = if (unlocked) c.border else BrandColors.CardBorder
-                            ),
-                            modifier = Modifier.width(126.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .background(if (unlocked) c.primary else Color(0xFFDDE5E2))
-                                        .border(2.dp, Color.White, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = if (unlocked) chapter.medalEmoji else "🔒",
-                                        fontSize = 20.sp,
-                                        modifier = Modifier.clearAndSetSemantics {}
-                                    )
+            GameCourseCatalog.chapters.forEach { ch ->
+                val colors = colorsForChapter(ch.accentKey)
+                val shown = ch.order == expanded
+                val count = StageRules.completedCount(p.stageStars, ch.stages)
+                Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), color = colors.tint) {
+                    Column {
+                        Row(Modifier.fillMaxWidth().testTag("chapter${ch.order}").clickable(role = Role.Button) {
+                            expanded = if (shown) 0 else ch.order
+                        }.sizeIn(minHeight = 54.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (count == ch.stages.size) ch.medalEmoji else "0${ch.order}", color = colors.dark, fontWeight = FontWeight.Black)
+                            Column(Modifier.weight(1f)) {
+                                Text(ch.titlePl, color = BrandColors.Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                if (count == ch.stages.size) Text(ch.medalTitlePl, color = colors.dark, fontSize = 12.sp)
+                            }
+                            Text("$count/${ch.stages.size}  " + if (shown) "−" else "+", color = colors.dark, fontWeight = FontWeight.Bold)
+                        }
+                        if (shown) ch.stages.forEach { stage ->
+                            val units = Route.modules.getValue(stage.id)
+                            val stars = p.stageStars[stage.id] ?: 0
+                            Row(Modifier.fillMaxWidth().padding(start = 9.dp, end = 9.dp, bottom = 6.dp)
+                                .background(Color.White, RoundedCornerShape(12.dp)).testTag(stage.id)
+                                .clickable(role = Role.Button) { enter(stage) }.sizeIn(minHeight = 50.dp).padding(9.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                val first = units.flatMap { it.cards }.firstOrNull()
+                                if (first?.asset != null) RoadSignSvg(first.asset, first.title, Modifier.size(36.dp))
+                                else Text(if (first?.pose != null) "👮" else if (stage == stages.last()) "🏁" else "🚴", fontSize = 23.sp)
+                                Column(Modifier.weight(1f)) {
+                                    Text(stage.titlePl, color = BrandColors.Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 16.sp)
+                                    Text(if (units.isEmpty()) "Powtórka i finał" else "Materiały • ${units.meter(p)}",
+                                        color = BrandColors.MutedInk, fontSize = 12.sp, lineHeight = 15.sp)
                                 }
-                                Text(
-                                    text = chapter.medalTitlePl,
-                                    color = if (unlocked) c.dark else BrandColors.MutedInk,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2
-                                )
-                                Text(
-                                    text = "Rozdział ${chapter.order}",
-                                    color = BrandColors.MutedInk,
-                                    fontSize = 10.sp
-                                )
+                                Text(if (stars == 0) "›" else "★".repeat(stars), color = colors.dark)
                             }
                         }
                     }
                 }
             }
-
-            if (lockedNotice != null) {
-                InfoBlockCard(
-                    title = "Etap jest jeszcze zamknięty",
-                    body = lockedNotice!!,
-                    accentColor = BrandColors.AmberAccent,
-                    containerColor = BrandColors.YellowTint
-                )
-            }
-
-            // Chapters and winding stage nodes
-            var globalOffset = 0
-            chapters.forEachIndexed { chapterIdx, chapter ->
-                val chColors = colorsForChapter(chapter.accentKey)
-                val chDone = StageRules.completedCount(progress.stageStars, chapter.stages)
-                val chStars = StageRules.totalStars(progress.stageStars, chapter.stages)
-                val chMaxStars = chapter.stages.size * 3
-                val chCompleted = StageRules.isChapterCompleted(chapter, progress.stageStars)
-
-                Surface(
-                    color = chColors.tint,
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.5.dp, chColors.border.copy(alpha = 0.65f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(chColors.primary),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = chapter.medalEmoji,
-                                    fontSize = 20.sp,
-                                    modifier = Modifier.clearAndSetSemantics {}
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "ROZDZIAŁ ${chapter.order}",
-                                    color = chColors.dark,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    letterSpacing = 0.8.sp
-                                )
-                                Text(
-                                    text = chapter.titlePl,
-                                    color = BrandColors.Ink,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                            Surface(color = Color.White, shape = RoundedCornerShape(50)) {
-                                Text(
-                                    text = if (chCompleted) "🏅 $chDone/${chapter.stages.size}" else "★ $chStars/$chMaxStars",
-                                    color = chColors.dark,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            text = chapter.subtitlePl,
-                            color = BrandColors.MutedInk,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        BikeRouteProgressBar(
-                            progress = if (chapter.stages.isEmpty()) 0f else chDone.toFloat() / chapter.stages.size.toFloat(),
-                            milestones = chapter.stages.size
-                        )
-                    }
-                }
-
-                StudyStops(chapter.order, progress, chColors.dark, onStudy)
-                if (chapter == chapters.last()) {
-                    OutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth().testTag("reviewAll")) {
-                        Text("Powtórka • wszystkie ${pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog.questions.size} pytania z lekcji")
-                    }
-                }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(0.dp)
-                ) {
-                    chapter.stages.forEachIndexed { localIdx, stage ->
-                        val globalIdx = globalOffset + localIdx
-                        val status = StageRules.statusFor(globalIdx, stages, progress.stageStars)
-                        val stars = progress.stageStars[stage.id] ?: 0
-                        val isLeftAligned = globalIdx % 2 == 0
-
-                        StagePathNodeRow(
-                            stage = stage,
-                            status = status,
-                            stars = stars,
-                            alignLeft = isLeftAligned,
-                            onClick = {
-                                if (status == StageStatus.LOCKED) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    val prev = stages.getOrNull(globalIdx - 1)
-                                    lockedNotice = if (prev != null) {
-                                        "Zalicz sprawdzian w etapie ${prev.order}: „${prev.titlePl}”, aby otworzyć „${stage.titlePl}”."
-                                    } else {
-                                        "Ten etap nie jest jeszcze dostępny."
-                                    }
-                                } else {
-                                    lockedNotice = null
-                                    onSelectStage(stage)
-                                }
-                            }
-                        )
-
-                        if (localIdx < chapter.stages.lastIndex) {
-                            val nextUnlocked = StageRules.statusFor(globalIdx + 1, stages, progress.stageStars) != StageStatus.LOCKED
-                            StageConnectorPath(
-                                fromLeft = isLeftAligned,
-                                unlocked = nextUnlocked
-                            )
-                        }
-                    }
-                }
-                globalOffset += chapter.stages.size
-
-                if (chapterIdx < chapters.lastIndex) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                }
-            }
-
-            if (completedCount == stages.size && stages.isNotEmpty() && Route.next(progress) == null) {
-                Surface(
-                    color = BrandColors.GreenTint,
-                    shape = RoundedCornerShape(22.dp),
-                    border = BorderStroke(1.5.dp, BrandColors.Forest),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        CelebrationTrophyIllustration(modifier = Modifier.size(64.dp))
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                text = "Brawo! Ukończyłeś całą trasę!",
-                                color = BrandColors.ForestDark,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Text(
-                                text = "Zdobyłeś $completedChapters/${chapters.size} medali i $earnedStars/$maxStars gwiazdek. Możesz poprawić dowolny etap na 3★!",
-                                color = BrandColors.Ink,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
 
 @Composable
-private fun StageConnectorPath(
-    fromLeft: Boolean,
-    unlocked: Boolean
-) {
-    val lineColor = if (unlocked) BrandColors.MintGlow else BrandColors.CardBorder
-    Canvas(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(34.dp)
-    ) {
-        val startX = if (fromLeft) size.width * 0.24f else size.width * 0.76f
-        val endX = if (fromLeft) size.width * 0.76f else size.width * 0.24f
-        val path = Path().apply {
-            moveTo(startX, 0f)
-            cubicTo(
-                startX, size.height * 0.55f,
-                endX, size.height * 0.45f,
-                endX, size.height
-            )
-        }
-        drawPath(
-            path = path,
-            color = lineColor,
-            style = Stroke(
-                width = 6.dp.toPx(),
-                cap = StrokeCap.Round,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 12f), 0f)
-            )
-        )
-    }
-}
-
-@Composable
-private fun StagePathNodeRow(
-    stage: LearningStage,
-    status: StageStatus,
-    stars: Int,
-    alignLeft: Boolean,
-    onClick: () -> Unit
-) {
-    val isUnlocked = status == StageStatus.UNLOCKED
-    val isCompleted = status == StageStatus.COMPLETED
-    val isBoss = stage.kind == StageNodeKind.BOSS
-
-    val pulseTransition = rememberInfiniteTransition(label = "stage_pulse_${stage.id}")
-    val pulseScale by pulseTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.07f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 850),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_scale"
-    )
-
-    val nodeBg = when {
-        isCompleted && isBoss -> BrandColors.Sunflower
-        isCompleted -> BrandColors.Forest
-        isUnlocked && isBoss -> BrandColors.CoralAccent
-        isUnlocked -> BrandColors.MintGlow
-        else -> Color(0xFFDDE6E3)
-    }
-    val nodeBorder = when {
-        isCompleted && isBoss -> BrandColors.AmberAccent
-        isCompleted -> BrandColors.ForestDark
-        isUnlocked -> BrandColors.Sunflower
-        else -> Color(0xFFC3D0CC)
-    }
-    val cardBg = when {
-        isCompleted -> BrandColors.GreenTint
-        isUnlocked -> BrandColors.White
-        else -> Color(0xFFF1F5F4)
-    }
-    val cardBorder = when {
-        isCompleted -> BrandColors.Forest.copy(alpha = 0.45f)
-        isUnlocked -> BrandColors.Forest
-        else -> BrandColors.CardBorder
-    }
-
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = cardBg),
-        border = BorderStroke(if (isUnlocked) 2.dp else 1.5.dp, cardBorder),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                role = Role.Button,
-                onClickLabel = if (status == StageStatus.LOCKED) {
-                    "Etap zablokowany: ${stage.titlePl}"
-                } else {
-                    "Rozpocznij etap ${stage.order}: ${stage.titlePl}"
-                },
-                onClick = onClick
-            )
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            val circleNode = @Composable {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(62.dp)
-                            .scale(if (isUnlocked) pulseScale else 1f)
-                            .clip(CircleShape)
-                            .background(nodeBg)
-                            .border(3.dp, nodeBorder, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = when {
-                                status == StageStatus.LOCKED -> "🔒"
-                                isCompleted && isBoss -> "🏆"
-                                isCompleted -> "✓"
-                                isBoss -> "🚦"
-                                else -> "${stage.order}"
-                            },
-                            color = if (isCompleted && isBoss) BrandColors.Ink else BrandColors.White,
-                            fontSize = if (status == StageStatus.LOCKED || isBoss) 24.sp else 26.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.clearAndSetSemantics {}
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        for (s in 1..3) {
-                            Text(
-                                text = "★",
-                                fontSize = 13.sp,
-                                color = if (s <= stars) Color(0xFFFFB703) else Color(0xFFCAD5D1),
-                                modifier = Modifier.clearAndSetSemantics {}
-                            )
-                        }
-                    }
+private fun StageLobby(stage: LearningStage, units: List<Stop>, p: LearningProgress, accessible: Boolean,
+    open: (Stop) -> Unit, practice: (Boolean) -> Unit, review: () -> Unit, back: () -> Unit) {
+    val color = colorsForChapter(StageRules.chapterForStage(stage.id)!!.accentKey)
+    val pending = p.bookmarks["unit.${stage.id}"]
+    val next = units.find { it.id == pending } ?: units.firstOrNull { it.count(p) < it.size }
+    val resumePractice = p.bookmarks.containsKey(stage.id)
+    val run = accessible && (next == null || (pending == "practice" && resumePractice))
+    Column(Modifier.fillMaxSize().padding(12.dp)) {
+        ModuleTopBar("Etap ${stage.order}", "← Mapa", "★ ${p.stageStars[stage.id] ?: 0}/3", onBack = back)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Column(Modifier.fillMaxWidth().background(color.tint, RoundedCornerShape(20.dp)).padding(15.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(stage.titlePl, fontWeight = FontWeight.Black, fontSize = 21.sp, color = color.dark)
+                if (units.isNotEmpty()) Text("Opanowane materiały • ${units.meter(p)}", color = BrandColors.Ink)
+                if (run || next != null) Button({
+                    if (run) practice(false) else next?.let(open)
+                }, Modifier.fillMaxWidth().testTag("continueStage"), colors = ButtonDefaults.buttonColors(containerColor = color.dark)) {
+                    Text(if (run) "Dalej • ćwiczenia i sprawdzian" else "Dalej • ${next?.title}")
                 }
             }
-
-            val textBlock = @Composable { modifier: Modifier ->
-                Column(
-                    modifier = modifier,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            color = when {
-                                isBoss && status != StageStatus.LOCKED -> BrandColors.CoralTint
-                                isUnlocked -> BrandColors.YellowTint
-                                isCompleted -> BrandColors.White
-                                else -> Color(0xFFE3EAE8)
-                            },
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text(
-                                text = stage.badgeLabelPl,
-                                color = when {
-                                    isBoss && status != StageStatus.LOCKED -> BrandColors.CoralAccent
-                                    isUnlocked -> BrandColors.AmberAccent
-                                    isCompleted -> BrandColors.Forest
-                                    else -> BrandColors.MutedInk
-                                },
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                        Text(
-                            text = "~${stage.estimatedMinutes} min",
-                            color = BrandColors.MutedInk,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                    Text(
-                        text = stage.titlePl,
-                        color = if (status == StageStatus.LOCKED) BrandColors.MutedInk else BrandColors.Ink,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = stage.subtitlePl,
-                        color = BrandColors.MutedInk,
-                        style = MaterialTheme.typography.bodySmall,
-                        lineHeight = 18.sp
-                    )
-                    Text(
-                        text = when (status) {
-                            StageStatus.LOCKED -> "Najpierw ukończ etap ${stage.order - 1}"
-                            StageStatus.UNLOCKED -> "Dotknij, aby zacząć →"
-                            StageStatus.COMPLETED -> "Ukończono • dotknij, aby powtórzyć"
-                        },
-                        color = when (status) {
-                            StageStatus.LOCKED -> BrandColors.MutedInk
-                            StageStatus.UNLOCKED -> BrandColors.Forest
-                            StageStatus.COMPLETED -> BrandColors.ForestDark
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+            units.forEachIndexed { index, unit ->
+                Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(15.dp))
+                    .testTag(unit.id).clickable(role = Role.Button) { open(unit) }.sizeIn(minHeight = 58.dp).padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val first = unit.cards.firstOrNull()
+                    if (first?.asset != null) RoadSignSvg(first.asset, first.title, Modifier.size(42.dp))
+                    else Text(if (unit.lesson != null) "📖" else if (first?.pose != null) "👮" else "🚲", fontSize = 22.sp)
+                    Text("${index+1}. ${unit.title}", Modifier.weight(1f), color = BrandColors.Ink, fontWeight = FontWeight.SemiBold)
+                    Text(if (unit.count(p) == unit.size) "✓" else "${unit.count(p)}/${unit.size}", color = color.dark)
                 }
             }
-
-            if (alignLeft) {
-                circleNode()
-                textBlock(Modifier.weight(1f))
-            } else {
-                textBlock(Modifier.weight(1f))
-                circleNode()
+            if (stage == GameCourseCatalog.allStages.last()) {
+                OutlinedButton(review, Modifier.fillMaxWidth().testTag("reviewAll")) { Text("Powtórka • 23 pytania z lekcji") }
+            }
+            if (!accessible) Text("Możesz już się uczyć. Żeby zdobyć gwiazdki, zalicz poprzedni etap.", color = BrandColors.Ink)
+            else {
+                OutlinedButton({ practice(false) }, Modifier.fillMaxWidth().testTag("practice")) {
+                    Text(if (resumePractice) "Wznów ćwiczenia" else "Ćwiczenia i sprawdzian ★")
+                }
+                if (resumePractice) OutlinedButton({ practice(true) }, Modifier.fillMaxWidth()) { Text("Ćwicz od początku") }
             }
         }
     }
@@ -820,6 +354,8 @@ private data class RecordedStepAnswer(
 @Composable
 private fun StageRunnerView(
     key: String,
+    resume: String,
+    store: (String) -> Unit,
     stage: LearningStage,
     chapterMedalTitle: String?,
     chapterMedalEmoji: String?,
@@ -834,25 +370,53 @@ private fun StageRunnerView(
     onExitToMap: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val initialQueue = remember(key) {
-        val base = if (checkpointOnly) stage.checkpointSteps else stage.steps
-        base.map { QueuedStep(it, isRetry = false) }
+    val snapshot = remember(key) { runCatching { org.json.JSONObject(resume) }.getOrNull() }
+    val only = snapshot?.optBoolean("only") ?: checkpointOnly
+    val base = if (only) stage.checkpointSteps else stage.steps
+    var queue by remember(key) {
+        val retries = snapshot?.optJSONArray("retry")
+        mutableStateOf(base.map { QueuedStep(it) } + List(retries?.length() ?: 0) { i ->
+            base.getOrNull(retries!!.optInt(i, -1))?.let { QueuedStep(it, true) }
+        }.filterNotNull())
     }
-
-    var queue by remember(key) { mutableStateOf(initialQueue) }
-    var queueIndex by remember(key) { mutableIntStateOf(0) }
-    var finished by remember(key) { mutableStateOf(false) }
-    var outcomeSummary by remember(key) { mutableStateOf<StageOutcomeSummary?>(null) }
-
-    var checkpointFirstTryCorrect by remember(key) { mutableIntStateOf(0) }
-    var currentStreak by remember(key) { mutableIntStateOf(0) }
-    var bestStreak by remember(key) { mutableIntStateOf(0) }
-    var showedCheckpointIntro by remember(key) { mutableStateOf(checkpointOnly) }
-    var showingCheckpointIntroCard by remember(key) { mutableStateOf(false) }
-
-    // Preserved per-step answer state so navigating back restores previous answers without double-scoring
-    var stepAnswers by remember(key) { mutableStateOf<Map<Int, RecordedStepAnswer>>(emptyMap()) }
-    var gradedIndices by remember(key) { mutableStateOf<Set<Int>>(emptySet()) }
+    var queueIndex by remember(key) { mutableIntStateOf((snapshot?.optInt("i") ?: 0).coerceIn(queue.indices)) }
+    var finished by rememberSaveable(key) { mutableStateOf(false) }
+    var checkpointFirstTryCorrect by rememberSaveable(key) { mutableIntStateOf(snapshot?.optInt("score") ?: 0) }
+    var outcomeSummary by remember(key) {
+        mutableStateOf(if (finished) StageRules.evaluateCheck(checkpointFirstTryCorrect, stage.checkpointCount) else null)
+    }
+    var currentStreak by remember(key) { mutableIntStateOf(snapshot?.optInt("streak") ?: 0) }
+    var bestStreak by rememberSaveable(key) { mutableIntStateOf(snapshot?.optInt("best") ?: 0) }
+    var showedCheckpointIntro by remember(key) { mutableStateOf(snapshot?.optBoolean("intro") ?: only) }
+    var showingCheckpointIntroCard by remember(key) { mutableStateOf(snapshot?.optBoolean("show") ?: false) }
+    var stepAnswers by remember(key) {
+        mutableStateOf(buildMap<Int, RecordedStepAnswer> {
+            queue.indices.forEach { index ->
+                val data = snapshot?.optJSONObject(index.toString()) ?: return@forEach
+                put(index, RecordedStepAnswer(data.optString("choice").takeIf { it.isNotEmpty() },
+                    data.optString("bool").toBooleanStrictOrNull(), data.optString("sign").takeIf { it.isNotEmpty() },
+                    data.optBoolean("submitted"), data.optBoolean("correct"), data.optBoolean("stop"),
+                    data.optInt("phases"), data.optBoolean("error"), data.optString("feedback").takeIf { it.isNotEmpty() },
+                    data.optBoolean("feedbackError")))
+            }
+        })
+    }
+    var gradedIndices by remember(key) { mutableStateOf(stepAnswers.filterValues { it.submitted }.keys.toSet()) }
+    val serialized = if (finished) "" else org.json.JSONObject().apply {
+        put("i", queueIndex).put("only", only).put("score", checkpointFirstTryCorrect)
+        put("streak", currentStreak).put("best", bestStreak)
+        put("intro", showedCheckpointIntro).put("show", showingCheckpointIntroCard)
+        put("retry", org.json.JSONArray(queue.filter { it.isRetry }.map { base.indexOf(it.step) }))
+        stepAnswers.forEach { (i, a) ->
+            put(i.toString(), org.json.JSONObject().apply {
+                put("choice", a.selectedChoiceId).put("bool", a.selectedTrueFalse).put("sign", a.selectedSignId)
+                put("submitted", a.submitted).put("correct", a.isCorrect).put("stop", a.cyclistStoppedAtLine)
+                put("phases", a.clearedPhaseCount).put("error", a.hadIntersectionError)
+                put("feedback", a.intersectionFeedback).put("feedbackError", a.intersectionFeedbackIsError)
+            })
+        }
+    }.toString()
+    androidx.compose.runtime.LaunchedEffect(key, serialized) { store(serialized) }
 
     // Transient intersection animation/hint state
     var wrongAttemptTick by remember(key, queueIndex) { mutableIntStateOf(0) }

@@ -15,33 +15,7 @@ internal fun loadPlates(assets: AssetManager): Map<String, Bitmap> {
         val canvas = Canvas(image)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         when (code) {
-            "S-1-green", "S-1-red" -> {
-                p.color = Color.rgb(25,41,55)
-                canvas.drawRoundRect(76f,0f,180f,256f,22f,22f,p)
-                for (i in 0..2) {
-                    p.color = when {
-                        i == 0 && code == "S-1-red" -> Color.rgb(255,60,55)
-                        i == 2 && code == "S-1-green" -> Color.rgb(53,255,124)
-                        else -> Color.rgb(58,74,89)
-                    }
-                    canvas.drawCircle(128f,45f+83*i,32f,p)
-                }
-            }
-            "S-2" -> {
-                p.color = Color.rgb(28,45,56)
-                canvas.drawRoundRect(45f,0f,148f,256f,22f,22f,p)
-                canvas.drawRoundRect(125f,170f,232f,255f,17f,17f,p)
-                for (i in 0..2) {
-                    p.color = if (i==0) Color.rgb(255,60,55) else Color.rgb(62,78,87)
-                    canvas.drawCircle(96f,45f+83*i,32f,p)
-                }
-                p.color = Color.rgb(77,255,124)
-                p.strokeWidth = 12f
-                p.strokeCap = Paint.Cap.ROUND
-                canvas.drawLine(154f,212f,214f,212f,p)
-                canvas.drawLine(190f,188f,214f,212f,p)
-                canvas.drawLine(190f,236f,214f,212f,p)
-            }
+            "S-1-green", "S-1-red", "S-2" -> pl.rowerowymistrz.app.ui.components.drawSignalHead(canvas, code)
             "T-6a", "T-6a-left" -> {
                 if (code.endsWith("left")) canvas.scale(-1f,1f,128f,128f)
                 canvas.drawRoundRect(0f,0f,256f,256f,14f,14f,p)

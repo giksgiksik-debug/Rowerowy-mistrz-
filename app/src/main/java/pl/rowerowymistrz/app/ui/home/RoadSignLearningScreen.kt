@@ -95,15 +95,19 @@ fun RoadSignLearningScreen(
     onMaster: (String) -> Unit = {},
     onQuizCompleted: (score: Int, total: Int, correctIds: Set<String>, missedIds: Set<String>) -> Unit = { _, _, _, _ -> },
     reviewAll: Boolean = false,
+    save: (String, String) -> Unit = { _, _ -> },
     onBack: () -> Unit
 ) {
     val catalog = RoadSignLearningCatalog.catalog
     val rulesById = remember(catalog) { catalog.rules.associateBy { it.id } }
     val sourcesById = remember(catalog) { catalog.sources.associateBy { it.id } }
 
+    val keyId = lessonId ?: if (reviewAll) "revision" else ""
+    val saved = remember(keyId) { progress.bookmarks[keyId]?.split("|") }
+    fun entries(i: Int) = saved?.getOrNull(i)?.split(",")?.filter { it.isNotBlank() }?.toSet().orEmpty()
     var poseIndex by rememberSaveable { mutableIntStateOf(0) }
     var page by rememberSaveable { mutableStateOf(when {
-        reviewAll -> LearningPage.QUIZ
+        reviewAll || saved != null -> LearningPage.QUIZ
         lessonId == null -> LearningPage.HOME
         else -> LearningPage.LESSON
     }) }
@@ -112,12 +116,17 @@ fun RoadSignLearningScreen(
     var selectedFilter by rememberSaveable { mutableStateOf("ALL") }
     var searchQuery by rememberSaveable { mutableStateOf("") }
 
-    var questionIndex by rememberSaveable { mutableIntStateOf(0) }
-    var selectedOptionIds by rememberSaveable { mutableStateOf(emptySet<String>()) }
-    var answerSubmitted by rememberSaveable { mutableStateOf(false) }
-    var score by rememberSaveable { mutableIntStateOf(0) }
-    var correctIdsInRun by rememberSaveable { mutableStateOf(emptySet<String>()) }
-    var missedIdsInRun by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    var questionIndex by rememberSaveable { mutableIntStateOf(saved?.firstOrNull()?.toIntOrNull() ?: 0) }
+    var selectedOptionIds by rememberSaveable { mutableStateOf(entries(1)) }
+    var answerSubmitted by rememberSaveable { mutableStateOf(saved?.getOrNull(2) == "true") }
+    var score by rememberSaveable { mutableIntStateOf(entries(3).size) }
+    var correctIdsInRun by rememberSaveable { mutableStateOf(entries(3)) }
+    var missedIdsInRun by rememberSaveable { mutableStateOf(entries(4)) }
+    if (keyId.isNotBlank()) {
+        val state = if (page == LearningPage.QUIZ) listOf(questionIndex, selectedOptionIds.joinToString(","), answerSubmitted,
+            correctIdsInRun.joinToString(","), missedIdsInRun.joinToString(",")).joinToString("|") else ""
+        androidx.compose.runtime.LaunchedEffect(keyId, state) { save(keyId, state) }
+    }
 
     val selectedLesson = catalog.lessons.firstOrNull { it.id == lessonId }
     val selectedSign = catalog.signs.firstOrNull { it.id == selectedSignId }
@@ -555,7 +564,7 @@ fun RoadSignLearningScreen(
             LearningPage.QUIZ -> {
                 if (currentQuestion == null) {
                     Text("W tym zestawie nie ma pytań.", color = BrandColors.Ink)
-                    OutlinedButton(onClick = onBack) { Text("Wróć do mapy") }
+                    OutlinedButton(onClick = onBack) { Text("Wróć do etapu") }
                 } else {
                     key(questionIndex) { SignQuizContent(
                         question = currentQuestion,
@@ -899,16 +908,12 @@ private fun AuxiliaryElementCard(element: AuxiliaryTrafficElement) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
                 RoadSignSvg(
                     assetKey = element.imageAssetKey,
                     contentDescription = "${element.kind.labelPl} ${element.code}: ${element.namePl}",
-                    modifier = Modifier.size(112.dp)
+                    modifier = Modifier.fillMaxWidth().height(170.dp).testTag("road.${element.code}")
                 )
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = "${element.code} • ${element.kind.labelPl}",
                         color = BrandColors.Forest,
@@ -926,7 +931,6 @@ private fun AuxiliaryElementCard(element: AuxiliaryTrafficElement) {
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
-            }
             Text(element.explanationPl, color = BrandColors.Ink, style = MaterialTheme.typography.bodyMedium)
             Surface(color = BrandColors.GreenTint, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Text(

@@ -154,7 +154,15 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
             CHOPPER, BMX -> 94 + hy
             else -> 88
         }
-        tube(269+hx, forkY, front, 146, if (style == FAT) 12 else 7)
+        if (style == CITY || style == null) {
+            val blade = Path().apply {
+                moveTo(269f, forkY.toFloat())
+                cubicTo(281f, 119f, 289f, 141f, front.toFloat(), 146f)
+            }
+            if (frame != ghost) c.drawPath(blade, pen(ink, 11))
+            c.drawPath(blade, pen(frame, 8))
+            if (frame != ghost) c.drawPath(blade, pen(0x70FFFFFF, 2))
+        } else tube(269+hx, forkY, front, 146, if (style == FAT) 12 else 7)
         tube(260+hx, 61+hy, 269+hx, forkY, 10)
         when (style) {
             BMX -> {
@@ -199,13 +207,18 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
             }
             else -> {
                 val step = Path().apply {
-                    moveTo(178f, 136f)
-                    cubicTo(226f, 143f, 241f, 102f, 265f, 78f)
-                }
-                if (frame != ghost) c.drawPath(step, pen(ink, 15))
-                c.drawPath(step, pen(frame, 12))
-                if (frame != ghost) c.drawPath(step, pen(0x60FFFFFF, 3))
-                tube(186, 153, 268, 87, 4)
+                moveTo(185f, 150f)
+                cubicTo(225f, 150f, 232f, 117f, 264f, 73f)
+            }
+            if (frame != ghost) c.drawPath(step, pen(ink, 17))
+            c.drawPath(step, pen(frame, 14))
+            if (frame != ghost) {
+                c.save()
+                c.translate(-1f,-3f)
+                c.drawPath(step, pen(0x70FFFFFF, 3))
+                c.restore()
+                line(ink, 3, 145, 74, 156, 69)
+            }
             }
         }
         if (frame != ghost) {
@@ -224,8 +237,24 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
             return
         }
         val grip = GRIP in bike.values
-        line(ink, 2, rear, 139, 186, 137)
-        line(ink, 2, rear, 153, 186, 169)
+        if (style == CITY) {
+            val cover = Path().apply {
+                moveTo(rear.toFloat(), 138f)
+                lineTo(184f, 134f)
+                cubicTo(212f, 133f, 214f, 171f, 186f, 172f)
+                lineTo(rear.toFloat(), 154f)
+                quadTo(rear-13f,146f,rear.toFloat(),138f)
+                close()
+            }
+            c.drawPath(cover, pen(ink, 4))
+            c.drawPath(cover, pen(accent))
+            line(0x70FFFFFF, 2, rear+4, 141, 181, 138)
+            line(ink, 3, rear+16, 148, 157, 151)
+            disc(rear,146,5,ink)
+        } else {
+            line(ink, 2, rear, 139, 186, 137)
+            line(ink, 2, rear, 153, 186, 169)
+        }
         disc(186, 153, 17, ink)
         disc(186, 153, 12, steel, 2)
         line(ink, 6, 167, 134, 205, 172)

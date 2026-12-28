@@ -80,6 +80,10 @@ internal fun RoadSignSvg(
     plateColor: Color = BrandColors.SignPlateBg,
     contentPadding: Dp = 6.dp
 ) {
+    if (assetKey != null && (assetKey.startsWith("road_signs/signals/") || assetKey.startsWith("road_signs/markings/"))) {
+        RoadPlate(assetKey.substringAfterLast('/').substringBefore('.').replace('_','-').uppercase(), contentDescription, modifier)
+        return
+    }
     if (assetKey == null) {
         SignImageFallback(
             message = "Grafika w weryfikacji",

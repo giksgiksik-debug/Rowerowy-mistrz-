@@ -19,7 +19,8 @@ data class LearningProgress(
     val quizAttempts: List<QuizAttempt> = emptyList(),
     val stageStars: Map<String, Int> = emptyMap(),
     val bikeParts: Set<String> = emptySet(),
-    val masteredCards: Set<String> = emptySet()
+    val masteredCards: Set<String> = emptySet(),
+    val bookmarks: Map<String, String> = emptyMap()
 ) {
     val bestTestPercentage: Int?
         get() = quizAttempts.maxOfOrNull { it.percentage }
@@ -29,7 +30,7 @@ data class LearningProgress(
             learnedSignIds.isNotEmpty() ||
             completedScenarioIds.isNotEmpty() ||
             quizAttempts.isNotEmpty() ||
-            stageStars.isNotEmpty() || masteredCards.isNotEmpty()
+            stageStars.isNotEmpty() || masteredCards.isNotEmpty() || bookmarks.isNotEmpty()
 
     companion object {
         const val CURRENT_SCHEMA_VERSION = 1
@@ -55,6 +56,9 @@ object LearningProgressCodec {
         if (progress.stageStars.isNotEmpty()) {
             sb.append("stages=").append(encodeStageStars(progress.stageStars)).append('\n')
         }
+        progress.bookmarks.forEach { (id, value) ->
+            sb.append("resume=").append(escapeToken(id)).append('|').append(escapeToken(value)).append('\n')
+        }
         if (progress.masteredCards.isNotEmpty()) sb.append("cards=").append(encodeSet(progress.masteredCards)).append('\n')
         if (progress.bikeParts.isNotEmpty()) sb.append("bike=").append(encodeSet(progress.bikeParts)).append('\n')
         progress.quizAttempts.takeLast(50).forEach { attempt ->
@@ -77,6 +81,7 @@ object LearningProgressCodec {
         var signs = emptySet<String>()
         var scenarios = emptySet<String>()
         var missed = emptySet<String>()
+        val bookmarks = mutableMapOf<String, String>()
         var cards = emptySet<String>()
         var bikeParts = emptySet<String>()
         var stageStars = emptyMap<String, Int>()
@@ -94,6 +99,9 @@ object LearningProgressCodec {
                 "signs" -> signs = decodeSet(value)
                 "scenarios" -> scenarios = decodeSet(value)
                 "missed" -> missed = decodeSet(value)
+                "resume" -> if ('|' in value) {
+                    bookmarks[unescapeToken(value.substringBefore('|'))] = unescapeToken(value.substringAfter('|'))
+                }
                 "cards" -> cards = decodeSet(value)
                 "bike" -> bikeParts = decodeSet(value)
                 "stages" -> stageStars = decodeStageStars(value)
@@ -120,6 +128,7 @@ object LearningProgressCodec {
             missedQuestionIds = missed,
             quizAttempts = attempts,
             stageStars = stageStars,
+            bookmarks = bookmarks,
             masteredCards = cards,
             bikeParts = bikeParts
         )

@@ -15,9 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -34,13 +32,11 @@ import androidx.compose.ui.unit.sp
 import pl.rowerowymistrz.app.R
 import pl.rowerowymistrz.app.domain.education.GameCourseCatalog
 import pl.rowerowymistrz.app.domain.education.RiderMission
-import pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
 import pl.rowerowymistrz.app.domain.education.StageRules
 import pl.rowerowymistrz.app.domain.progress.Garage
 import pl.rowerowymistrz.app.domain.progress.LearningProgress
 import pl.rowerowymistrz.app.domain.progress.Part
 import pl.rowerowymistrz.app.ui.components.CelebrationTrophyIllustration
-import pl.rowerowymistrz.app.ui.garage.Bicycle
 import pl.rowerowymistrz.app.ui.theme.BrandColors
 
 private val ink = Color(0xff133749)
@@ -99,14 +95,14 @@ internal fun Dashboard(
                     progress.bestTestPercentage?.let { "Rekord $it%" } ?: "Sprawdź się",
                     Color(0xffFDF1CD), R.drawable.module_practice_test_3d, .65f, .74f) { module(StudyModule.PRACTICE_TEST) },
                 Tile("garage", "Garaż rowerowy", "${workshop.unlocked.size}/${Part.entries.size} części",
-                    Color(0xffE9E3FF), null, 1f, 1f, garage)
+                    Color(0xffE9E3FF), R.drawable.module_garage, .94f, .68f, garage)
             )
             Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
                 entries.chunked(if (single) 1 else 2).forEach { pair ->
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(gap)) {
                         pair.forEach { tile ->
-                            TrainingTile(tile, workshop, art, label, large, Modifier.weight(1f).fillMaxHeight())
+                            TrainingTile(tile, art, label, large, Modifier.weight(1f).fillMaxHeight())
                         }
                     }
                 }
@@ -170,24 +166,19 @@ private fun CourseTile(progress: LearningProgress, height: Dp, large: Boolean, s
     BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = height).clip(shape)
         .background(pine).testTag("course").clickable(role = Role.Button, onClick = open)) {
         val stacked = (split && height > maxWidth * 1.18f) || scale > 1.24f
-        val size = when { large -> 28; maxWidth < 260.dp -> 16; split || height < 145.dp -> 18; else -> 21 }
+        val size = when { large -> 28; maxWidth < 260.dp -> 16; split || height < 145.dp -> 16; else -> 18 }
         val picture = if (stacked) maxWidth * .746f else 0.dp
-        val align = if (stacked || maxWidth * .65f < height * 1.34f) Alignment.Center else Alignment.CenterEnd
-        Box(Modifier.matchParentSize(), contentAlignment = Alignment.TopEnd) {
+        Box(Modifier.matchParentSize(), contentAlignment = if (stacked) Alignment.TopCenter else Alignment.CenterEnd) {
             val region = if (stacked) Modifier.fillMaxWidth().height(picture)
-                else Modifier.fillMaxHeight().fillMaxWidth(.65f)
-            Box(region.background(Color(0xff1AA394))) {
+                else Modifier.fillMaxHeight().fillMaxWidth(.56f)
+            Box(region.clip(RoundedCornerShape(22.dp)).background(Color(0xff18A08E))) {
                 Image(painterResource(R.drawable.hero_cyclist_3d), null, Modifier.fillMaxSize(),
-                    contentScale = if (stacked) ContentScale.Crop else ContentScale.FillHeight,
-                    alignment = align)
-                Box(Modifier.fillMaxSize().background(
-                    if (stacked) Brush.verticalGradient(.68f to Color.Transparent, 1f to pine)
-                    else Brush.horizontalGradient(.12f to pine, .46f to Color.Transparent)))
+                    contentScale = ContentScale.Fit)
             }
         }
         val inset = if (large) 22.dp else 12.dp
         Column(Modifier.align(Alignment.CenterStart)
-            .fillMaxWidth(if (stacked) 1f else .57f)
+            .fillMaxWidth(if (stacked) 1f else .44f)
             .padding(start = inset, top = inset + picture, bottom = inset),
             verticalArrangement = Arrangement.spacedBy(if (large) 10.dp else 5.dp)) {
             Text(GameCourseCatalog.COURSE_TITLE, fontSize = size.sp, lineHeight = (size+2).sp,
@@ -211,36 +202,16 @@ private fun CourseTile(progress: LearningProgress, height: Dp, large: Boolean, s
 
 private data class Tile(
     val id: String, val title: String, val status: String, val tint: Color,
-    val drawable: Int?, val subjectWidth: Float, val subjectHeight: Float, val open: () -> Unit
+    val drawable: Int, val subjectWidth: Float, val subjectHeight: Float, val open: () -> Unit
 )
 
 @Composable
-private fun TrainingTile(tile: Tile, garage: Garage, art: Dp, label: Int, large: Boolean, modifier: Modifier) {
+private fun TrainingTile(tile: Tile, art: Dp, label: Int, large: Boolean, modifier: Modifier) {
     Column(modifier.clip(shape).background(tile.tint).testTag(tile.id)
         .clickable(role = Role.Button, onClick = tile.open)
         .padding(bottom = if (large) 18.dp else 9.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(art).clip(RoundedCornerShape(0.dp))) {
-            if (tile.drawable == null) {
-                val model = if (garage.bike.isEmpty()) Part.entries.take(5).associateBy { it.slot } else garage.bike
-                Canvas(Modifier.fillMaxSize()) {
-                    val unit = size.minDimension / 100f
-                    val shine = Color(0xff866FC6)
-                    for ((x,y) in listOf(.14f to .19f, .88f to .21f)) {
-                        translate(size.width*x, size.height*y) {
-                            val r = unit * if (x < .5f) 8 else 5
-                            drawPath(Path().apply {
-                                moveTo(0f, -r)
-                                quadraticTo(0f, 0f, r, 0f)
-                                quadraticTo(0f, 0f, 0f, r)
-                                quadraticTo(0f, 0f, -r, 0f)
-                                quadraticTo(0f, 0f, 0f, -r)
-                            }, shine)
-                        }
-                    }
-                }
-                Bicycle(model, Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp))
-            } else {
                 val painter = painterResource(tile.drawable)
                 // Frame the subject, accounting for the individual image's built-in margins.
                 Canvas(Modifier.fillMaxSize()) {
@@ -249,7 +220,6 @@ private fun TrainingTile(tile: Tile, garage: Garage, art: Dp, label: Int, large:
                         with(painter) { draw(androidx.compose.ui.geometry.Size(side, side)) }
                     }
                 }
-            }
         }
         Text(tile.title, color = ink, fontWeight = FontWeight.ExtraBold, fontSize = label.sp,
             lineHeight = (label+3).sp, textAlign = TextAlign.Center)

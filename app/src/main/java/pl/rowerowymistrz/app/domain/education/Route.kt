@@ -74,7 +74,7 @@ internal object Route {
     val hands = listOf("lewo", "prawo").map { direction ->
         val left = direction == "lewo"
         CardTask(if (left) "hand.left" else "hand.right", "Skręt w $direction",
-            "Spójrz za siebie. Na rowerze bez kierunkowskazów wcześnie i wyraźnie wyciągnij " +
+            "Przy skręcie lub zmianie pasa spójrz za siebie. Na rowerze bez kierunkowskazów wcześnie i wyraźnie wyciągnij " +
                 (if (left) "lewą" else "prawą") + " rękę. Sprawdź drogę jeszcze raz, ustąp, gdy trzeba. Po manewrze przestań sygnalizować. Gest nie daje pierwszeństwa.",
             "Art. 22 ust. 5 i 5a PoRD", "Jedziesz za tym rowerzystą. Dokąd chce skręcić?",
             "W $direction", listOf(if (left) "W prawo" else "W lewo", "Nie sygnalizuje skrętu"))
@@ -120,38 +120,67 @@ internal object Route {
             "Ministerstwo Zdrowia • pierwsza pomoc", "Dorosły nie reaguje i nie oddycha prawidłowo. Jesteś już na linii 112. Co robisz?", "Zaczynam uciski według wskazówek", listOf("Podaję wodę", "Czekam bez działania"))
     )
 
-    private fun chapter(code: String) = when {
-        code in setOf("A-9","A-10") || code.first() in "GT" -> 4
-        code in setOf("A-8","A-21","A-29","C-12") -> 5
-        code.startsWith("C-13") || code.startsWith("C-16") || code.first() in "REF" -> 2
-        code.first() == 'A' || code in setOf("B-20","D-1","D-2","D-6","D-6a","D-6b") -> 1
-        else -> 3
-    }
+    // Keys are the permanent stage IDs. A topic can have several short decks.
+    private val byStage = linkedMapOf(
+        "stage.1.warnings" to "A-1 A-2 A-3 A-4 A-11 A-11a A-14 A-15 A-22 A-23 A-30",
+        "stage.1.crossings" to "A-16 A-17 A-24 D-6 D-6a D-6b",
+        "stage.1.priority" to "A-7 B-20 D-1 D-2 D-5 B-31",
+        "stage.1.boss_intersections" to "A-6a A-6b A-6c",
+        "stage.2.ddr" to "C-13 C-13a F-23 F-24",
+        "stage.2.shared_split" to "C-16 C-16a",
+        "stage.2.routes_r" to "R-1 R-1a R-1b R-3 R-4 R-4a R-4b R-4c R-4d R-4e E-1c",
+        "stage.3.prohibitions" to "B-1 B-2 B-9 B-21 B-22 B-23 B-33 B-34 B-35 B-36 B-41",
+        "stage.3.orders" to "C-1 C-2 C-3 C-4 C-5 C-6 C-7 C-8 C-9 C-10 C-11 D-3 D-4a D-4b",
+        "stage.3.zones" to "B-43 B-44 D-18 D-40 D-41 D-42 D-43 D-46 D-47 D-52 D-53",
+        "stage.4.railway" to "A-9 A-10 G-1a G-1b G-1c G-3 G-4 T-7",
+        "stage.4.plates" to "T-1 T-2 T-3 T-22 T-27",
+        "stage.4.boss_bent" to "T-6a T-6b",
+        "stage.5.equal_pair" to "A-5",
+        "stage.5.three_vehicles" to "",
+        "stage.5.roundabout" to "A-8 C-12",
+        "stage.5.lights_tram" to "A-21 A-29",
+        "stage.6.age_sidewalk" to "",
+        "stage.6.equipment_helmet" to "",
+        "stage.6.final_exam" to ""
+    )
 
-    val stops = buildList<Stop> {
-        for (n in 1..6) {
-            catalog.lessons.filter { (if (it.order == 5) 6 else it.order) == n }.forEach {
-                add(Stop(it.id, n, it.titlePl, lesson = it))
+    val modules = byStage.mapValues { (id, codes) ->
+        val n = id.split('.')[1].toInt()
+        buildList<Stop> {
+            fun deck(key: String, title: String, items: List<CardTask>) {
+                add(Stop(key, n, title, items))
             }
-            catalog.signs.filter { chapter(it.code) == n }.groupBy { it.category }.forEach { (category, group) ->
-                group.chunked(5).forEach { batch ->
-                    val codes = batch.map { it.code.substringBefore(" +") }.distinct()
-                    val label = if (codes.size <= 2) codes.joinToString(" • ") else "${codes.first()} … ${codes.last()}"
-                    add(Stop("pack." + batch.first().id, n, category.labelPl.substringBefore(" (") + " • " + label, batch.map(::sign)))
-                }
+            val lessonNo = listOf("warnings", "ddr", "prohibitions", "railway", "age_sidewalk")
+                .indexOf(id.substringAfterLast('.')) + 1
+            if (lessonNo > 0) {
+                val lesson = catalog.lessons.single { it.order == lessonNo }
+                add(Stop(lesson.id, n, lesson.titlePl, lesson = lesson))
             }
-            when (n) {
-                1 -> add(Stop("markings", n, "Na jezdni • znaki poziome", signals.filter { it.id.startsWith("pl.aux.p") }))
-                2 -> add(Stop("hands", n, "Skręty • gesty rowerzysty", hands))
-                5 -> {
-                    add(Stop("lights", n, "Światła i pierwszeństwo", signals.filter { it.id.startsWith("pl.aux.s") } + priority))
-                    add(Stop("officer", n, "Policjant • postawy", police.take(5)))
-                    add(Stop("orders", n, "Policjant • polecenia", police.drop(5)))
+            val signs = catalog.signs.filter {
+                it.code in codes.split(' ') || (id.endsWith(".shared_split") && it.code.startsWith("C-13 +"))
+            }
+            signs.chunked(5).forEach { batch ->
+                val label = batch.map { it.code.substringBefore(" +") }.distinct().joinToString(" • ")
+                deck("pack." + batch.first().id, label, batch.map(::sign))
+            }
+            when (id.substringAfterLast('.')) {
+                "crossings" -> deck("markings", "Zebra i przejazd", signals.filter { it.codeIs("p_10","p_11") })
+                "priority" -> deck("line", "Gdzie się zatrzymać?", signals.filter { it.codeIs("p_13") })
+                "ddr" -> deck("lane", "Pas dla rowerów", signals.filter { it.codeIs("p_23") })
+                "orders" -> deck("hands", "Skręty • gesty rowerzysty", hands)
+                "equal_pair" -> deck("officer", "Policjant • postawy", police.take(3) + priority)
+                "three_vehicles" -> deck("orders", "Policjant • polecenia", police.subList(3,7))
+                "lights_tram" -> {
+                    deck("lights", "Światła", signals.filter { it.id.startsWith("pl.aux.s") })
+                    deck("change", "Policjant • skręty", police.drop(7))
                 }
-                6 -> add(Stop("safety", n, "Karta i pierwsza pomoc", safety))
+                "age_sidewalk" -> deck("card", "Moja karta", safety.take(1))
+                "equipment_helmet" -> deck("safety", "Pierwsza pomoc", safety.drop(1))
             }
         }
     }
+    private fun CardTask.codeIs(vararg codes: String) = id.substringAfterLast('.') in codes
+    val stops = modules.values.flatten()
     fun next(p: LearningProgress) = stops.firstOrNull { it.count(p) < it.size }
     val total = stops.sumOf { it.size }
     fun done(p: LearningProgress) = stops.sumOf { it.count(p) }

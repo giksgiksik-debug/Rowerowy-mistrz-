@@ -60,6 +60,7 @@ private fun DrawScope.handlebars(turn: TurnIntent) {
 @Composable
 internal fun RiderScene(m: RiderMission, step: RiderStep, view: Float, motion: Float, modifier: Modifier) {
     val assets = LocalContext.current.assets
+    val officerArt = if (m.officer != null) pl.rowerowymistrz.app.ui.officer.officerArt() else null
     val plates = remember(assets) { loadPlates(assets) }
     Canvas(modifier.fillMaxSize()) {
         val t = motion.toDouble().coerceIn(0.0,1.0)
@@ -73,8 +74,8 @@ internal fun RiderScene(m: RiderMission, step: RiderStep, view: Float, motion: F
             world.objectAt(base, 1.0) {
                 val foot = world.project(base)
                 world.disk(base.x, base.z, .55, .28, 0x132A47, 105)
-                pl.rowerowymistrz.app.ui.officer.drawOfficer(world.canvas, officer.pose, foot.x, foot.y,
-                    (1.84 * world.focal / world.depth(base)).toFloat())
+                officerArt?.draw(world.canvas, officer.pose, foot.x, foot.y,
+                    (1.84 * world.focal / world.depth(base)).toFloat(), officer == pl.rowerowymistrz.app.domain.education.OfficerCase.RED)
             }
         }
         world.compose()

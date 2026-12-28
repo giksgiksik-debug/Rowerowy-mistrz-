@@ -90,7 +90,7 @@ internal fun World.town() {
         }
     }
     if (mission.arrow) repeat(8) { i ->
-        slab(LINE,-3.04+i*.79,-6.5,-2.62+i*.79,-4.32)
+        slab(LINE,-3.04+i*.79,-6.96,-2.64+i*.79,-4.36)
     }
     if (mission.order.any { it.kind==ParticipantKind.TRAM }) {
         for (e in listOf(-2.3,-.9)) {

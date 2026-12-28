@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
                         GameCourseScreen(
                             progress = progress,
                             onMaster = progressRepository::master,
+                            save = progressRepository::bookmark,
                             onStudyQuiz = { score, total, right, wrong ->
                                 progressRepository.recordQuizResult("signs_quiz", score, total, right, wrong)
                             },

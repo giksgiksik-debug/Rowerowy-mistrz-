@@ -8,6 +8,8 @@ class RouteTest {
     @Test fun coverage() {
         val catalog = RoadSignLearningCatalog
         val stops = Route.stops
+        assertEquals(GameCourseCatalog.allStages.map { it.id }, Route.modules.keys.toList())
+        assertEquals(130, Route.total)
         val lessons = stops.mapNotNull { it.lesson }
         assertEquals(catalog.lessons, lessons)
         assertEquals(14, lessons.sumOf { it.sections.size })
@@ -31,8 +33,8 @@ class RouteTest {
         assertTrue(assets.values.none { it.isNullOrBlank() })
         assertEquals(assets, cards.filter { it.asset != null }.associate { it.id to it.asset })
         assertEquals(9, gestures.size)
-        assertEquals(gestures.map { it.pose }, cards.mapNotNull { it.pose })
-        assertEquals(gestures.map { it.body }, cards.filter { it.pose != null }.map { it.body })
+        assertEquals(gestures.map { it.pose }.sortedBy { it.name }, cards.mapNotNull { it.pose }.sortedBy { it.name })
+        gestures.forEach { g -> assertEquals(1, cards.count { it.body == g.body && it.pose == g.pose }) }
         val rules = lessons.flatMap { it.sections }.flatMap { it.relatedRuleIds } +
             cards.map { it.id }.filter { it.startsWith("pl.rule.") }
         assertEquals(catalog.rules.map { it.id }.toSet(), rules.toSet())

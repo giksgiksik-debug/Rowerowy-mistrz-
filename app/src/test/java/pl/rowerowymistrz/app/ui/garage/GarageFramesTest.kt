@@ -133,6 +133,13 @@ class GarageFramesTest {
         capture("empty")
     }
 
+    @Test @Config(qualifiers = "w740dp-h360dp-land-mdpi")
+    fun cityLandscape() {
+        open(20)
+        fit(CARRIER, FENDERS, SILVER, BEAMS, AMBER)
+        capture("city-wide")
+    }
+
     @Test @Config(qualifiers = "w400dp-h810dp-port-mdpi")
     fun courseAward() {
         open(0)
@@ -149,8 +156,12 @@ class GarageFramesTest {
             tap("Dalej →")
         }
         ui.onNodeWithText("Trasa ›").performClick()
-        tap("Trójkąty ostrzegawcze")
-        repeat(3) { tap("Rozumiem, dalej →") }
+        ui.onNodeWithTag("resumeRoute").performScrollTo().performClick()
+        ui.onNodeWithTag("practice").performScrollTo().performClick()
+        tap("Rozumiem, dalej →")
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithText("Krok 2 /", substring = true).assertExists()
+        repeat(2) { tap("Rozumiem, dalej →") }
         sign(1)
         tap("✗ Fałsz")
         tap("Dalej →")

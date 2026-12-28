@@ -51,8 +51,7 @@ class DashboardTest {
             ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
             ui.waitForIdle()
         }
-        up()
-        open("chapter1")
+
         val stop = pl.rowerowymistrz.app.domain.education.Route.stops.first { it.id.startsWith("pack.") }
         ui.onNodeWithTag(stop.id).performScrollTo()
         capture("$prefix-stops")
@@ -65,12 +64,17 @@ class DashboardTest {
         ui.onNodeWithTag("cardNext").assertExists()
         check(task.id in SharedPreferencesProgressRepository(ui.activity).progress.value.learnedSignIds)
         up()
+        up()
         ui.onNodeWithTag("resumeRoute").performScrollTo()
         capture("$prefix-progress")
         open("chapter5")
+        open("stage.5.equal_pair")
         open("officer")
         capture("$prefix-gesture")
         up()
+        up()
+        open("chapter6")
+        open("stage.6.final_exam")
         open("reviewAll")
         ui.onNodeWithText("Pytanie 1 z 23").assertExists()
         ui.onNodeWithText("Muszę ustąpić pierwszeństwa").performScrollTo().performClick()
@@ -78,12 +82,18 @@ class DashboardTest {
         ui.onNodeWithText("Dobrze!").performScrollTo().assertIsDisplayed()
         capture("$prefix-review")
         up()
+        up()
         back()
         open("signs")
         ui.onNodeWithText("Lekcje tematyczne").assertDoesNotExist()
         ui.onNodeWithTag("lookup").performTextInput("S-2")
         ui.onNodeWithText("S-2 • Sygnalizator świetlny").assertExists()
         capture("$prefix-search")
+        for (code in listOf("P-10","P-11","P-23","S-1","S-2","S-6")) {
+            ui.onNodeWithTag("lookup").performTextReplacement(code)
+            ui.onNodeWithTag("road.$code").performScrollTo()
+            capture("$prefix-$code")
+        }
     }
 
     @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
@@ -154,7 +164,7 @@ class DashboardTest {
         ui.onNodeWithText("O aplikacji i źródła").assertExists()
         back()
         open("course")
-        ui.onNodeWithText("Medale rozdziałów").assertExists()
+        ui.onNodeWithTag("chapter6").assertExists()
         back()
         open("results")
         ui.onNodeWithText("Twoje odznaki").assertExists()

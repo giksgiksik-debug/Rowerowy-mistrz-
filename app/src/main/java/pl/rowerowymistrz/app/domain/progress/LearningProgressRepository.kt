@@ -113,6 +113,13 @@ open class InMemoryLearningProgressRepository(
         }
     }
 
+    internal fun bookmark(id: String, data: String) {
+        if (progress.value.bookmarks[id].orEmpty() == data) return
+        updateState { current ->
+            current.copy(bookmarks = if (data.isEmpty()) current.bookmarks - id else current.bookmarks + (id to data))
+        }
+    }
+
     internal fun master(id: String) {
         updateState { current ->
             when {
