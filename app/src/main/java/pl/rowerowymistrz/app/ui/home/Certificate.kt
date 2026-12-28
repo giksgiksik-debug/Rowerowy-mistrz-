@@ -2,7 +2,6 @@ package pl.rowerowymistrz.app.ui.home
 
 import android.content.Context
 import android.graphics.*
-import android.graphics.pdf.PdfDocument
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
@@ -70,13 +69,42 @@ internal class Certificate(context: Context, private val diploma: Diploma, priva
         label(NOTICE.substringAfter(". "),548f,13f)
     }
 
+    // One 216 dpi image on A4. Names use Android's font fallback, independent
+    // of the fonts installed on the printer. No personal data in PDF metadata.
     fun pdf(): ByteArray {
-        val document = PdfDocument()
+        val page = Bitmap.createBitmap(2526,1785,Bitmap.Config.ARGB_8888)
+        val jpeg = ByteArrayOutputStream()
         try {
-            val page = document.startPage(PdfDocument.PageInfo.Builder(842,595,1).create())
-            try { draw(page.canvas) } finally { document.finishPage(page) }
-            return ByteArrayOutputStream().use { document.writeTo(it); it.toByteArray() }
-        } finally { document.close() }
+            val canvas = Canvas(page)
+            canvas.scale(3f,3f)
+            draw(canvas)
+            check(page.compress(Bitmap.CompressFormat.JPEG,96,jpeg))
+        } finally { page.recycle() }
+        val out = ByteArrayOutputStream()
+        val offsets = mutableListOf<Int>()
+        fun emit(s: String) = out.write(s.toByteArray(Charsets.US_ASCII))
+        fun obj(fields: String, stream: ByteArrayOutputStream? = null) {
+            offsets.add(out.size())
+            emit("${offsets.size} 0 obj\n<< $fields")
+            if (stream == null) emit(" >>\n") else {
+                emit(" /Length ${stream.size()} >>\nstream\n")
+                stream.writeTo(out)
+                emit("\nendstream\n")
+            }
+            emit("endobj\n")
+        }
+        emit("%PDF-1.4\n")
+        out.write(byteArrayOf(37,-1,-1,-1,-1,10))
+        obj("/Type /Catalog /Pages 2 0 R")
+        obj("/Type /Pages /Kids [3 0 R] /Count 1")
+        obj("/Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Art 4 0 R >> >> /Contents 5 0 R")
+        obj("/Type /XObject /Subtype /Image /ColorSpace /DeviceRGB /Width 2526 /Height 1785 /BitsPerComponent 8 /Filter /DCTDecode",jpeg)
+        obj("",ByteArrayOutputStream().apply { write("q 842 0 0 595 0 0 cm /Art Do Q".encodeToByteArray()) })
+        val xref = out.size()
+        emit("xref\n0 6\n0000000000 65535 f \n")
+        offsets.forEach { emit(it.toString().padStart(10,'0') + " 00000 n \n") }
+        emit("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n$xref\n%%EOF\n")
+        return out.toByteArray()
     }
 }
 

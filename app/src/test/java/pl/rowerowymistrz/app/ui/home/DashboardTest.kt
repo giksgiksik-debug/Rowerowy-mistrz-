@@ -278,20 +278,18 @@ class DashboardTest {
         val award = pl.rowerowymistrz.app.domain.progress.Diploma(java.time.LocalDate.of(2026,12,28), 2)
         val pdf = Certificate(ui.activity,award,"Łucja Żółć i Маша").pdf()
         check(pdf.take(4).toByteArray().decodeToString() == "%PDF")
-        val file = File(ui.activity.cacheDir,"test.pdf")
-        file.writeBytes(pdf)
-        val fd = android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
-        android.graphics.pdf.PdfRenderer(fd).use { renderer ->
-            check(renderer.pageCount == 1)
-            renderer.openPage(0).use { page ->
-                check(page.width == 842 && page.height == 595)
-                val image = Bitmap.createBitmap(1263,893,Bitmap.Config.ARGB_8888)
-                page.render(image,null,null,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-                val out = File("build/rider-frames").apply { mkdirs() }
-                File(out,"certificate.png").outputStream().use {
-                    check(image.compress(Bitmap.CompressFormat.PNG,100,it))
-                }
-            }
+        org.apache.pdfbox.pdmodel.PDDocument.load(pdf).use { doc ->
+            check(doc.numberOfPages == 1)
+            val bounds = doc.getPage(0).mediaBox
+            check(bounds.width == 842f && bounds.height == 595f)
+            val renderer = org.apache.pdfbox.rendering.PDFRenderer(doc)
+            // Java desktop classes are available on the host JVM only.
+            val rendered = renderer.javaClass.getMethod("renderImageWithDPI", Integer.TYPE, java.lang.Float.TYPE)
+                .invoke(renderer,0,144f)
+            val out = File("build/rider-frames").apply { mkdirs() }
+            val writer = Class.forName("javax.imageio.ImageIO").getMethod("write",
+                Class.forName("java.awt.image.RenderedImage"),String::class.java,File::class.java)
+            check(writer.invoke(null,rendered,"png",File(out,"certificate.png")) == true)
         }
     }
 }
