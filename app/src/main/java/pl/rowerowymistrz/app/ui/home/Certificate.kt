@@ -70,10 +70,13 @@ internal class Certificate(context: Context, private val diploma: Diploma, priva
         label(NOTICE.substringAfter(". "),548f,13f)
     }
 
-    fun pdf(): ByteArray = PdfDocument().use { document ->
-        val page = document.startPage(PdfDocument.PageInfo.Builder(842,595,1).create())
-        try { draw(page.canvas) } finally { document.finishPage(page) }
-        ByteArrayOutputStream().use { document.writeTo(it); it.toByteArray() }
+    fun pdf(): ByteArray {
+        val document = PdfDocument()
+        try {
+            val page = document.startPage(PdfDocument.PageInfo.Builder(842,595,1).create())
+            try { draw(page.canvas) } finally { document.finishPage(page) }
+            return ByteArrayOutputStream().use { document.writeTo(it); it.toByteArray() }
+        } finally { document.close() }
     }
 }
 
