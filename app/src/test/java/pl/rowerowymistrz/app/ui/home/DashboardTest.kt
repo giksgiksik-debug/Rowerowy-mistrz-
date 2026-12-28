@@ -85,6 +85,33 @@ class DashboardTest {
     @Test @Config(qualifiers = "w740dp-h360dp-land-mdpi")
     fun landscapeCourse() = route("land")
 
+    @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
+    fun signAtlas() {
+        val catalog = pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog
+        val entries = catalog.signs.map { it.code to it.imageAssetKey } +
+            catalog.auxiliaryElements.map { it.code to it.imageAssetKey }
+        val bitmap = Bitmap.createBitmap(1100, 11 * 120, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawColor(android.graphics.Color.WHITE)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = 13f
+            textAlign = android.graphics.Paint.Align.CENTER
+        }
+        entries.forEachIndexed { index, (code, asset) ->
+            val svg = com.caverock.androidsvg.SVG.getFromAsset(ui.activity.assets, requireNotNull(asset))
+            if (svg.documentViewBox == null) svg.setDocumentViewBox(0f, 0f, svg.documentWidth, svg.documentHeight)
+            svg.setDocumentWidth(90f)
+            svg.setDocumentHeight(90f)
+            canvas.save()
+            canvas.translate((index % 10)*110f + 10f, (index / 10)*120f + 5f)
+            svg.renderToCanvas(canvas)
+            canvas.drawText(code.substringBefore(" ("), 45f, 107f, paint)
+            canvas.restore()
+        }
+        val out = File("build/rider-frames").apply { mkdirs() }
+        File(out, "atlas.png").outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+    }
+
     private fun started() {
         val repo = SharedPreferencesProgressRepository(ui.activity)
         GameCourseCatalog.allStages.take(8).forEach { repo.recordStageResult(it.id, 2) }

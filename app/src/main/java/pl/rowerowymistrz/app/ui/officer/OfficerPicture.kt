@@ -125,7 +125,7 @@ internal fun drawOfficer(c: AndroidCanvas, pose: OfficerPose, x: Float, y: Float
         foot(side && s < 0)
     }
     if (side) when (pose) {
-        CHANGE -> arm(-7f,-134f,148f,174f,180f,true,flip = true)
+        CHANGE -> arm(-7f,-134f,139f,179f,180f,true,flip = true)
         LEFT -> arm(-9f,-134f,90f,90f)
         else -> arm(-9f,-134f,20f,4f)
     }
@@ -190,7 +190,7 @@ internal fun drawOfficer(c: AndroidCanvas, pose: OfficerPose, x: Float, y: Float
             arm(-21f,-133f,90f,90f)
             arm(21f,-133f,-90f,-90f,flip = true)
         }
-        PALM -> arm(4f,-132f,-90f,180f,180f,true,flip = true)
+        PALM -> arm(4f,-132f,-90f,180f,180f,true)
         LEFT -> {
             // Forearm swings towards the far wrist, foreshortened as it points at the viewer.
             arm(6f,-128f,76f,97f,90f,depth = .31f + .66f*sweep)

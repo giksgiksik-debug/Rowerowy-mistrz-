@@ -54,8 +54,13 @@ internal data class Stop(val id: String, val chapter: Int, val title: String,
 internal object Route {
     private val catalog = RoadSignLearningCatalog
     private fun sign(s: RoadSign): CardTask {
-        val others = catalog.signs.filter { it.category == s.category && it.namePl != s.namePl }
-            .shuffled(kotlin.random.Random(s.id.hashCode())).map { it.namePl }.distinct().take(2)
+        val others = catalog.signs.filter { it.namePl != s.namePl }
+            .shuffled(kotlin.random.Random(s.id.hashCode()))
+            .sortedBy { when {
+                it.category == s.category -> 0
+                it.category == RoadSignCategory.INFORMATION -> 1
+                else -> 2
+            } }.map { it.namePl }.distinct().take(2)
         return CardTask(s.id, "${s.code} • ${s.namePl}", s.explanationPl + "\n\n" + s.cyclistActionPl,
             s.legalReference, "Co przedstawia ten znak?", s.namePl, others, s.imageAssetKey)
     }

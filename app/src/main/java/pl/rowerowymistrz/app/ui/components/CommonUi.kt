@@ -239,8 +239,8 @@ internal fun ModuleTopBar(
             Text(
                 text = title,
                 color = BrandColors.Ink,
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
+                style = if (title.length > 18) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                maxLines = if (title.length > 18) 2 else 1,
                 overflow = TextOverflow.Ellipsis
             )
         }

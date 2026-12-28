@@ -21,6 +21,7 @@ class RouteTest {
         assertEquals(cards.size, cards.distinctBy { it.id }.size)
         cards.forEach {
             assertTrue(it.title, it.choices.size >= 2 && it.choices.distinct().size == it.choices.size)
+            if (it.asset != null) assertEquals(it.title, 3, it.choices.size)
             assertTrue(it.body.isNotBlank() && it.source.isNotBlank())
         }
         assertEquals(102, catalog.signs.size)
