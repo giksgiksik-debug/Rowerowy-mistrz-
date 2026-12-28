@@ -38,3 +38,7 @@ Open the project in Android Studio, or run the Android CI GitHub Actions workflo
 ## Content principles
 
 Learning screens and quizzes are based on verified, current Polish regulations and cite source URLs and checked dates. Practice tests are explicitly labelled as training simulations, not official exam forms.
+
+## Trasa wyzwań po #171
+
+Jedna mapa nauki, 20 etapów, 125 kart i 5 lekcji. Baza znaków i sygnałów służy do wyszukiwania. [Pokrycie i źródła](docs/ROUTE.md).

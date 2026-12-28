@@ -63,6 +63,10 @@ class MainActivity : ComponentActivity() {
                     showGameCourse -> {
                         GameCourseScreen(
                             progress = progress,
+                            onMaster = progressRepository::master,
+                            onStudyQuiz = { score, total, right, wrong ->
+                                progressRepository.recordQuizResult("signs_quiz", score, total, right, wrong)
+                            },
                             onStageCompleted = { stageId, stars ->
                                 val before = progressRepository.progress.value.stageStars
                                 progressRepository.recordStageResult(stageId, stars)
@@ -89,8 +93,6 @@ class MainActivity : ComponentActivity() {
                         ModuleScreen(
                             module = selectedModule,
                             progress = progress,
-                            onToggleLessonCompleted = { progressRepository.toggleLessonCompleted(it) },
-                            onToggleSignLearned = { progressRepository.toggleSignLearned(it) },
                             onScenarioCompleted = { progressRepository.markScenarioCompleted(it) },
                             onTestCompleted = { modeId, score, total, correctIds, missedIds ->
                                 progressRepository.recordQuizResult(

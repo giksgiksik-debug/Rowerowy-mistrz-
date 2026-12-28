@@ -15,14 +15,14 @@ enum class StudyModule(
 ) {
     ROAD_SIGNS(
         id = "road_signs",
-        title = "Znaki drogowe",
-        subtitle = "Poznaj znaki, zasady jazdy oraz sygnały i znaki poziome.",
+        title = "Baza znaków i sygnałów",
+        subtitle = "Znaki, światła i gesty w jednym miejscu.",
         emoji = "🛑",
-        status = "MODUŁ NAUKI",
+        status = "BAZA",
         topics = listOf(
-            ModuleTopic("Poznaj znaki", "Krótkie lekcje z ilustracjami i prostymi objaśnieniami."),
-            ModuleTopic("Przeglądaj katalog", "Wyszukuj znaki po kodzie, nazwie i kategorii."),
-            ModuleTopic("Sprawdź wiedzę", "Rozwiąż quiz z wyjaśnieniami po każdej odpowiedzi.")
+            ModuleTopic("Znaki", "Szukaj po kodzie, nazwie lub kategorii."),
+            ModuleTopic("Sygnały", "Światła i znaki poziome."),
+            ModuleTopic("Gesty", "Policjant i rowerzysta.")
         )
     ),
     INTERSECTIONS(

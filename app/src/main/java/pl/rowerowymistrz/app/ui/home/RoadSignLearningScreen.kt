@@ -1,5 +1,10 @@
 package pl.rowerowymistrz.app.ui.home
 
+import pl.rowerowymistrz.app.domain.education.Route
+import pl.rowerowymistrz.app.domain.education.gestures
+import pl.rowerowymistrz.app.ui.course.HandSignal
+import androidx.compose.runtime.key
+import androidx.compose.ui.platform.testTag
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -73,7 +78,7 @@ import pl.rowerowymistrz.app.ui.theme.BrandColors
 
 private enum class LearningPage {
     HOME,
-    LESSONS,
+    HANDS,
     LESSON,
     SIGNS,
     SIGN,
@@ -86,8 +91,8 @@ private enum class LearningPage {
 @Composable
 fun RoadSignLearningScreen(
     progress: LearningProgress = LearningProgress.EMPTY,
-    onToggleLessonCompleted: (String) -> Unit = {},
-    onToggleSignLearned: (String) -> Unit = {},
+    lessonId: String? = null,
+    onMaster: (String) -> Unit = {},
     onQuizCompleted: (score: Int, total: Int, correctIds: Set<String>, missedIds: Set<String>) -> Unit = { _, _, _, _ -> },
     onBack: () -> Unit
 ) {
@@ -95,9 +100,9 @@ fun RoadSignLearningScreen(
     val rulesById = remember(catalog) { catalog.rules.associateBy { it.id } }
     val sourcesById = remember(catalog) { catalog.sources.associateBy { it.id } }
 
-    var page by rememberSaveable { mutableStateOf(LearningPage.HOME) }
+    var poseIndex by rememberSaveable { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableStateOf(if (lessonId == null) LearningPage.HOME else LearningPage.LESSON) }
     var returnFromSignPage by rememberSaveable { mutableStateOf(LearningPage.SIGNS) }
-    var selectedLessonId by rememberSaveable { mutableStateOf("") }
     var selectedSignId by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf("ALL") }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -109,9 +114,9 @@ fun RoadSignLearningScreen(
     var correctIdsInRun by rememberSaveable { mutableStateOf(emptySet<String>()) }
     var missedIdsInRun by rememberSaveable { mutableStateOf(emptySet<String>()) }
 
-    val selectedLesson = catalog.lessons.firstOrNull { it.id == selectedLessonId }
+    val selectedLesson = catalog.lessons.firstOrNull { it.id == lessonId }
     val selectedSign = catalog.signs.firstOrNull { it.id == selectedSignId }
-    val questions = catalog.questions
+    val questions = catalog.questions.filter { it.lessonId == lessonId }
     val currentQuestion = questions.getOrNull(questionIndex)
 
     val visibleSigns = remember(catalog.signs, selectedFilter, searchQuery, progress.learnedSignIds) {
@@ -125,7 +130,7 @@ fun RoadSignLearningScreen(
                 else -> sign.category.name == selectedFilter
             }
             val matchesQuery = query.isEmpty() ||
-                sign.code.lowercase().contains(query) ||
+                sign.code.lowercase().replace("-", "").contains(query.replace("-", "")) ||
                 sign.namePl.lowercase().contains(query) ||
                 sign.explanationPl.lowercase().contains(query)
             matchesFilter && matchesQuery
@@ -143,23 +148,15 @@ fun RoadSignLearningScreen(
     }
 
     fun goBack() {
-        page = when (page) {
-            LearningPage.HOME -> {
-                onBack()
-                LearningPage.HOME
-            }
-            LearningPage.LESSONS,
-            LearningPage.SIGNS,
-            LearningPage.OFFICER,
-            LearningPage.SIGNALS_AND_MARKINGS,
-            LearningPage.QUIZ,
-            LearningPage.QUIZ_RESULT -> LearningPage.HOME
-            LearningPage.LESSON -> LearningPage.LESSONS
-            LearningPage.SIGN -> returnFromSignPage
+        when {
+            page == LearningPage.SIGN -> page = returnFromSignPage
+            page == LearningPage.QUIZ -> page = LearningPage.LESSON
+            lessonId != null || page == LearningPage.HOME -> onBack()
+            else -> { selectedFilter = "ALL"; page = LearningPage.HOME }
         }
     }
 
-    BackHandler(enabled = page != LearningPage.HOME) { goBack() }
+    BackHandler { goBack() }
 
     Column(
         modifier = Modifier
@@ -170,16 +167,16 @@ fun RoadSignLearningScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ModuleTopBar(
-            title = "Znaki i zasady",
+            title = if (lessonId == null) "Baza znaków i sygnałów" else "Trasa wyzwań",
             backLabel = if (page == LearningPage.HOME) "← Start" else "← Wróć",
-            badgeText = "${progress.learnedSignIds.size}/${catalog.signs.size}",
+            badgeText = if (lessonId == null) "ABC" else "Lekcja",
             badgeBg = BrandColors.GreenTint,
             badgeFg = BrandColors.Forest,
             onBack = { goBack() }
         )
 
         when (page) {
-            LearningPage.OFFICER -> pl.rowerowymistrz.app.ui.officer.OfficerLesson()
+            LearningPage.OFFICER -> pl.rowerowymistrz.app.ui.officer.OfficerLesson(poseIndex)
             LearningPage.HOME -> {
                 Column(
                     modifier = Modifier
@@ -187,28 +184,42 @@ fun RoadSignLearningScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "Wybierz sposób nauki",
-                        color = BrandColors.Ink,
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                    Text(
-                        text = "Ucz się w krótkich krokach. Każdy znak ma ilustrację, proste objaśnienie i wskazówkę dla rowerzysty.",
-                        color = BrandColors.MutedInk,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    LearningActionCard(
-                        title = "📘  Lekcje tematyczne",
-                        description = "${catalog.lessons.size} lekcji • ukończono ${progress.completedLessonIds.size} z ${catalog.lessons.size}",
-                        accent = BrandColors.Forest
-                    ) { page = LearningPage.LESSONS }
-
+                    OutlinedTextField(searchQuery, { searchQuery = it }, Modifier.fillMaxWidth().testTag("lookup"),
+                        singleLine = true, placeholder = { Text("Szukaj • A-7, ręka, światła…") })
+                    val q = searchQuery.trim()
+                    if (q.isNotEmpty()) {
+                        visibleSigns.forEach { sign ->
+                            SignListCard(sign, sign.id in progress.learnedSignIds) {
+                                selectedSignId = sign.id
+                                returnFromSignPage = LearningPage.HOME
+                                page = LearningPage.SIGN
+                            }
+                        }
+                        val matching = catalog.auxiliaryElements.filter {
+                            "${it.kind.labelPl} ${it.code} ${it.namePl} ${it.explanationPl} ${it.cyclistActionPl}".contains(q, true)
+                        }
+                        matching.forEach { AuxiliaryElementCard(it) }
+                        val poses = gestures.indices.filter {
+                            val g = gestures[it]
+                            "policjant gesty ${g.title} ${g.body} ${g.pose.description}".contains(q, true)
+                        }
+                        poses.forEach { index ->
+                            LearningActionCard(gestures[index].title, gestures[index].pose.description, BrandColors.Forest) {
+                                poseIndex = index
+                                page = LearningPage.OFFICER
+                            }
+                        }
+                        val hands = Route.hands.filter { "gest rowerzysty ${it.title} ${it.body}".contains(q, true) }
+                        hands.forEach { HandSignal(it) }
+                        if (hands.isEmpty() && matching.isEmpty() && poses.isEmpty() && visibleSigns.isEmpty())
+                            Text("Brak wyników. Spróbuj krótszej nazwy.")
+                        TextButton({ searchQuery = "" }) { Text("Wyczyść") }
+                    } else {
                     LearningActionCard(
                         title = "Sygnały osoby kierującej ruchem",
                         description = "Policjant na skrzyżowaniu • poznaj postawy i gesty",
                         accent = BrandColors.Forest
-                    ) { page = LearningPage.OFFICER }
+                    ) { poseIndex = 0; page = LearningPage.OFFICER }
 
                     LearningActionCard(
                         title = "🚦  Katalog znaków pionowych",
@@ -222,46 +233,15 @@ fun RoadSignLearningScreen(
                         accent = Color(0xFF4B6B5A)
                     ) { page = LearningPage.SIGNALS_AND_MARKINGS }
 
-                    LearningActionCard(
-                        title = "🧠  Quiz ze znaków i zasad",
-                        description = "${catalog.questions.size} pytań z ilustracjami i wyjaśnieniami",
-                        accent = BrandColors.AmberAccent
-                    ) { startQuiz() }
-
-                    Text(
-                        text = "Materiał treningowy oparty na polskich przepisach ruchu drogowego. Nie jest oficjalnym arkuszem egzaminacyjnym.",
-                        color = BrandColors.MutedInk,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
-                    )
-                }
-            }
-
-            LearningPage.LESSONS -> {
-                Text(
-                    text = "Lekcje tematyczne",
-                    color = BrandColors.Ink,
-                    style = MaterialTheme.typography.headlineSmall
-                )
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 12.dp)
-                ) {
-                    items(catalog.lessons, key = { it.id }) { lesson ->
-                        val completed = lesson.id in progress.completedLessonIds
-                        LearningActionCard(
-                            title = if (completed) "✓  ${lesson.titlePl}" else "📗  ${lesson.titlePl}",
-                            description = lesson.summaryPl,
-                            accent = if (completed) BrandColors.Forest else BrandColors.BlueAccent
-                        ) {
-                            selectedLessonId = lesson.id
-                            page = LearningPage.LESSON
-                        }
+                    LearningActionCard("Gesty rowerzysty", "Skręt w lewo i w prawo", BrandColors.AmberAccent) {
+                        page = LearningPage.HANDS
+                    }
                     }
                 }
             }
-
+            LearningPage.HANDS -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                Route.hands.forEach { HandSignal(it) }
+            }
             LearningPage.LESSON -> {
                 if (selectedLesson == null) {
                     Text("Nie znaleziono lekcji.", color = BrandColors.Ink)
@@ -399,7 +379,7 @@ fun RoadSignLearningScreen(
 
                         item {
                             Button(
-                                onClick = { onToggleLessonCompleted(selectedLesson.id) },
+                                onClick = { startQuiz() },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (isDone) BrandColors.GreenTint else BrandColors.Forest,
                                     contentColor = if (isDone) BrandColors.Forest else BrandColors.White
@@ -410,7 +390,7 @@ fun RoadSignLearningScreen(
                                     .sizeIn(minHeight = 50.dp)
                             ) {
                                 Text(
-                                    text = if (isDone) "✓ Lekcja ukończona (kliknij, aby cofnąć)" else "Oznacz lekcję jako ukończoną",
+                                    text = if (isDone) "Powtórz pytania" else "Sprawdź się • ${questions.size} pytań",
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -537,9 +517,7 @@ fun RoadSignLearningScreen(
 
                     SignDetail(
                         sign = selectedSign,
-                        learned = selectedSign.id in progress.learnedSignIds,
                         sourceTitles = selectedSign.sourceIds.mapNotNull { sourcesById[it]?.title },
-                        onToggleLearned = { onToggleSignLearned(selectedSign.id) },
                         onPrev = prevSign?.let { { selectedSignId = it.id } },
                         onNext = nextSign?.let { { selectedSignId = it.id } }
                     )
@@ -571,9 +549,9 @@ fun RoadSignLearningScreen(
             LearningPage.QUIZ -> {
                 if (currentQuestion == null) {
                     Text("W tym zestawie nie ma pytań.", color = BrandColors.Ink)
-                    OutlinedButton(onClick = { page = LearningPage.HOME }) { Text("Wróć do modułu") }
+                    OutlinedButton(onClick = onBack) { Text("Wróć do mapy") }
                 } else {
-                    SignQuizContent(
+                    key(questionIndex) { SignQuizContent(
                         question = currentQuestion,
                         index = questionIndex,
                         total = questions.size,
@@ -606,11 +584,12 @@ fun RoadSignLearningScreen(
                                 selectedOptionIds = emptySet()
                                 answerSubmitted = false
                             } else {
-                                onQuizCompleted(score, questions.size, correctIdsInRun, missedIdsInRun)
+                                    if (score == questions.size && lessonId != null) onMaster(lessonId)
+                                    onQuizCompleted(score, questions.size, correctIdsInRun, missedIdsInRun)
                                 page = LearningPage.QUIZ_RESULT
                             }
                         }
-                    )
+                    ) }
                 }
             }
 
@@ -650,7 +629,7 @@ fun RoadSignLearningScreen(
                                     style = MaterialTheme.typography.headlineLarge
                                 )
                                 Text(
-                                    text = if (pct >= 80) {
+                                    text = if (score == questions.size) {
                                         "Brawo! Znasz znaki i zasady jak prawdziwy rowerzysta."
                                     } else {
                                         "Przejrzyj lekcje lub katalog znaków, aby utrwalić trudniejsze pytania."
@@ -672,13 +651,13 @@ fun RoadSignLearningScreen(
                         Text("Powtórz quiz", fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
-                        onClick = { page = LearningPage.HOME },
+                        onClick = onBack,
                         modifier = Modifier
                             .fillMaxWidth()
                             .sizeIn(minHeight = 48.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text("Wróć do modułu")
+                        Text("Wróć do mapy")
                     }
                 }
             }
@@ -808,9 +787,7 @@ private fun SignListCard(
 @Composable
 private fun SignDetail(
     sign: RoadSign,
-    learned: Boolean,
     sourceTitles: List<String>,
-    onToggleLearned: () -> Unit,
     onPrev: (() -> Unit)?,
     onNext: (() -> Unit)?
 ) {
@@ -858,23 +835,6 @@ private fun SignDetail(
                     )
                 }
             }
-        }
-
-        Button(
-            onClick = onToggleLearned,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (learned) BrandColors.GreenTint else BrandColors.Forest,
-                contentColor = if (learned) BrandColors.Forest else BrandColors.White
-            ),
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .sizeIn(minHeight = 48.dp)
-        ) {
-            Text(
-                text = if (learned) "✓ Znam ten znak (kliknij, aby odznaczyć)" else "Oznacz jako poznany",
-                fontWeight = FontWeight.Bold
-            )
         }
 
         InfoBlockCard("Co oznacza?", sign.explanationPl)
@@ -940,7 +900,7 @@ private fun AuxiliaryElementCard(element: AuxiliaryTrafficElement) {
                 RoadSignSvg(
                     assetKey = element.imageAssetKey,
                     contentDescription = "${element.kind.labelPl} ${element.code}: ${element.namePl}",
-                    modifier = Modifier.size(72.dp)
+                    modifier = Modifier.size(112.dp)
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(

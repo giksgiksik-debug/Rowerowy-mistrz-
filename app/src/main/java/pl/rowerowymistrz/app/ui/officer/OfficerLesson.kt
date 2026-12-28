@@ -18,41 +18,11 @@ import pl.rowerowymistrz.app.domain.education.OfficerPose
 import pl.rowerowymistrz.app.domain.education.OfficerTraining
 import pl.rowerowymistrz.app.ui.theme.BrandColors
 
-private data class Page(val pose: OfficerPose, val title: String, val body: String, val rule: String)
-
-private val pages = listOf(
-    Page(OfficerPose.FRONT, "Przodem • czekaj",
-        "Policjant kieruje ruchem. Patrz na barki i ręce. Kiedy widzisz przód munduru, nie wjeżdżaj. Nawet przy zielonym świetle!",
-        "Art. 5 • § 108 ust. 3"),
-    Page(OfficerPose.BACK, "Tyłem • czekaj",
-        "Widzisz plecy? Ten wjazd też jest zamknięty. Znak drogi z pierwszeństwem tego nie zmienia. Na piechotę też nie wchodź na jezdnię.",
-        "§ 108 ust. 3"),
-    Page(OfficerPose.SIDE, "Bokiem • sprawdź drogę",
-        "Barki wskazują otwarty kierunek. Jeśli nie ma innego polecenia, możesz wjechać. Przy skręcie uważaj na innych. Nie wjeżdżaj bez miejsca na wyjazd.",
-        "Art. 25 ust. 4 • § 108 ust. 2"),
-    Page(OfficerPose.CHANGE, "Ręka w górze • zmiana",
-        "Czekasz? Jeszcze nie ruszaj. Jedziesz? Jeśli możesz bezpiecznie stanąć przed wjazdem, zatrzymaj się. Jesteś bardzo blisko? Nie przyspieszaj ani nie hamuj tak, by spowodować zderzenie. Obserwuj dalsze polecenia.",
-        "Art. 19 • § 108 ust. 4 • zał. 1, rys. 4"),
-    Page(OfficerPose.CHANGE, "Jesteś już na środku?",
-        "Jeśli droga jest wolna, spokojnie dokończ przejazd. Gdy policjant wskaże ci miejsce zatrzymania, stań tam. Nie cofaj do linii. W razie zagrożenia unikaj zderzenia.",
-        "Art. 3 i 5 • zał. 1, § 3 i § 6"),
-    Page(OfficerPose.ACROSS, "Ramiona w poprzek • stój",
-        "Ręka wyciągnięta poziomo w poprzek twojego kierunku zamyka wjazd. Polecenia osoby uprawnionej do kierowania ruchem są ważniejsze niż światła i znaki.",
-        "Art. 5 • § 108 ust. 5"),
-    Page(OfficerPose.PALM, "Otwarta dłoń do ciebie",
-        "Policjant widzi cię ze swojej lewej strony. Zgina lewą rękę i pokazuje ci wnętrze dłoni. Zatrzymaj się, choć widzisz jego bok. Z drugiej strony zatrzymuje prawą ręką.",
-        "Zał. 1, § 5 • rys. 7 i 8"),
-    Page(OfficerPose.LEFT, "Zaproszenie do skrętu",
-        "Jesteś po lewej stronie policjanta. Zatrzymał ruch z przeciwka prawą ręką. Lewą przywołuje cię łukiem do prawej dłoni. To polecenie skrętu w lewo przed nim.",
-        "Zał. 1, § 8 • rys. 10–11"),
-    Page(OfficerPose.RIGHT, "Skręt w prawo?",
-        "Sam widok przodu policjanta nie pozwala skręcić. Może on osobno otworzyć skręt w prawo ruchem ręki po poziomym łuku od swojej prawej do lewej strony. Czekaj na wyraźny gest do ciebie.",
-        "Zał. 1, § 7")
-)
+private val pages = pl.rowerowymistrz.app.domain.education.gestures
 
 @Composable
-internal fun OfficerLesson() {
-    var index by rememberSaveable { mutableIntStateOf(0) }
+internal fun OfficerLesson(start: Int = 0) {
+    var index by rememberSaveable { mutableIntStateOf(start) }
     val page = pages[index]
     val uri = LocalUriHandler.current
     val hand = remember { Animatable(0f) }

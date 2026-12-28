@@ -189,3 +189,7 @@ GarageTest проверяет выдачу наград, старые запис
 4. **Интеграция и релиз:**
    - по готовности открыть PR и влить `feature/audit-and-completion` в `main`;
    - в версии `1.1+` рассмотреть добавление сценариев перекрёстков/разметки, Compose UI-тестов (`androidTest`), миграцию прогресса на Room/DataStore и настройку release signing при публикации.
+
+## 2026-12-28 • Trasa wyzwań po #171
+
+Route i StudyDeck łączą lekcje z mapą. Baza tylko do odczytu. Wspólny wektor policjanta, opcjonalne pole cards w V1. Pokrycie i źródła w ROUTE.md. RouteTest oraz DashboardTest w Android CI sprawdzają kompletność, zapis i kadry obu orientacji. Weryfikacja sprzętowa pozostaje otwarta.

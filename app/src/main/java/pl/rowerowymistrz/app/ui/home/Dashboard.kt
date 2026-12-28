@@ -88,8 +88,7 @@ internal fun Dashboard(
         }
         val tiles: @Composable (Modifier) -> Unit = { modifier ->
             val entries = listOf(
-                Tile("signs", StudyModule.ROAD_SIGNS.title,
-                    "${progress.completedLessonIds.size}/${RoadSignLearningCatalog.lessons.size} lekcji",
+                Tile("signs", "Baza znaków", "i sygnałów",
                     Color(0xffCFF2E4), R.drawable.module_signs_3d, .62f, .50f) { module(StudyModule.ROAD_SIGNS) },
                 Tile("crossings", StudyModule.INTERSECTIONS.title,
                     if (progress.completedScenarioIds.size == RiderMission.all.size)
@@ -155,14 +154,16 @@ private fun CourseTile(progress: LearningProgress, height: Dp, large: Boolean, s
     val total = GameCourseCatalog.allStages.size
     val done = StageRules.completedCount(progress.stageStars)
     val next = StageRules.nextPlayableStage(progress.stageStars)
-    val action = when (done) {
-        0 -> "Zacznij"
-        total -> "Powtórz"
-        else -> "Kontynuuj"
-    }
-    val label = when (done) {
-        0 -> "$total etapów"
-        total -> "Trasa ukończona"
+        val route = pl.rowerowymistrz.app.domain.education.Route
+        val complete = route.done(progress) == route.total
+        val action = when {
+            done == total && complete -> "Powtórz"
+            done == 0 && route.done(progress) == 0 -> "Zacznij"
+            else -> "Kontynuuj"
+        }
+        val label = when (done) {
+            0 -> "Karty ${route.done(progress)}/${route.total}"
+            total -> if (complete) "Trasa ukończona" else "Karty ${route.done(progress)}/${route.total}"
         else -> "Etap ${next?.order} z $total"
     }
     val scale = LocalDensity.current.fontScale

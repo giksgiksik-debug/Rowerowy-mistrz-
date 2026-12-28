@@ -125,7 +125,8 @@ fun HomeScreen(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("Trasa wyzwań • $done/${stages.size}", fontWeight = FontWeight.Bold)
                     Text("Rozdziały ${StageRules.completedChaptersCount(stars)}/${GameCourseCatalog.chapters.size}   ★ ${StageRules.totalStars(stars)}/${3*stages.size}")
-                    Text(if (done == stages.size) "Trasa ukończona! Powtórz etap →"
+                    Text("Karty i lekcje • ${pl.rowerowymistrz.app.domain.education.Route.done(progress)}/${pl.rowerowymistrz.app.domain.education.Route.total}")
+                    Text(if (done == stages.size) "Etapy ukończone • otwórz mapę →"
                         else "Dalej: ${next?.titlePl} →")
                     Text("Bez dźwięku • etapy odblokowują się po kolei", style = MaterialTheme.typography.bodySmall)
                 }
@@ -141,7 +142,7 @@ fun HomeScreen(
                         RecommendedActionArea.PRACTICE_TEST -> StudyModule.PRACTICE_TEST
                     }
                     details = false
-                    onSelectModule(targetModule)
+                if (area == RecommendedActionArea.NEXT_LESSON) onOpenGameCourse() else onSelectModule(targetModule)
                 }
             )
 
@@ -446,8 +447,6 @@ private fun RankAndProgressCard(
 fun ModuleScreen(
     module: StudyModule,
     progress: LearningProgress = LearningProgress.EMPTY,
-    onToggleLessonCompleted: (String) -> Unit = {},
-    onToggleSignLearned: (String) -> Unit = {},
     onScenarioCompleted: (String) -> Unit = {},
     onTestCompleted: (modeId: String, score: Int, total: Int, correctIds: Set<String>, missedIds: Set<String>) -> Unit = { _, _, _, _, _ -> },
     onBack: () -> Unit
@@ -455,11 +454,6 @@ fun ModuleScreen(
     when (module) {
         StudyModule.ROAD_SIGNS -> RoadSignLearningScreen(
             progress = progress,
-            onToggleLessonCompleted = onToggleLessonCompleted,
-            onToggleSignLearned = onToggleSignLearned,
-            onQuizCompleted = { score, total, correctIds, missedIds ->
-                onTestCompleted("signs_quiz", score, total, correctIds, missedIds)
-            },
             onBack = onBack
         )
         StudyModule.INTERSECTIONS -> RiderScreen(

@@ -1,5 +1,8 @@
 package pl.rowerowymistrz.app.ui.course
 
+import pl.rowerowymistrz.app.domain.education.Route
+import pl.rowerowymistrz.app.domain.education.Stop
+import androidx.compose.ui.platform.testTag
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
@@ -99,6 +102,8 @@ import pl.rowerowymistrz.app.ui.theme.BrandColors
 @Composable
 fun GameCourseScreen(
     progress: LearningProgress = LearningProgress.EMPTY,
+    onMaster: (String) -> Unit = {},
+    onStudyQuiz: (Int, Int, Set<String>, Set<String>) -> Unit = { _, _, _, _ -> },
     onStageCompleted: (stageId: String, stars: Int) -> Unit = { _, _ -> },
     onScenarioCompleted: (String) -> Unit = {},
     onBack: () -> Unit
@@ -111,7 +116,19 @@ fun GameCourseScreen(
 
     val activeStageIndex = stages.indexOfFirst { it.id == activeStageId }
     val activeStage = stages.getOrNull(activeStageIndex)
-
+    val mapScroll = rememberScrollState()
+    val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    var stopId by rememberSaveable { mutableStateOf<String?>(null) }
+    val stop = Route.stops.find { it.id == stopId }
+    if (stop != null) {
+        if (stop.lesson != null) {
+            pl.rowerowymistrz.app.ui.home.RoadSignLearningScreen(progress, stop.id, onMaster, onStudyQuiz) { stopId = null }
+        } else {
+            BackHandler { stopId = null }
+            StudyDeck(stop, progress, onMaster) { stopId = null }
+        }
+        return
+    }
     BackHandler(enabled = activeStage != null) {
         activeStageId = null
         checkpointOnlyRun = false
@@ -124,17 +141,19 @@ fun GameCourseScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         if (activeStage == null) {
-            CourseMapView(
+            holder.SaveableStateProvider("map") { CourseMapView(
                 chapters = chapters,
                 stages = stages,
                 progress = progress,
+                mapScroll = mapScroll,
+                onStudy = { stopId = it.id },
                 onSelectStage = { stage ->
                     activeStageId = stage.id
                     checkpointOnlyRun = false
                     runNonce++
                 },
                 onBack = onBack
-            )
+            ) }
         } else {
             val nextStage = stages.getOrNull(activeStageIndex + 1)
             val currentChapter = StageRules.chapterForStage(activeStage.id, chapters)
@@ -196,6 +215,8 @@ private fun CourseMapView(
     chapters: List<CourseChapter>,
     stages: List<LearningStage>,
     progress: LearningProgress,
+    mapScroll: androidx.compose.foundation.ScrollState,
+    onStudy: (Stop) -> Unit,
     onSelectStage: (LearningStage) -> Unit,
     onBack: () -> Unit
 ) {
@@ -224,7 +245,7 @@ private fun CourseMapView(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(mapScroll),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Course overview banner
@@ -276,15 +297,27 @@ private fun CourseMapView(
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
-                            text = GameCourseCatalog.COURSE_SUBTITLE,
+                            text = "Karty i lekcje • ${Route.done(progress)}/${Route.total}  ·  Etapy dają gwiazdki i części do roweru.",
                             color = Color(0xFFE7F7EE),
                             style = MaterialTheme.typography.bodySmall,
                             lineHeight = 19.sp
                         )
                         BikeRouteProgressBar(
-                            progress = if (stages.isEmpty()) 0f else completedCount.toFloat() / stages.size.toFloat(),
+                            progress = (completedCount + Route.done(progress)).toFloat() / (stages.size + Route.total),
                             milestones = chapters.size
                         )
+                        val next = Route.next(progress)
+                        val stage = StageRules.nextPlayableStage(progress.stageStars)
+                        if (next != null || completedCount < stages.size) {
+                            val study = next != null && (completedCount == stages.size || stage == null ||
+                                next.chapter <= StageRules.chapterForStage(stage.id, chapters)!!.order)
+                            Button(onClick = {
+                                if (study && next != null) onStudy(next) else if (stage != null) onSelectStage(stage)
+                            }, modifier = Modifier.fillMaxWidth().testTag("resumeRoute"),
+                                colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Sunflower, contentColor = BrandColors.Ink)) {
+                                Text("Dalej • " + if (study) next?.title.orEmpty() else stage?.titlePl.orEmpty())
+                            }
+                        }
                     }
                 }
             }
@@ -448,6 +481,7 @@ private fun CourseMapView(
                     }
                 }
 
+                StudyStops(chapter.order, progress, chColors.dark, onStudy)
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(0.dp)
@@ -495,7 +529,7 @@ private fun CourseMapView(
                 }
             }
 
-            if (completedCount == stages.size && stages.isNotEmpty()) {
+            if (completedCount == stages.size && stages.isNotEmpty() && Route.next(progress) == null) {
                 Surface(
                     color = BrandColors.GreenTint,
                     shape = RoundedCornerShape(22.dp),

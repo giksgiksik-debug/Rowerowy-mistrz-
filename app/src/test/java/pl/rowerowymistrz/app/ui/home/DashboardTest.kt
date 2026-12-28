@@ -42,6 +42,49 @@ class DashboardTest {
         }
     }
 
+    private fun route(prefix: String) {
+        open("course")
+        capture("$prefix-map")
+        open("resumeRoute")
+        capture("$prefix-lesson")
+        fun up() {
+            ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+            ui.waitForIdle()
+        }
+        up()
+        open("chapter1")
+        val stop = pl.rowerowymistrz.app.domain.education.Route.stops.first { it.id.startsWith("pack.") }
+        ui.onNodeWithTag(stop.id).performScrollTo()
+        capture("$prefix-stops")
+        open(stop.id)
+        capture("$prefix-card")
+        val task = stop.cards.first()
+        open("choice" + task.choices.indexOf(task.answer))
+        capture("$prefix-feedback")
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithTag("cardNext").assertExists()
+        check(task.id in SharedPreferencesProgressRepository(ui.activity).progress.value.learnedSignIds)
+        up()
+        ui.onNodeWithTag("resumeRoute").performScrollTo()
+        capture("$prefix-progress")
+        open("chapter5")
+        open("officer")
+        capture("$prefix-gesture")
+        up()
+        back()
+        open("signs")
+        ui.onNodeWithText("Lekcje tematyczne").assertDoesNotExist()
+        ui.onNodeWithTag("lookup").performTextInput("S-2")
+        ui.onNodeWithText("S-2 • Sygnalizator świetlny").assertExists()
+        capture("$prefix-search")
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
+    fun portraitCourse() = route("port")
+
+    @Test @Config(qualifiers = "w740dp-h360dp-land-mdpi")
+    fun landscapeCourse() = route("land")
+
     private fun started() {
         val repo = SharedPreferencesProgressRepository(ui.activity)
         GameCourseCatalog.allStages.take(8).forEach { repo.recordStageResult(it.id, 2) }
@@ -68,7 +111,7 @@ class DashboardTest {
         visible()
         capture("resume")
         open("signs")
-        ui.onNodeWithText("Znaki i zasady").assertExists()
+        ui.onNodeWithText("Baza znaków i sygnałów").assertExists()
         back()
         open("quiz")
         ui.onNodeWithText("Symulacja treningowa").assertExists()

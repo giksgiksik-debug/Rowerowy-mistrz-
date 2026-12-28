@@ -113,6 +113,16 @@ open class InMemoryLearningProgressRepository(
         }
     }
 
+    internal fun master(id: String) {
+        updateState { current ->
+            when {
+                id.startsWith("pl.sign.") -> current.copy(learnedSignIds = current.learnedSignIds + id)
+                id.startsWith("lesson.") -> current.copy(completedLessonIds = current.completedLessonIds + id)
+                else -> current.copy(masteredCards = current.masteredCards + id)
+            }
+        }
+    }
+
     internal fun equip(part: Part?) {
         updateState { current ->
             if (part != null && !part.earned(current.stageStars)) current
