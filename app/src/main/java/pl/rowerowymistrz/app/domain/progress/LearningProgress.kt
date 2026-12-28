@@ -20,7 +20,8 @@ data class LearningProgress(
     val stageStars: Map<String, Int> = emptyMap(),
     val bikeParts: Set<String> = emptySet(),
     val masteredCards: Set<String> = emptySet(),
-    val bookmarks: Map<String, String> = emptyMap()
+    val bookmarks: Map<String, String> = emptyMap(),
+    val diploma: Diploma? = null
 ) {
     val bestTestPercentage: Int?
         get() = quizAttempts.maxOfOrNull { it.percentage }
@@ -56,6 +57,7 @@ object LearningProgressCodec {
         if (progress.stageStars.isNotEmpty()) {
             sb.append("stages=").append(encodeStageStars(progress.stageStars)).append('\n')
         }
+        progress.diploma?.let { sb.append("diploma=${it.date}|${it.stars}\n") }
         progress.bookmarks.forEach { (id, value) ->
             sb.append("resume=").append(escapeToken(id)).append('|').append(escapeToken(value)).append('\n')
         }
@@ -83,6 +85,7 @@ object LearningProgressCodec {
         var missed = emptySet<String>()
         val bookmarks = mutableMapOf<String, String>()
         var cards = emptySet<String>()
+        var diploma: Diploma? = null
         var bikeParts = emptySet<String>()
         var stageStars = emptyMap<String, Int>()
         val attempts = mutableListOf<QuizAttempt>()
@@ -94,6 +97,7 @@ object LearningProgressCodec {
             val key = line.substring(0, eqIdx)
             val value = line.substring(eqIdx + 1)
             when (key) {
+                "diploma" -> diploma = Diploma.decode(value)
                 "schema" -> schemaVersion = value.toIntOrNull() ?: LearningProgress.CURRENT_SCHEMA_VERSION
                 "lessons" -> lessons = decodeSet(value)
                 "signs" -> signs = decodeSet(value)
@@ -129,6 +133,7 @@ object LearningProgressCodec {
             quizAttempts = attempts,
             stageStars = stageStars,
             bookmarks = bookmarks,
+            diploma = diploma,
             masteredCards = cards,
             bikeParts = bikeParts
         )

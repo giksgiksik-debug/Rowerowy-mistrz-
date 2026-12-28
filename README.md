@@ -44,3 +44,5 @@ Learning screens and quizzes are based on verified, current Polish regulations a
 ## Trasa wyzwań po #171
 
 Jedna mapa nauki, 20 etapów, 125 kart i 5 lekcji. Baza znaków i sygnałów służy do wyszukiwania. [Pokrycie i źródła](docs/ROUTE.md).
+
+**Profil / Certyfikat** saves an optional nickname locally, separate from progress. Finish all 130 materials and 20 stages including the final exam to unlock an A4 course certificate. Saving and printing use Android system dialogs. This is not a cycling licence.

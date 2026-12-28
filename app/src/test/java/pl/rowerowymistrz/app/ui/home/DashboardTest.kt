@@ -229,4 +229,69 @@ class DashboardTest {
         open("garage")
         ui.onNodeWithTag("bicycle").assertExists()
     }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
+    fun localProfile() {
+        open("profile")
+        ui.onNodeWithTag("export").assertDoesNotExist()
+        ui.onNodeWithTag("saveName").assertIsNotEnabled()
+        val nickname = "Łucja Żółć"
+        ui.onNodeWithTag("nickname").performTextReplacement(nickname)
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithTag("nickname").assertTextContains(nickname)
+        open("saveName")
+        check(LocalName(ui.activity).read() == nickname)
+        capture("profile")
+        back()
+        val repo = SharedPreferencesProgressRepository(ui.activity)
+        GameCourseCatalog.allStages.forEach { repo.recordStageResult(it.id, 2) }
+        pl.rowerowymistrz.app.domain.education.Route.stops.forEach { stop ->
+            stop.lesson?.let { repo.master(it.id) }
+            stop.cards.forEach { repo.master(it.id) }
+        }
+        ui.activityRule.scenario.recreate()
+        open("profile")
+        ui.onNodeWithTag("diploma").assertExists()
+        ui.onNodeWithTag("print").assertIsEnabled()
+        ui.onNodeWithTag("export").assertIsEnabled()
+        capture("award")
+        val award = checkNotNull(SharedPreferencesProgressRepository(ui.activity).progress.value.diploma)
+        check(award.stars == 2)
+        open("forget")
+        ui.onNodeWithTag("print").assertDoesNotExist()
+        check(LocalName(ui.activity).read().isEmpty())
+        val longName = "Александр Щербакович".repeat(3)
+        check(cleanName(longName).length == 36 && cleanName("   ").isEmpty())
+        ui.onNodeWithTag("nickname").performTextReplacement(longName)
+        open("saveName")
+        ui.runOnUiThread { org.robolectric.RuntimeEnvironment.setQualifiers("w740dp-h360dp-land-mdpi") }
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithTag("diploma").performScrollTo()
+        capture("award-wide")
+        check(SharedPreferencesProgressRepository(ui.activity).progress.value.diploma == award)
+        check(LocalName(ui.activity).read() == cleanName(longName))
+        check(ui.activity.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP == 0)
+    }
+
+    @Test
+    fun pdfPreview() {
+        val award = pl.rowerowymistrz.app.domain.progress.Diploma(java.time.LocalDate.of(2026,12,28), 2)
+        val pdf = Certificate(ui.activity,award,"Łucja Żółć i Маша").pdf()
+        check(pdf.take(4).toByteArray().decodeToString() == "%PDF")
+        val file = File(ui.activity.cacheDir,"test.pdf")
+        file.writeBytes(pdf)
+        val fd = android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+        android.graphics.pdf.PdfRenderer(fd).use { renderer ->
+            check(renderer.pageCount == 1)
+            renderer.openPage(0).use { page ->
+                check(page.width == 842 && page.height == 595)
+                val image = Bitmap.createBitmap(1263,893,Bitmap.Config.ARGB_8888)
+                page.render(image,null,null,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                val out = File("build/rider-frames").apply { mkdirs() }
+                File(out,"certificate.png").outputStream().use {
+                    check(image.compress(Bitmap.CompressFormat.PNG,100,it))
+                }
+            }
+        }
+    }
 }

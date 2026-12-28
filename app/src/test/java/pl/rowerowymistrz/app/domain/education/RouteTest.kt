@@ -62,6 +62,18 @@ class RouteTest {
         }
         assertEquals(Route.total, Route.done(repo.progress.value))
         assertNull(Route.next(repo.progress.value))
+        assertNull(Diploma.earned(old))
+        val full = repo.progress.value
+        val training = full.copy(stageStars = full.stageStars - Diploma.FINAL,
+            quizAttempts = listOf(QuizAttempt("long_30",30,30,123L)))
+        assertNull(Diploma.earned(training))
+        assertNull(Diploma.earned(training.copy(stageStars = training.stageStars + (Diploma.FINAL to 0))))
+        assertNull(Diploma.earned(full.copy(completedLessonIds = emptySet())))
+        assertNull(Diploma.earned(full.copy(stageStars = full.stageStars - GameCourseCatalog.allStages.first().id)))
+        val award = Diploma.earned(full, java.time.LocalDate.of(2026,12,28))!!
+        assertEquals(3, award.stars)
+        val issued = LearningProgressCodec.decode(LearningProgressCodec.encode(full.copy(diploma = award)))
+        assertEquals(award,Diploma.earned(issued,award.date.plusDays(12)))
         repo.resetProgress()
         assertEquals(LearningProgress.EMPTY, repo.progress.value)
     }

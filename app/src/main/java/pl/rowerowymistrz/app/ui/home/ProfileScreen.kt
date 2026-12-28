@@ -1,0 +1,139 @@
+package pl.rowerowymistrz.app.ui.home
+
+import android.content.Context
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.util.AtomicFile
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.*
+import pl.rowerowymistrz.app.domain.education.Route
+import pl.rowerowymistrz.app.domain.progress.*
+import pl.rowerowymistrz.app.ui.theme.BrandColors
+import java.io.File
+
+internal class LocalName(context: Context) {
+    private val file = AtomicFile(File(context.noBackupFilesDir,"nickname"))
+    fun read() = try { cleanName(file.readFully().decodeToString()) } catch (_: java.io.IOException) { "" }
+    fun write(value: String) {
+        if (value.isEmpty()) {
+            file.delete()
+            check(read().isEmpty())
+            return
+        }
+        check(value == cleanName(value))
+        val out = file.startWrite()
+        try {
+            out.write(value.encodeToByteArray())
+            file.finishWrite(out)
+        } catch (e: Exception) {
+            file.failWrite(out)
+            throw e
+        }
+    }
+}
+
+@Composable
+internal fun ProfileScreen(progress: LearningProgress, award: Diploma?, back: () -> Unit) {
+    BackHandler(onBack = back)
+    val context = LocalContext.current
+    val store = remember { LocalName(context) }
+    var name by remember { mutableStateOf(store.read()) }
+    var draft by rememberSaveable { mutableStateOf(name) }
+    var message by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    val valid = cleanName(draft)
+    val certificate = remember(award, name) {
+        if (award != null && name.isNotEmpty()) Certificate(context, award, name) else null
+    }
+    var busy by remember { mutableStateOf(false) }
+    fun save(value: String) {
+        try {
+            store.write(value)
+            name = value
+            draft = value
+            message = if (value.isEmpty()) "Imię usunięte. Postępy zostały." else "Zapisano na tym urządzeniu."
+        } catch (_: Exception) { message = "Nie udało się zmienić imienia." }
+    }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null && certificate != null) scope.launch {
+            busy = true
+            message = try {
+                withContext(Dispatchers.IO) {
+                    val bytes = certificate.pdf()
+                    checkNotNull(context.contentResolver.openOutputStream(uri,"wt")).use { it.write(bytes) }
+                }
+                "Zapisano PDF."
+            } catch (_: Exception) { "Nie udało się zapisać PDF." }
+            finally { busy = false }
+        }
+    }
+    Column(Modifier.fillMaxSize().background(BrandColors.Canvas).safeDrawingPadding().imePadding()
+        .verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(back) { Text("← Start") }
+        Text(if (award == null) "Mój profil" else "Brawo! Kurs ukończony", fontWeight = FontWeight.Black,
+            fontSize = 24.sp, color = BrandColors.Forest)
+        if (certificate != null && valid == name) {
+            Canvas(Modifier.fillMaxWidth().aspectRatio(842f/595).testTag("diploma")
+                .semantics { contentDescription = "Rowerowy Mistrz, $name. Finał ${award?.stars}/3. ${award?.date}. $NOTICE" }) {
+                val c = drawContext.canvas.nativeCanvas
+                c.save()
+                c.scale(size.width/842f,size.height/595f)
+                certificate.draw(c)
+                c.restore()
+            }
+            Text("Poproś dorosłego o pomoc. Wybierz pamięć urządzenia lub zaufaną drukarkę. Plik zawiera Twoje imię.")
+            Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({
+                    runCatching { export.launch("Rowerowy-Mistrz.pdf") }
+                        .onFailure { message = "Brak systemowego wyboru pliku." }
+                },Modifier.weight(1f).testTag("export"),enabled = !busy) { Text("Zapisz PDF") }
+                OutlinedButton({
+                    scope.launch {
+                        busy = true
+                        try {
+                            val data = withContext(Dispatchers.IO) { certificate.pdf() }
+                            val printer = checkNotNull(context.getSystemService(PrintManager::class.java))
+                            checkNotNull(printer.print("Rowerowy Mistrz", DiplomaPrint(data),
+                                PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4.asLandscape())
+                                    .setColorMode(PrintAttributes.COLOR_MODE_COLOR).build()))
+                        } catch (_: Exception) { message = "Drukowanie niedostępne. Możesz zapisać PDF." }
+                        finally { busy = false }
+                    }
+                },Modifier.weight(1f).testTag("print"),enabled = !busy) { Text("Drukuj") }
+            }
+        } else if (award != null) {
+            Text("Chcesz dostać certyfikat? Zapisz imię lub pseudonim. Możesz też wrócić później.")
+        } else {
+            Text("Certyfikat czeka po opanowaniu wszystkich materiałów i zaliczeniu 20 etapów, w tym egzaminu finałowego. Test próbny się nie liczy.",
+                Modifier.background(BrandColors.GreenTint,RoundedCornerShape(16.dp)).padding(14.dp))
+            Text("Materiały ${Route.done(progress)}/${Route.total}  •  Etapy ${progress.stageStars.size}/20")
+        }
+        if (message.isNotEmpty()) Text(message,Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        OutlinedTextField(draft, { draft = it.take(36); message = "" }, Modifier.fillMaxWidth().testTag("nickname"),
+            enabled = !busy, singleLine = true, label = { Text("Imię lub pseudonim (opcjonalnie)") },
+            supportingText = { Text("Bez nazwiska. Do 36 znaków. Tylko na tym urządzeniu.") })
+        if (draft.isNotBlank() && valid != draft.trim()) Text("Na certyfikacie: $valid")
+        Button({ save(valid) }, Modifier.fillMaxWidth().testTag("saveName"),
+            enabled = !busy && valid.isNotEmpty() && valid != name) { Text("Zapisz imię") }
+        if (name.isNotEmpty()) TextButton({ save("") },Modifier.testTag("forget"), enabled = !busy) {
+            Text("Usuń imię bez utraty postępów")
+        }
+        Text("Zmiana imienia nie zmienia wyniku ani wcześniej zapisanych plików. Imię usuwa się tutaj, oddzielnie od postępów.")
+    }
+}

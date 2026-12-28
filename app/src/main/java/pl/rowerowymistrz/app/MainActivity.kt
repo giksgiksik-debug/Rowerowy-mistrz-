@@ -33,6 +33,13 @@ class MainActivity : ComponentActivity() {
                 val progress by progressRepository.progress.collectAsState()
 
                 var selectedModuleId by rememberSaveable { mutableStateOf<String?>(null) }
+                val eligible = remember(progress) {
+                    pl.rowerowymistrz.app.domain.progress.Diploma.earned(progress)
+                }
+                androidx.compose.runtime.LaunchedEffect(eligible) {
+                    if (eligible != null && progress.diploma == null) progressRepository.issueDiploma()
+                }
+                var showProfile by rememberSaveable { mutableStateOf(false) }
                 var showInfo by rememberSaveable { mutableStateOf(false) }
                 var showGameCourse by rememberSaveable { mutableStateOf(false) }
 
@@ -53,6 +60,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 when {
+                    showProfile -> pl.rowerowymistrz.app.ui.home.ProfileScreen(progress, eligible) { showProfile = false }
                     showInfo -> {
                         AppInfoScreen(
                             progress = progress,
@@ -87,6 +95,7 @@ class MainActivity : ComponentActivity() {
                             onSelectModule = { module -> selectedModuleId = module.id },
                             onOpenGarage = { showGarage = true },
                             onOpenGameCourse = { showGameCourse = true },
+                            onOpenProfile = { showProfile = true },
                             onOpenInfo = { showInfo = true }
                         )
                     }

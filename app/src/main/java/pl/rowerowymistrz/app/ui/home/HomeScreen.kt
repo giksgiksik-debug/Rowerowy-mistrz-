@@ -72,6 +72,7 @@ fun HomeScreen(
     onSelectModule: (StudyModule) -> Unit,
     onOpenGarage: () -> Unit = {},
     onOpenGameCourse: () -> Unit = {},
+    onOpenProfile: () -> Unit = {},
     onOpenInfo: () -> Unit = {}
 ) {
     val totalSigns = RoadSignLearningCatalog.signs.size
@@ -98,7 +99,7 @@ fun HomeScreen(
     var details by rememberSaveable { mutableStateOf(false) }
     if (!details) {
         Dashboard(progress, rankProgress.points, badges.count { it.unlocked }, badges.size,
-            onSelectModule, onOpenGarage, onOpenGameCourse, onOpenInfo, { details = true })
+            onSelectModule, onOpenGarage, onOpenGameCourse, onOpenInfo, { details = true }, onOpenProfile)
         return
     }
 

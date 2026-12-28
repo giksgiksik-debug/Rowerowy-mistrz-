@@ -113,6 +113,10 @@ open class InMemoryLearningProgressRepository(
         }
     }
 
+    internal fun issueDiploma() {
+        updateState { progress -> progress.copy(diploma = Diploma.earned(progress)) }
+    }
+
     internal fun bookmark(id: String, data: String) {
         if (progress.value.bookmarks[id].orEmpty() == data) return
         updateState { current ->

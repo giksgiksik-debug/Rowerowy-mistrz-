@@ -50,7 +50,7 @@ private val shape = RoundedCornerShape(24.dp)
 internal fun Dashboard(
     progress: LearningProgress, points: Int, earned: Int, badgeCount: Int,
     module: (StudyModule) -> Unit, garage: () -> Unit, course: () -> Unit,
-    info: () -> Unit, results: () -> Unit
+    info: () -> Unit, results: () -> Unit, profile: () -> Unit
 ) {
     val workshop = remember(progress) { Garage(progress) }
     val scale = LocalDensity.current.fontScale
@@ -116,7 +116,13 @@ internal fun Dashboard(
                 Text("Rowerowy Mistrz", Modifier.weight(1f).padding(start = 4.dp),
                     fontWeight = FontWeight.Black, fontSize = heading.sp,
                     lineHeight = (heading + 2).sp, color = pine)
-                Box(Modifier.heightIn(min = 48.dp).clip(CircleShape)
+                val diploma = progress.diploma != null
+                Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).testTag("profile")
+                    .clickable(role = Role.Button, onClick = profile), contentAlignment = Alignment.Center) {
+                    Text(if (diploma) "Certyfikat" else "Profil", Modifier.background(Color(0xffCFF2E4), CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 7.dp), color = pine, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+                if (!diploma && (width >= 380.dp * scale || split)) Box(Modifier.heightIn(min = 48.dp).clip(CircleShape)
                     .clickable(role = Role.Button, onClick = results), contentAlignment = Alignment.Center) {
                     Text("★  $points pkt", Modifier.background(Color(0xffFFE9A7), CircleShape)
                         .padding(horizontal = 11.dp, vertical = 6.dp),

@@ -196,3 +196,7 @@ GarageTest проверяет выдачу наград, старые запис
 ## 2026-12-28 • Trasa wyzwań po #171
 
 Route i StudyDeck łączą lekcje z mapą. Baza tylko do odczytu. Wspólny wektor policjanta, opcjonalne pole cards w V1. Pokrycie i źródła w ROUTE.md. RouteTest oraz DashboardTest w Android CI sprawdzają kompletność, zapis i kadry obu orientacji. Weryfikacja sprzętowa pozostaje otwarta.
+
+### 28.12.2026 • после #176
+
+Локальный профиль, отдельное хранение имени, выдача сертификата за 130 материалов и 20 этапов, дата и звёзды финала в V1. Добавлены проверки миграции, поворота, удаления имени и PDF. Системный выбор файла и печать требуют приёмки на устройстве. Freemium только в плане.
