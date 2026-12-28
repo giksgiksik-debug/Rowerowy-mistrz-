@@ -94,6 +94,7 @@ fun RoadSignLearningScreen(
     lessonId: String? = null,
     onMaster: (String) -> Unit = {},
     onQuizCompleted: (score: Int, total: Int, correctIds: Set<String>, missedIds: Set<String>) -> Unit = { _, _, _, _ -> },
+    reviewAll: Boolean = false,
     onBack: () -> Unit
 ) {
     val catalog = RoadSignLearningCatalog.catalog
@@ -101,7 +102,11 @@ fun RoadSignLearningScreen(
     val sourcesById = remember(catalog) { catalog.sources.associateBy { it.id } }
 
     var poseIndex by rememberSaveable { mutableIntStateOf(0) }
-    var page by rememberSaveable { mutableStateOf(if (lessonId == null) LearningPage.HOME else LearningPage.LESSON) }
+    var page by rememberSaveable { mutableStateOf(when {
+        reviewAll -> LearningPage.QUIZ
+        lessonId == null -> LearningPage.HOME
+        else -> LearningPage.LESSON
+    }) }
     var returnFromSignPage by rememberSaveable { mutableStateOf(LearningPage.SIGNS) }
     var selectedSignId by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf("ALL") }
@@ -116,7 +121,7 @@ fun RoadSignLearningScreen(
 
     val selectedLesson = catalog.lessons.firstOrNull { it.id == lessonId }
     val selectedSign = catalog.signs.firstOrNull { it.id == selectedSignId }
-    val questions = catalog.questions.filter { it.lessonId == lessonId }
+    val questions = if (reviewAll) catalog.questions else catalog.questions.filter { it.lessonId == lessonId }
     val currentQuestion = questions.getOrNull(questionIndex)
 
     val visibleSigns = remember(catalog.signs, selectedFilter, searchQuery, progress.learnedSignIds) {
@@ -150,6 +155,7 @@ fun RoadSignLearningScreen(
     fun goBack() {
         when {
             page == LearningPage.SIGN -> page = returnFromSignPage
+            reviewAll -> onBack()
             page == LearningPage.QUIZ -> page = LearningPage.LESSON
             lessonId != null || page == LearningPage.HOME -> onBack()
             else -> { selectedFilter = "ALL"; page = LearningPage.HOME }
@@ -167,9 +173,9 @@ fun RoadSignLearningScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ModuleTopBar(
-            title = if (lessonId == null) "Baza znaków i sygnałów" else "Trasa wyzwań",
+            title = if (lessonId == null && !reviewAll) "Baza znaków i sygnałów" else "Trasa wyzwań",
             backLabel = if (page == LearningPage.HOME) "← Start" else "← Wróć",
-            badgeText = if (lessonId == null) "ABC" else "Lekcja",
+            badgeText = if (lessonId == null && !reviewAll) "ABC" else "Lekcja",
             badgeBg = BrandColors.GreenTint,
             badgeFg = BrandColors.Forest,
             onBack = { goBack() }
@@ -584,8 +590,8 @@ fun RoadSignLearningScreen(
                                 selectedOptionIds = emptySet()
                                 answerSubmitted = false
                             } else {
-                                    if (score == questions.size && lessonId != null) onMaster(lessonId)
-                                    onQuizCompleted(score, questions.size, correctIdsInRun, missedIdsInRun)
+                                if (score == questions.size && lessonId != null) onMaster(lessonId)
+                                onQuizCompleted(score, questions.size, correctIdsInRun, missedIdsInRun)
                                 page = LearningPage.QUIZ_RESULT
                             }
                         }

@@ -119,6 +119,12 @@ fun GameCourseScreen(
     val mapScroll = rememberScrollState()
     val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var stopId by rememberSaveable { mutableStateOf<String?>(null) }
+    var reviewAll by rememberSaveable { mutableStateOf(false) }
+    if (reviewAll) {
+        pl.rowerowymistrz.app.ui.home.RoadSignLearningScreen(progress, onQuizCompleted = onStudyQuiz,
+            reviewAll = true, onBack = { reviewAll = false })
+        return
+    }
     val stop = Route.stops.find { it.id == stopId }
     if (stop != null) {
         if (stop.lesson != null) {
@@ -147,6 +153,7 @@ fun GameCourseScreen(
                 progress = progress,
                 mapScroll = mapScroll,
                 onStudy = { stopId = it.id },
+                onReview = { reviewAll = true },
                 onSelectStage = { stage ->
                     activeStageId = stage.id
                     checkpointOnlyRun = false
@@ -217,6 +224,7 @@ private fun CourseMapView(
     progress: LearningProgress,
     mapScroll: androidx.compose.foundation.ScrollState,
     onStudy: (Stop) -> Unit,
+    onReview: () -> Unit,
     onSelectStage: (LearningStage) -> Unit,
     onBack: () -> Unit
 ) {
@@ -310,9 +318,9 @@ private fun CourseMapView(
                         val stage = StageRules.nextPlayableStage(progress.stageStars)
                         if (next != null || completedCount < stages.size) {
                             val study = next != null && (completedCount == stages.size || stage == null ||
-                                next.chapter <= StageRules.chapterForStage(stage.id, chapters)!!.order)
+                                next.chapter <= (StageRules.chapterForStage(stage.id, chapters)?.order ?: 1))
                             Button(onClick = {
-                                if (study && next != null) onStudy(next) else if (stage != null) onSelectStage(stage)
+                                if (study) onStudy(next) else if (stage != null) onSelectStage(stage)
                             }, modifier = Modifier.fillMaxWidth().testTag("resumeRoute"),
                                 colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Sunflower, contentColor = BrandColors.Ink)) {
                                 Text("Dalej • " + if (study) next?.title.orEmpty() else stage?.titlePl.orEmpty())
@@ -482,6 +490,11 @@ private fun CourseMapView(
                 }
 
                 StudyStops(chapter.order, progress, chColors.dark, onStudy)
+                if (chapter == chapters.last()) {
+                    OutlinedButton(onClick = onReview, modifier = Modifier.fillMaxWidth().testTag("reviewAll")) {
+                        Text("Powtórka • wszystkie ${pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog.questions.size} pytania z lekcji")
+                    }
+                }
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(0.dp)

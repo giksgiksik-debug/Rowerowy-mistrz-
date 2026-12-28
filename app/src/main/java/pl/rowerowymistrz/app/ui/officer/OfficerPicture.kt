@@ -30,6 +30,23 @@ internal fun OfficerPicture(pose: OfficerPose, modifier: Modifier, sweep: Float 
         val x = size.width / 2
         c.drawOval(x-52*scale, y-5*scale, x+52*scale, y+7*scale, Paint().apply { color = 0x27144B5F })
         drawOfficer(c, pose, x, y, scale*180, sweep)
+        // Trace the sweep on the teaching plate only. Screen right is the officer's left.
+        if (pose == RIGHT || pose == LEFT) {
+            c.save()
+            c.translate(x, y)
+            c.scale(if (pose == RIGHT) scale else -scale, scale)
+            val guide = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 3.8f
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+                color = 0xff007467.toInt()
+            }
+            val arc = if (pose == RIGHT) "M-80 -111 Q-17 -69 51 -107 M35 -109 L51 -107 L45 -93"
+                else "M-4 -99 Q31 -79 76 -114 M60 -114 L76 -114 L71 -100"
+            c.drawPath(requireNotNull(PathParser.createPathFromPathData(arc)), guide)
+            c.restore()
+        }
     }
 }
 
@@ -120,13 +137,14 @@ internal fun drawOfficer(c: AndroidCanvas, pose: OfficerPose, x: Float, y: Float
     c.translate(x,y)
     c.scale(height/180f,height/180f)
     path("M-17 -98 Q-22 -88 -17 -70 L0 -77 L17 -70 Q21 -84 17 -98Z", shade, 1f)
-    for (s in listOf(-1,1)) at(s*8f,-84f,-s*6f,!side && s > 0) {
+    val stance = if (pose == LEFT) listOf(1,-1) else listOf(-1,1)
+    for (s in stance) at(s*8f,-84f,-s*6f,!side && s > 0) {
         c.translate(0f,84f)
-        foot(side && s < 0)
+        foot(side && s == stance.first())
     }
     if (side) when (pose) {
         CHANGE -> arm(-7f,-134f,139f,179f,180f,true,flip = true)
-        LEFT -> arm(-9f,-134f,90f,90f)
+        LEFT -> arm(-9f,-134f,85f,96f)
         else -> arm(-9f,-134f,20f,4f)
     }
     at(0f,0f) {

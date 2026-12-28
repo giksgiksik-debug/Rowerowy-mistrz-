@@ -102,6 +102,11 @@ internal fun World.town() {
         for (k in 0..4) {
             val v = 11.5+10*k
             val seed = (index+7+k*3+a+2*b)
+            // A park behind the officer keeps the gloves clear of trees and roof lines.
+            if (mission.officer != null && a < 0 && b > 0) {
+                if (k > 0) house(Point(v*a,11.5*b),seed+1)
+                continue
+            }
             house(Point(11.5*a,v*b),seed)
             if (k>0) house(Point(v*a,11.5*b),seed+1)
             tree(Point(6.65*a,(v+1)*b),4.2+seed%3*.45,seed)

@@ -11,7 +11,7 @@ Wszystkie 20 etapów i 6 rozdziałów zachowują identyfikatory oraz progi nagr�
 | 5 | 4 • A-8, A-21, A-29, C-12 | S-1, S-2, S-6, hierarchia, 9 sytuacji z policjantem | 0 |
 | 6 | 0 • — | Zasady jazdy, sprzęt i kask, karta, bezpieczeństwo na miejscu wypadku, 112, pomoc dorosłemu | 5 |
 
-Kontrola w RouteTest obejmuje 102 znaki i 7 dodatkowych ilustracji SVG, 5 lekcji (14 sekcji), wszystkie 6 reguł, 23 pytania, 9 kart gestów i ciągłość zapisu. Łącznie 130 pozycji (125 kart i 5 lekcji). Lekcję zalicza bezbłędna seria z wyjaśnieniami. To reguła gry. Dawne zaliczenia lekcji i poznane znaki są honorowane. Pole cards w zapisie V1 jest opcjonalne. Brak pola oznacza brak nowych zaliczeń. Baza korzysta z tych samych zasobów i nie zmienia postępu.
+Kontrola w RouteTest obejmuje 102 znaki i 7 dodatkowych ilustracji SVG, 5 lekcji (14 sekcji), wszystkie 6 reguł, 23 pytania, 9 kart gestów i ciągłość zapisu. Łącznie 130 pozycji (125 kart i 5 lekcji). Lekcję zalicza bezbłędna seria z wyjaśnieniami. W rozdziale 6 można też przejść wspólną powtórkę wszystkich 23 pytań. To reguła gry. Dawne zaliczenia lekcji i poznane znaki są honorowane. Pole cards w zapisie V1 jest opcjonalne. Brak pola oznacza brak nowych zaliczeń. Baza korzysta z tych samych zasobów i nie zmienia postępu.
 
 ## Źródła i granice materiału • 2026-12-28
 
