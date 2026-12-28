@@ -15,7 +15,7 @@ Implemented offline-first educational modules:
 - **Baza znaków i sygnałów → Sygnały osoby kierującej ruchem** covers the officer's stance, changes, stopping and turns with illustrated examples and links to Polish legislation.
 - **Skrzyżowania** starts the first unfinished mission in **Za kierownicą**. The first ten remain linked to the course. Seven additional missions cover officer instructions, including conflicts with priority signs and traffic lights. See [scenario inventory and sources](docs/RIDER.md).
 - **Test próbny** has 10, 20 and 30-question sessions plus a mistakes review. Each tap submits one answer. Results, solutions and explanations are shown only at the end. The separate teaching quiz retains its immediate feedback and multiple-choice exercises.
-- **Local progress persistence**: On-device storage of completed lessons, learned signs, completed scenarios, stage stars, quiz history, and missed questions (no accounts, ads, or network access).
+- **Local progress persistence**: On-device storage of completed lessons, learned signs, completed scenarios, stage stars, quiz history, and missed questions (no account or ads, local learning data).
 
 ## Technology
 
@@ -46,3 +46,7 @@ Learning screens and quizzes are based on verified, current Polish regulations a
 Jedna mapa nauki, 20 etapów, 125 kart i 5 lekcji. Baza znaków i sygnałów służy do wyszukiwania. [Pokrycie i źródła](docs/ROUTE.md).
 
 **Profil / Certyfikat** saves an optional nickname locally, separate from progress. Finish all 130 materials and 20 stages including the final exam to unlock an A4 course certificate. Saving and printing use Android system dialogs. This is not a cycling licence.
+
+### Access and testing
+
+Chapter 1 is free in full. Baza exposes 24 of 120 entries for free. Premium unlocks chapters 2–6 and the other 96 entries permanently. Practice tests, garage, profile, earned certificates and 17 riding missions stay available. Play Billing 8.3 uses the INAPP ID rowerowy_mistrz_premium. Without the Play Licensing public verification key (Gradle property rowerowyPlayPublicKey) checkout and restoration stay unavailable. No signing key belongs in that field. Store configuration, parental review and [release gates](docs/RELEASE_PLAN.md) are pending. Full-access Robolectric fixtures only exist in the test sources.

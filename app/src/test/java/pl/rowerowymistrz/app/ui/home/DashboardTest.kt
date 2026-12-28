@@ -296,25 +296,38 @@ class DashboardTest {
     }
 
     @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
-    fun accessPolicy() {
+    fun accessPolicy() = accessScreens("phone")
+
+    @Test @Config(qualifiers = "w740dp-h360dp-land-mdpi")
+    fun accessWide() = accessScreens("wide")
+
+    private fun accessScreens(layout: String) {
         val shop = ui.activity.application as pl.rowerowymistrz.app.TestShop
         shop.state.value = pl.rowerowymistrz.app.Access()
+        SharedPreferencesProgressRepository(ui.activity).bookmark("last","stage.2.ddr")
+        ui.activityRule.scenario.recreate()
         open("course")
+        open("resumeRoute")
+        ui.onNodeWithTag("practice").assertExists()
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.waitForIdle()
         ui.onNodeWithTag("stage.1.warnings").assertExists()
-        capture("free-map")
+        capture("free-map-$layout")
         open("chapter2")
         ui.onNodeWithTag("restore").assertDoesNotExist()
-        ui.onNodeWithTag("gateAnswer").performTextReplacement("0")
+        capture("gate-$layout")
+        ui.onNodeWithTag("gateAnswer").performScrollTo().performTextReplacement("0")
         open("adult")
         ui.onNodeWithTag("buy").assertDoesNotExist()
         val challenge = ui.onNodeWithTag("challenge").fetchSemanticsNode()
             .config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text
         val numbers = Regex("[0-9]+").findAll(challenge).map { it.value.toInt() }.toList()
-        ui.onNodeWithTag("gateAnswer").performTextReplacement((numbers[0]*numbers[1]).toString())
+        ui.onNodeWithTag("gateAnswer").performScrollTo().performTextReplacement((numbers[0]*numbers[1]).toString())
         open("adult")
         ui.onNodeWithTag("restore").assertExists()
         ui.onNodeWithTag("buy").assertDoesNotExist()
-        capture("parent")
+        ui.onNodeWithTag("restore").performScrollTo()
+        capture("parent-$layout")
         fun up() {
             ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
             ui.waitForIdle()
@@ -324,18 +337,19 @@ class DashboardTest {
         back()
         open("signs")
         ui.onNodeWithTag("referenceAccess").assertExists()
-        capture("free-base")
+        capture("free-base-$layout")
         ui.onNodeWithTag("lookup").performTextReplacement("B-9")
         ui.onNodeWithText("Brak wyników. Spróbuj krótszej nazwy.").assertExists()
         shop.state.value = pl.rowerowymistrz.app.Access(true)
         ui.waitForIdle()
         ui.onNodeWithTag("referenceAccess").assertDoesNotExist()
         ui.onNodeWithTag("lookup").performTextClearance()
-        capture("full-base")
+        capture("full-base-$layout")
         back()
         open("course")
         open("chapter2")
-        capture("full-map")
+        ui.onNodeWithTag("stage.2.ddr").performScrollTo()
+        capture("full-map-$layout")
         open("stage.2.ddr")
         shop.state.value = pl.rowerowymistrz.app.Access()
         ui.waitForIdle()

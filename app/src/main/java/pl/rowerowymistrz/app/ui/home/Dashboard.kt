@@ -157,10 +157,12 @@ internal fun Dashboard(
 private fun CourseTile(progress: LearningProgress, height: Dp, large: Boolean, split: Boolean, open: () -> Unit) {
     val total = GameCourseCatalog.allStages.size
     val done = StageRules.completedCount(progress.stageStars)
-    val next = StageRules.nextPlayableStage(progress.stageStars)
+    val access = pl.rowerowymistrz.app.LocalAccess.current
+    val next = StageRules.nextPlayableStage(progress.stageStars)?.takeIf { access.stage(it.id) }
         val route = pl.rowerowymistrz.app.domain.education.Route
         val complete = route.done(progress) == route.total
         val action = when {
+            next == null && !access.premium -> "Mapa"
             done == total && complete -> "Powtórz"
             done == 0 && route.done(progress) == 0 -> "Zacznij"
             else -> "Kontynuuj"
@@ -168,7 +170,7 @@ private fun CourseTile(progress: LearningProgress, height: Dp, large: Boolean, s
         val label = when (done) {
             0 -> "Karty ${route.done(progress)}/${route.total}"
             total -> if (complete) "Trasa ukończona" else "Karty ${route.done(progress)}/${route.total}"
-        else -> "Etap ${next?.order} z $total"
+        else -> if (next != null) "Etap ${next.order} z $total" else "Etapy $done/$total"
     }
     val scale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = height).clip(shape)

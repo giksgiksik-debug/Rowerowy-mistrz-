@@ -101,7 +101,7 @@ fun AppInfoScreen(
 
             InfoBlockCard(
                 title = "Prywatność i działanie offline",
-                body = "Aplikacja działa w całości offline, bez logowania, bez reklam i bez zbierania jakichkolwiek danych osobowych dziecka. Postępy nauki są zapisywane wyłącznie lokalnie w pamięci urządzenia."
+                body = "Nauka działa offline, bez reklam i rejestracji. Postępy i opcjonalne imię lub pseudonim są zapisane na tym urządzeniu. Imię możesz usunąć w profilu, niezależnie od postępów. Przy zapisie PDF lub drukowaniu imię trafia do wybranego pliku lub usługi. Usunięcie imienia nie usuwa tych kopii. Google Play obsługuje płatność rodzica i sprawdzanie dostępu Premium. Potwierdzenie zakupu przechowujemy lokalnie do pracy offline. Nie wysyłamy do sklepu imienia ani wyników. Linki do źródeł otwierają przeglądarkę."
             )
 
             Card(
