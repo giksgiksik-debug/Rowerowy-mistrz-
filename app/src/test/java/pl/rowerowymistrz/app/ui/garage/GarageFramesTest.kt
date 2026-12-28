@@ -147,7 +147,9 @@ class GarageFramesTest {
     fun courseAward() {
         open(0)
         fun tap(label: String) {
-            ui.onAllNodesWithText(label)[0].performClick()
+            val node = ui.onAllNodesWithText(label)[0]
+            if (label == "Dalej →") node.performScrollTo()
+            node.assertIsDisplayed().performClick()
             ui.mainClock.advanceTimeBy(600)
             ui.waitForIdle()
         }
@@ -161,6 +163,7 @@ class GarageFramesTest {
         ui.onNodeWithText("Trasa ›").performClick()
         ui.onNodeWithTag("resumeRoute").performScrollTo().performClick()
         ui.onNodeWithTag("practice").performScrollTo().performClick()
+        capture("theory")
         tap("Rozumiem, dalej →")
         ui.activityRule.scenario.recreate()
         ui.onNodeWithText("Krok 2 /", substring = true).assertExists()
@@ -168,6 +171,7 @@ class GarageFramesTest {
         sign(1)
         tap("✗ Fałsz")
         tap("Dalej →")
+        capture("checkpoint")
         tap("Zaczynam sprawdzian →")
         sign(1)
         tap("Pojazdowi z prawej strony")
@@ -176,7 +180,16 @@ class GarageFramesTest {
         tap("Dalej →")
         sign(2)
         ui.onNodeWithText("Rama • Miejska").assertIsDisplayed()
+        ui.mainClock.advanceTimeBy(1100)
+        ui.runOnIdle {
+            val window = android.view.inspector.WindowInspector.getGlobalWindowViews()
+                .last { it != ui.activity.window.decorView && it.width > 0 && it.height > 0 }
+            File("build/rider-frames/garage-reward.png").outputStream().use {
+                check(window.drawToBitmap().compress(Bitmap.CompressFormat.PNG,100,it))
+            }
+        }
         ui.onNodeWithText("Super!").performClick()
+        capture("completed")
         tap("Mapa etapów")
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithTag("part_CITY").assertIsSelected()

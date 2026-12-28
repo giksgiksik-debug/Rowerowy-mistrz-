@@ -22,16 +22,57 @@ import java.io.File
 class DashboardTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
-    private fun capture(name: String) {
+    private fun capture(name: String, dialog: Boolean = false) {
         ui.waitForIdle()
         ui.runOnIdle {
             val root = ui.activity.findViewById<android.view.ViewGroup>(android.R.id.content)
-            val image = (root.getChildAt(0) as ComposeView).drawToBitmap()
+            val image = if (dialog) {
+                val window = android.view.inspector.WindowInspector.getGlobalWindowViews()
+                    .last { it != root.rootView && it.width > 0 && it.height > 0 }
+                window.drawToBitmap()
+            } else (root.getChildAt(0) as ComposeView).drawToBitmap()
             val out = File("build/rider-frames").apply { mkdirs() }
             File(out, "home-$name.png").outputStream().use {
                 check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
             }
         }
+    }
+
+    private fun sections(layout: String) {
+        open("profile")
+        ui.onNodeWithTag("saveName").assertIsNotEnabled()
+        capture("empty-profile-$layout")
+        back()
+        open("info")
+        capture("info-$layout")
+        ui.onNodeWithText("Wyzeruj zapisane postępy").performScrollTo().performClick()
+        ui.onNodeWithText("Wyzerować postępy nauki?").assertExists()
+        capture("reset-$layout",dialog = true)
+        ui.onNodeWithText("Anuluj").performScrollTo().performClick()
+        back()
+        open("results")
+        capture("achievements-$layout")
+        ui.onNodeWithText("Pierwszy krok").performScrollTo().performClick()
+        ui.onNodeWithText("Super!").assertExists()
+        capture("medal-$layout",dialog = true)
+        ui.onNodeWithText("Super!").performScrollTo().performClick()
+        back()
+        open("signs")
+        ui.onNodeWithText("Katalog znaków pionowych",substring = true).performScrollTo().performClick()
+        ui.onNodeWithText("Podstawowe P1").performClick()
+        capture("filters-$layout")
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
+    fun morePhone() {
+        started()
+        sections("phone")
+    }
+
+    @Test @Config(qualifiers = "w740dp-h360dp-land-mdpi")
+    fun moreWide() {
+        started()
+        sections("wide")
     }
 
     private fun visible() {
@@ -306,6 +347,7 @@ class DashboardTest {
         shop.state.value = pl.rowerowymistrz.app.Access()
         SharedPreferencesProgressRepository(ui.activity).bookmark("last","stage.2.ddr")
         ui.activityRule.scenario.recreate()
+        capture("fresh-free-$layout")
         open("course")
         open("resumeRoute")
         ui.onNodeWithTag("practice").assertExists()
@@ -319,6 +361,7 @@ class DashboardTest {
         ui.onNodeWithTag("gateAnswer").performScrollTo().performTextReplacement("0")
         open("adult")
         ui.onNodeWithTag("buy").assertDoesNotExist()
+        capture("gate-error-$layout")
         val challenge = ui.onNodeWithTag("challenge").fetchSemanticsNode()
             .config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text
         val numbers = Regex("[0-9]+").findAll(challenge).map { it.value.toInt() }.toList()

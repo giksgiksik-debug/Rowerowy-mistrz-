@@ -1307,7 +1307,7 @@ private fun FindSignStepContent(
                         border = BorderStroke(if (submitted && (isRight || chosen)) 2.5.dp else 1.5.dp, border),
                         modifier = Modifier
                             .weight(1f)
-                            .aspectRatio(1f)
+                            .aspectRatio(1.20f)
                             .clayTap(
                                 enabled = !submitted,
                                 role = Role.Button,

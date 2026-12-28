@@ -5,7 +5,7 @@ Android app to help children aged 9–12 learn Polish road-safety rules and prep
 ## Project status
 
 **Training build under review (`1.0.0`, `versionCode = 2`).**
-[Release audit](docs/RELEASE_AUDIT.md) · [Acceptance plan](docs/RELEASE_PLAN.md) · [Asset inventory](docs/ASSET_CHECK.csv)
+[Interface coverage](docs/CLAY_COVERAGE.md) · [Release audit](docs/RELEASE_AUDIT.md) · [Acceptance plan](docs/RELEASE_PLAN.md) · [Asset inventory](docs/ASSET_CHECK.csv)
 
 Implemented offline-first educational modules:
 - **Home dashboard** features a course shortcut, four illustrated tiles and a clay bicycle with the unlocked parts count. Open **Postępy i odznaki** for recommendations, rank, medals and badge details. The information button leads directly to sources and local progress reset.
