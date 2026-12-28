@@ -15,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
@@ -165,6 +167,7 @@ private fun CourseTile(progress: LearningProgress, height: Dp, large: Boolean, s
     val scale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = height).clip(shape)
         .background(pine).testTag("course").clickable(role = Role.Button, onClick = open)) {
+        val narrow = maxWidth < 280.dp
         val stacked = (split && height > maxWidth * 1.18f) || scale > 1.24f
         val size = when { large -> 28; maxWidth < 260.dp -> 16; split || height < 145.dp -> 16; else -> 18 }
         val picture = if (stacked) maxWidth * .746f else 0.dp
@@ -172,7 +175,15 @@ private fun CourseTile(progress: LearningProgress, height: Dp, large: Boolean, s
             val region = if (stacked) Modifier.fillMaxWidth().height(picture)
                 else Modifier.fillMaxHeight().fillMaxWidth(.56f)
             Box(region.clip(RoundedCornerShape(22.dp)).background(Color(0xff18A08E))) {
-                Image(painterResource(R.drawable.hero_cyclist_3d), null, Modifier.fillMaxSize(),
+                val art = painterResource(R.drawable.hero_cyclist_3d)
+                Image(art, null, Modifier.align(Alignment.Center)
+                    .aspectRatio(art.intrinsicSize.width / art.intrinsicSize.height)
+                    .drawWithContent {
+                        drawContent()
+                        val edge = Color(0xff18A08E)
+                        drawRect(Brush.verticalGradient(0f to edge, .07f to Color.Transparent,
+                            .93f to Color.Transparent, 1f to edge))
+                    },
                     contentScale = ContentScale.Fit)
             }
         }
@@ -193,9 +204,9 @@ private fun CourseTile(progress: LearningProgress, height: Dp, large: Boolean, s
                     Box(Modifier.fillMaxHeight().fillMaxWidth(done.toFloat()/total).background(gold, CircleShape))
                 }
             }
-            Text("$action  →", Modifier.background(gold, CircleShape)
+            Text(if (narrow) action else "$action  →", Modifier.background(gold, CircleShape)
                 .padding(horizontal = 10.dp, vertical = 7.dp), color = ink,
-                fontSize = (if (large) 18 else 14).sp, fontWeight = FontWeight.Black)
+                fontSize = (if (large) 18 else if (narrow) 12 else 14).sp, fontWeight = FontWeight.Black)
         }
     }
 }

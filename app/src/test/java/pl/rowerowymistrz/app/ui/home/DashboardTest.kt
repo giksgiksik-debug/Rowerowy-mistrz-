@@ -89,6 +89,12 @@ class DashboardTest {
         ui.onNodeWithTag("lookup").performTextInput("S-2")
         ui.onNodeWithText("S-2 • Sygnalizator świetlny").assertExists()
         capture("$prefix-search")
+        for (direction in listOf("lewo", "prawo")) {
+            val label = "Skręt w $direction"
+            ui.onNodeWithTag("lookup").performTextReplacement(label)
+            ui.onNodeWithContentDescription(label).performScrollTo()
+            capture("$prefix-$direction")
+        }
         for (code in listOf("P-10","P-11","P-23","S-1","S-2","S-6")) {
             ui.onNodeWithTag("lookup").performTextReplacement(code)
             ui.onNodeWithTag("road.$code").performScrollTo()

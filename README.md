@@ -4,13 +4,15 @@ Android app to help children aged 9–12 learn Polish road-safety rules and prep
 
 ## Project status
 
-**Feature-complete training release candidate (`1.0.0`, `versionCode = 2`).**
+**Training build under review (`1.0.0`, `versionCode = 2`).**
+[Release audit](docs/RELEASE_AUDIT.md) · [Acceptance plan](docs/RELEASE_PLAN.md) · [Asset inventory](docs/ASSET_CHECK.csv)
+
 Implemented offline-first educational modules:
-- **Home dashboard** features a course shortcut, four illustrated tiles and a personalised garage preview. Open **Postępy i odznaki** for recommendations, rank, medals and badge details. The information button leads directly to sources and local progress reset.
+- **Home dashboard** features a course shortcut, four illustrated tiles and a clay bicycle with the unlocked parts count. Open **Postępy i odznaki** for recommendations, rank, medals and badge details. The information button leads directly to sources and local progress reset.
 - **Garaż rowerowy** lets children assemble a city bike, road bike, BMX, chopper, MTB or fatbike. The first five stages fit the basic components. Each of the 20 stages awards one part, and the six chapter medals add paint and special kits. Choosing a frame fits available matching components and removes incompatible parts. The rider can then customise each category. Garage selections share the local progress record. The Android CI artifact `rider-frames` includes garage screenshots and a collection sheet.
 - **Trasa wyzwań**: Full 6-chapter, 20-stage sequential game course (warning triangles, crossings, priority signs, bike paths & R routes, prohibitions/orders/zones, railway crossings & T plates, all 10 interactive intersection scenarios, safety rules, equipment & 2026 helmet law) with chapter headers, 6 chapter medals, mini-theory cards, find-the-sign SVG picker, true/false, multiple-choice, end-of-stage checkpoints (strict sequential unlock, 1–3 stars, retry of missed questions), haptics only (no audio).
-- **Znaki i zasady**: 5 structured lessons, 102 vertical road signs (`A`, `B`, `C`, `D`, `E`, `F`, `G`, `R`, `T`) with SVG illustrations, search & category filters, plus a separate catalogue of 7 traffic signals and road markings (`S`, `P`) and a 23-question module quiz.
-- **Znaki drogowe → Sygnały osoby kierującej ruchem** covers the officer's stance, changes, stopping and turns with illustrated examples and links to Polish legislation.
+- **Baza znaków i sygnałów** is a read-only reference. All 125 study cards, five lessons and 23 review questions are inside the 20 stages. Open a chapter, select a stage and use the continue button to return to a saved step. [Coverage](docs/ROUTE.md).
+- **Baza znaków i sygnałów → Sygnały osoby kierującej ruchem** covers the officer's stance, changes, stopping and turns with illustrated examples and links to Polish legislation.
 - **Skrzyżowania** starts the first unfinished mission in **Za kierownicą**. The first ten remain linked to the course. Seven additional missions cover officer instructions, including conflicts with priority signs and traffic lights. See [scenario inventory and sources](docs/RIDER.md).
 - **Test próbny** has 10, 20 and 30-question sessions plus a mistakes review. Each tap submits one answer. Results, solutions and explanations are shown only at the end. The separate teaching quiz retains its immediate feedback and multiple-choice exercises.
 - **Local progress persistence**: On-device storage of completed lessons, learned signs, completed scenarios, stage stars, quiz history, and missed questions (no accounts, ads, or network access).

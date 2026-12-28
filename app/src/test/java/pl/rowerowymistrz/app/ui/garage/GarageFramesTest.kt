@@ -138,6 +138,9 @@ class GarageFramesTest {
         open(20)
         fit(CARRIER, FENDERS, SILVER, BEAMS, AMBER)
         capture("city-wide")
+        ui.onNodeWithTag("assemble").performClick()
+        ui.onNodeWithTag("mount_FRAME").performScrollTo().performClick()
+        capture("frame-wide")
     }
 
     @Test @Config(qualifiers = "w400dp-h810dp-port-mdpi")
@@ -177,5 +180,6 @@ class GarageFramesTest {
         tap("Mapa etapów")
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.onNodeWithTag("part_CITY").assertIsSelected()
+        capture("frame-phone")
     }
 }

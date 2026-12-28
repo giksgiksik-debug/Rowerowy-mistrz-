@@ -77,10 +77,12 @@ private class Plate(val c: android.graphics.Canvas) {
 
     // Orthogonal road coordinates transformed by one four-point perspective mapping.
     fun scene(code: String) {
+        c.clipRect(0f,0f,360f,210f)
         c.drawRect(0f,0f,360f,210f,pen(0xffD3EEE9.toInt()))
         for (i in 0..15) c.drawCircle(i*25f,40f,16f + (i*7%14),pen(if(i%2==0) 0xff7FC484.toInt() else 0xff61AB87.toInt()))
         c.drawRect(0f,42f,360f,210f,pen(0xff9ED176.toInt()))
         c.save()
+        if (code.startsWith("S-")) c.translate(if (code == "S-2") -40f else -9f,0f)
         val matrix = Matrix()
         matrix.setPolyToPoly(floatArrayOf(0f,0f,240f,0f,240f,300f,0f,300f),0,
             floatArrayOf(120f,42f,240f,42f,333f,210f,27f,210f),0,4)
@@ -95,7 +97,7 @@ private class Plate(val c: android.graphics.Canvas) {
         when(code) {
             "P-10" -> repeat(6) { rect(10+it*40,116,30+it*40,256,white) }
             "P-11" -> {
-                rect(-180,132,420,244,red)
+                rect(-250,132,490,244,red)
                 repeat(6) {
                     rect(it*40,132,it*40+20,152,white)
                     rect(it*40,224,it*40+20,244,white)
@@ -119,13 +121,14 @@ private class Plate(val c: android.graphics.Canvas) {
         }
         c.restore()
         if (!code.startsWith("S-")) return
+        c.translate(if (code == "S-2") -2f else 30f,0f)
         c.drawOval(272f,184f,333f,198f,pen(0x44132331))
         c.drawRect(294f,62f,304f,192f,pen(steel))
         line(296f,66f,296f,190f,white,2f)
         c.drawRoundRect(289f,177f,309f,193f,3f,3f,pen(ink))
         c.save()
         c.translate(299f,7f)
-        val k = if (code == "S-2") .395f else .55f
+        val k = if (code == "S-2") .38f else .52f
         c.scale(k,k)
         c.translate(if(code=="S-2") -88f else -128f,0f)
         head(code)
