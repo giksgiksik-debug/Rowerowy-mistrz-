@@ -347,7 +347,7 @@ class DashboardTest {
         capture("full-base-$layout")
         back()
         open("course")
-        open("chapter2")
+        // Premium restores the saved selection. The chapter is already open.
         ui.onNodeWithTag("stage.2.ddr").performScrollTo()
         capture("full-map-$layout")
         open("stage.2.ddr")
