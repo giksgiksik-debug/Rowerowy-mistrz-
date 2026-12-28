@@ -18,7 +18,7 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35])
+@Config(sdk = [35], application = pl.rowerowymistrz.app.TestShop::class)
 class DashboardTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
@@ -267,6 +267,8 @@ class DashboardTest {
         ui.runOnUiThread { org.robolectric.RuntimeEnvironment.setQualifiers("w740dp-h360dp-land-mdpi") }
         ui.activityRule.scenario.recreate()
         ui.onNodeWithTag("diploma").performScrollTo()
+        val preview = ui.onNodeWithTag("diploma").fetchSemanticsNode()
+        check(preview.boundsInRoot.height >= preview.size.height - 1f)
         capture("award-wide")
         check(SharedPreferencesProgressRepository(ui.activity).progress.value.diploma == award)
         check(LocalName(ui.activity).read() == cleanName(longName))
@@ -291,5 +293,53 @@ class DashboardTest {
                 Class.forName("java.awt.image.RenderedImage"),String::class.java,File::class.java)
             check(writer.invoke(null,rendered,"png",File(out,"certificate.png")) == true)
         }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
+    fun accessPolicy() {
+        val shop = ui.activity.application as pl.rowerowymistrz.app.TestShop
+        shop.state.value = pl.rowerowymistrz.app.Access()
+        open("course")
+        ui.onNodeWithTag("stage.1.warnings").assertExists()
+        capture("free-map")
+        open("chapter2")
+        ui.onNodeWithTag("restore").assertDoesNotExist()
+        ui.onNodeWithTag("gateAnswer").performTextReplacement("0")
+        open("adult")
+        ui.onNodeWithTag("buy").assertDoesNotExist()
+        val challenge = ui.onNodeWithTag("challenge").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text
+        val numbers = Regex("[0-9]+").findAll(challenge).map { it.value.toInt() }.toList()
+        ui.onNodeWithTag("gateAnswer").performTextReplacement((numbers[0]*numbers[1]).toString())
+        open("adult")
+        ui.onNodeWithTag("restore").assertExists()
+        ui.onNodeWithTag("buy").assertDoesNotExist()
+        capture("parent")
+        fun up() {
+            ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+            ui.waitForIdle()
+        }
+        up()
+        ui.onNodeWithTag("stage.2.ddr").assertDoesNotExist()
+        back()
+        open("signs")
+        ui.onNodeWithTag("referenceAccess").assertExists()
+        capture("free-base")
+        ui.onNodeWithTag("lookup").performTextReplacement("B-9")
+        ui.onNodeWithText("Brak wyników. Spróbuj krótszej nazwy.").assertExists()
+        shop.state.value = pl.rowerowymistrz.app.Access(true)
+        ui.waitForIdle()
+        ui.onNodeWithTag("referenceAccess").assertDoesNotExist()
+        ui.onNodeWithTag("lookup").performTextClearance()
+        capture("full-base")
+        back()
+        open("course")
+        open("chapter2")
+        capture("full-map")
+        open("stage.2.ddr")
+        shop.state.value = pl.rowerowymistrz.app.Access()
+        ui.waitForIdle()
+        ui.onNodeWithTag("continueStage").assertDoesNotExist()
+        ui.onNodeWithTag("chapter2").assertExists()
     }
 }

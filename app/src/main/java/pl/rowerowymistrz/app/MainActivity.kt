@@ -23,12 +23,32 @@ import pl.rowerowymistrz.app.ui.info.AppInfoScreen
 import pl.rowerowymistrz.app.ui.theme.RowerowyMistrzTheme
 
 class MainActivity : ComponentActivity() {
+    private val store: Store by lazy {
+        if (BuildConfig.DEBUG && application is Store) application as Store else PlayStore(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        store.refresh()
+    }
+
+    override fun onDestroy() {
+        store.close()
+        super.onDestroy()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         setContent {
             RowerowyMistrzTheme {
+                val access by store.state.collectAsState()
+                var parent by rememberSaveable { mutableStateOf(false) }
+                androidx.compose.runtime.CompositionLocalProvider(LocalAccess provides access,
+                    LocalParent provides { parent = true }) {
+                val screens = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                if (parent) Parent(store) { parent = false } else screens.SaveableStateProvider("training") {
                 val progressRepository = remember { SharedPreferencesProgressRepository(applicationContext) }
                 val progress by progressRepository.progress.collectAsState()
 
@@ -119,6 +139,8 @@ class MainActivity : ComponentActivity() {
                 }
                 if (rewards.isNotEmpty()) {
                     RewardDialog(Part.entries.filter { it.name in rewards }) { rewards = arrayListOf() }
+                }
+                }
                 }
             }
         }

@@ -89,10 +89,14 @@ internal fun ProfileScreen(progress: LearningProgress, award: Diploma?, back: ()
         Text(if (award == null) "Mój profil" else "Brawo! Kurs ukończony", fontWeight = FontWeight.Black,
             fontSize = 24.sp, color = BrandColors.Forest)
         if (certificate != null && valid == name) {
-            Canvas(Modifier.fillMaxWidth().aspectRatio(842f/595).testTag("diploma")
+            val screen = androidx.compose.ui.platform.LocalConfiguration.current
+            val previewWidth = (screen.screenHeightDp.dp - 48.dp).coerceAtLeast(150.dp) * (842f / 595f)
+            Canvas(Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally)
+                .widthIn(max = previewWidth).fillMaxWidth().aspectRatio(842f/595).testTag("diploma")
                 .semantics { contentDescription = "Rowerowy Mistrz, $name. Finał ${award?.stars}/3. ${award?.date}. $NOTICE" }) {
                 val c = drawContext.canvas.nativeCanvas
                 c.save()
+                c.clipRect(0f,0f,size.width,size.height)
                 c.scale(size.width/842f,size.height/595f)
                 certificate.draw(c)
                 c.restore()

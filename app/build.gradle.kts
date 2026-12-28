@@ -12,6 +12,10 @@ android {
         applicationId = "pl.rowerowymistrz.app"
         minSdk = 26
         targetSdk = 36
+        // Public Play Licensing key, never the app signing or upload key.
+        val playKey = providers.gradleProperty("rowerowyPlayPublicKey").orNull.orEmpty().trim()
+        require(playKey.matches(Regex("[A-Za-z0-9+/=]*")))
+        buildConfigField("String", "PLAY_PUBLIC_KEY", "\"$playKey\"")
         versionCode = 2
         versionName = "1.0.0"
 
@@ -53,6 +57,7 @@ android {
 }
 
 dependencies {
+    implementation("com.android.billingclient:billing:8.3.0")
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
     implementation("androidx.activity:activity-compose:1.11.0")

@@ -116,16 +116,19 @@ fun GameCourseScreen(
     var runNonce by rememberSaveable { mutableIntStateOf(0) }
 
     val activeStageIndex = stages.indexOfFirst { it.id == activeStageId }
-    val activeStage = stages.getOrNull(activeStageIndex)
+    val access = pl.rowerowymistrz.app.LocalAccess.current
+    val parent = pl.rowerowymistrz.app.LocalParent.current
+    val activeStage = stages.getOrNull(activeStageIndex)?.takeIf { access.stage(it.id) }
     val mapScroll = rememberScrollState()
     val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var running by rememberSaveable { mutableStateOf(false) }
     var stopId by rememberSaveable { mutableStateOf<String?>(null) }
     var reviewAll by rememberSaveable { mutableStateOf(false) }
     val modules = Route.modules[activeStageId.orEmpty()].orEmpty()
-    val stop = modules.find { it.id == stopId }
+    val stop = modules.find { activeStage != null && it.id == stopId }
     val accessible = activeStage != null && StageRules.statusFor(activeStageIndex, stages, progress.stageStars) != StageStatus.LOCKED
     fun enter(stage: LearningStage) {
+        if (!access.stage(stage.id)) return parent()
         activeStageId = stage.id
         stopId = null
         running = false
@@ -141,7 +144,7 @@ fun GameCourseScreen(
         save("unit.$activeStageId", "")
         stopId = null
     }
-    if (reviewAll) {
+    if (reviewAll && activeStage == stages.last() && access.premium) {
         pl.rowerowymistrz.app.ui.home.RoadSignLearningScreen(progress, onQuizCompleted = onStudyQuiz,
             reviewAll = true, save = save, onBack = { reviewAll = false })
         return
@@ -178,7 +181,7 @@ fun GameCourseScreen(
                     }, review = { reviewAll = true }, back = { activeStageId = null })
             }
         } else {
-            val nextStage = stages.getOrNull(activeStageIndex + 1)
+            val nextStage = stages.getOrNull(activeStageIndex + 1)?.takeIf { access.stage(it.id) }
             val currentChapter = StageRules.chapterForStage(activeStage.id, chapters)
             val isChapterFinalStage = currentChapter?.stages?.lastOrNull()?.id == activeStage.id
             StageRunnerView(
@@ -228,7 +231,9 @@ private fun colorsForChapter(accent: ChapterAccent): ChapterColors = when (accen
 @Composable
 private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.ScrollState,
     enter: (LearningStage) -> Unit, back: () -> Unit) {
-    val stages = GameCourseCatalog.allStages
+    val access = pl.rowerowymistrz.app.LocalAccess.current
+    val parent = pl.rowerowymistrz.app.LocalParent.current
+    val stages = GameCourseCatalog.allStages.filter { access.stage(it.id) }
     val next = stages.find { it.id == p.bookmarks["last"] }
         ?: stages.firstOrNull { stage -> stage.id !in p.stageStars || Route.modules.getValue(stage.id).any { it.count(p) != it.size } }
         ?: stages.first()
@@ -246,12 +251,13 @@ private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.
             }
             GameCourseCatalog.chapters.forEach { ch ->
                 val colors = colorsForChapter(ch.accentKey)
-                val shown = ch.order == expanded
+                val locked = !access.chapter(ch.order)
+                val shown = !locked && ch.order == expanded
                 val count = StageRules.completedCount(p.stageStars, ch.stages)
                 Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), color = colors.tint) {
                     Column {
                         Row(Modifier.fillMaxWidth().testTag("chapter${ch.order}").clickable(role = Role.Button) {
-                            expanded = if (shown) 0 else ch.order
+                            if (locked) parent() else expanded = if (shown) 0 else ch.order
                         }.sizeIn(minHeight = 54.dp).padding(horizontal = 12.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(if (count == ch.stages.size) ch.medalEmoji else "0${ch.order}", color = colors.dark, fontWeight = FontWeight.Black)
@@ -259,7 +265,7 @@ private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.
                                 Text(ch.titlePl, color = BrandColors.Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 if (count == ch.stages.size) Text(ch.medalTitlePl, color = colors.dark, fontSize = 12.sp)
                             }
-                            Text("$count/${ch.stages.size}  " + if (shown) "−" else "+", color = colors.dark, fontWeight = FontWeight.Bold)
+                            Text(if (locked) "🔒 Premium" else "$count/${ch.stages.size}  " + if (shown) "−" else "+", color = colors.dark, fontWeight = FontWeight.Bold)
                         }
                         if (shown) ch.stages.forEach { stage ->
                             val units = Route.modules.getValue(stage.id)

@@ -41,7 +41,8 @@ internal class Certificate(context: Context, private val diploma: Diploma, priva
             p.color = color
             c.drawText(value,421f,y,p)
         }
-        c.drawColor(Color.WHITE)
+        p.color = Color.WHITE
+        c.drawRect(0f,0f,842f,595f,p)
         panel(24f,24f,818f,571f,pine)
         panel(29f,29f,813f,566f,gold)
         panel(32f,32f,810f,563f,Color.WHITE)

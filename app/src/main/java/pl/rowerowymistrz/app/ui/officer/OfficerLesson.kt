@@ -18,11 +18,12 @@ import pl.rowerowymistrz.app.domain.education.OfficerPose
 import pl.rowerowymistrz.app.domain.education.OfficerTraining
 import pl.rowerowymistrz.app.ui.theme.BrandColors
 
-private val pages = pl.rowerowymistrz.app.domain.education.gestures
 
 @Composable
 internal fun OfficerLesson(start: Int = 0) {
-    var index by rememberSaveable { mutableIntStateOf(start) }
+    val pages = pl.rowerowymistrz.app.LocalAccess.current.poses
+    var current by rememberSaveable { mutableIntStateOf(start) }
+    val index = current.coerceIn(pages.indices)
     val page = pages[index]
     val uri = LocalUriHandler.current
     val hand = remember { Animatable(0f) }
@@ -65,9 +66,9 @@ internal fun OfficerLesson(start: Int = 0) {
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
-            OutlinedButton({ index-- }, enabled = index > 0) { Text("Wstecz") }
+            OutlinedButton({ current = index - 1 }, enabled = index > 0) { Text("Wstecz") }
             Text("${index+1} / ${pages.size}")
-            Button({ index = (index+1) % pages.size }, Modifier.testTag("poseNext"),
+            Button({ current = (index+1) % pages.size }, Modifier.testTag("poseNext"),
                 colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest)) {
                 Text(if (index == pages.lastIndex) "Powtórz" else "Dalej")
             }

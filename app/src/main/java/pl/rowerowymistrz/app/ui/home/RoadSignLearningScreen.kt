@@ -1,7 +1,6 @@
 package pl.rowerowymistrz.app.ui.home
 
 import pl.rowerowymistrz.app.domain.education.Route
-import pl.rowerowymistrz.app.domain.education.gestures
 import pl.rowerowymistrz.app.ui.course.HandSignal
 import androidx.compose.runtime.key
 import androidx.compose.ui.platform.testTag
@@ -129,13 +128,20 @@ fun RoadSignLearningScreen(
     }
 
     val selectedLesson = catalog.lessons.firstOrNull { it.id == lessonId }
-    val selectedSign = catalog.signs.firstOrNull { it.id == selectedSignId }
+    val access = pl.rowerowymistrz.app.LocalAccess.current
+    val parent = pl.rowerowymistrz.app.LocalParent.current
+    val gestures = access.poses
+    val signs = remember(access.premium,selectedLesson) {
+        val linked = selectedLesson?.sections.orEmpty().flatMap { it.relatedSignIds }.toSet()
+        catalog.signs.filter { if (selectedLesson != null) it.id in linked else access.sign(it.code) }
+    }
+    val selectedSign = signs.firstOrNull { it.id == selectedSignId }
     val questions = if (reviewAll) catalog.questions else catalog.questions.filter { it.lessonId == lessonId }
     val currentQuestion = questions.getOrNull(questionIndex)
 
-    val visibleSigns = remember(catalog.signs, selectedFilter, searchQuery, progress.learnedSignIds) {
+    val visibleSigns = remember(signs, selectedFilter, searchQuery, progress.learnedSignIds) {
         val query = searchQuery.trim().lowercase()
-        catalog.signs.filter { sign ->
+        signs.filter { sign ->
             val matchesFilter = when (selectedFilter) {
                 "ALL" -> true
                 "CORE" -> sign.priority == SignLearningPriority.CORE
@@ -202,6 +208,11 @@ fun RoadSignLearningScreen(
                     OutlinedTextField(searchQuery, { searchQuery = it }, Modifier.fillMaxWidth().testTag("lookup"),
                         singleLine = true, placeholder = { Text("Szukaj • A-7, ręka, światła…") })
                     val q = searchQuery.trim()
+                    if (!access.premium) {
+                        OutlinedButton(parent,Modifier.fillMaxWidth().testTag("referenceAccess")) {
+                            Text("🔒 ${pl.rowerowymistrz.app.Access.available} z ${pl.rowerowymistrz.app.Access.total} bezpłatnie • Dla rodzica")
+                        }
+                    }
                     if (q.isNotEmpty()) {
                         visibleSigns.forEach { sign ->
                             SignListCard(sign, sign.id in progress.learnedSignIds) {
@@ -232,13 +243,13 @@ fun RoadSignLearningScreen(
                     } else {
                     LearningActionCard(
                         title = "Sygnały osoby kierującej ruchem",
-                        description = "Policjant na skrzyżowaniu • poznaj postawy i gesty",
+                        description = "Policjant na skrzyżowaniu • ${gestures.size} przykładów",
                         accent = BrandColors.Forest
                     ) { poseIndex = 0; page = LearningPage.OFFICER }
 
                     LearningActionCard(
                         title = "🚦  Katalog znaków pionowych",
-                        description = "${catalog.signs.size} znaków (A, B, C, D, G, R, T, E, F) • szukaj i filtruj",
+                        description = "Znaki: ${signs.size} • szukaj i filtruj",
                         accent = BrandColors.BlueAccent
                     ) { page = LearningPage.SIGNS }
 
@@ -467,7 +478,7 @@ fun RoadSignLearningScreen(
                         )
                     }
                     items(RoadSignCategory.entries.filter { cat ->
-                        catalog.signs.any { it.category == cat }
+                        signs.any { it.category == cat }
                     }) { category ->
                         FilterChip(
                             selected = selectedFilter == category.name,
@@ -525,7 +536,7 @@ fun RoadSignLearningScreen(
                 if (selectedSign == null) {
                     Text("Nie znaleziono znaku.", color = BrandColors.Ink)
                 } else {
-                    val activeList = if (visibleSigns.any { it.id == selectedSign.id }) visibleSigns else catalog.signs
+                    val activeList = if (visibleSigns.any { it.id == selectedSign.id }) visibleSigns else signs
                     val idx = activeList.indexOfFirst { it.id == selectedSign.id }
                     val prevSign = if (idx > 0) activeList[idx - 1] else null
                     val nextSign = if (idx >= 0 && idx + 1 < activeList.size) activeList[idx + 1] else null

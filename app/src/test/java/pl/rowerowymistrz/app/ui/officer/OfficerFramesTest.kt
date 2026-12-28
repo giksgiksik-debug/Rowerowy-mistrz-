@@ -19,7 +19,7 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35])
+@Config(sdk = [35], application = pl.rowerowymistrz.app.TestShop::class)
 class OfficerFramesTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
