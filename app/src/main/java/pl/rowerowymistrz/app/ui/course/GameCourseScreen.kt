@@ -234,13 +234,13 @@ private fun colorsForChapter(accent: ChapterAccent): ChapterColors = when (accen
 private fun Trail(p: LearningProgress, scroll: androidx.compose.foundation.ScrollState, home: () -> Unit,
     playable: (LearningStage) -> Boolean, enter: (LearningStage) -> Unit) {
     val allowed = GameCourseCatalog.allStages.filter(playable)
-    val next = allowed.find { it.id == p.bookmarks["last"] }
-        ?: allowed.firstOrNull { it.id !in p.stageStars }
+    // A replay bookmark must not move the progress marker backwards.
+    val next = allowed.firstOrNull { it.id !in p.stageStars }
         ?: allowed.firstOrNull { s -> Route.modules.getValue(s.id).any { it.count(p) != it.size } }
     val access = pl.rowerowymistrz.app.LocalAccess.current
     val parent = pl.rowerowymistrz.app.LocalParent.current
     val stages = GameCourseCatalog.allStages
-    val marker = allowed.firstOrNull { it.id !in p.stageStars } ?: allowed.lastOrNull()
+    val marker = next ?: allowed.lastOrNull()
     val finished = p.diploma != null
     var blocked by rememberSaveable { mutableStateOf<String?>(null) }
     val target = stages.find { it.id == blocked }
@@ -298,16 +298,24 @@ private fun Trail(p: LearningProgress, scroll: androidx.compose.foundation.Scrol
                             paid -> "Etap ${stage.order}"
                             locked -> "Po etapie ${stage.order - 1}"
                             current -> if ("unit.${stage.id}" in p.bookmarks) "Kontynuuj →" else "Zacznij →"
-                            else -> "Powtórz"
+                            "unit.${stage.id}" in p.bookmarks -> "Wznów powtórkę"
+                            stars > 0 -> "Powtórz"
+                            else -> "Zacznij →"
                         }
                         val title = when {
                             stage == GameCourseCatalog.allStages.last() -> "Egzamin końcowy"
                             finish -> "Sprawdzian"
                             else -> stage.titlePl
                         }
-                        if (current && !positioned) androidx.compose.runtime.LaunchedEffect(stage.id) {
-                            if (stage.order > 1 && scroll.value == 0) focus.bringIntoView()
-                            positioned = true
+                        if (current && !positioned) {
+                            val density = androidx.compose.ui.platform.LocalDensity.current
+                            androidx.compose.runtime.LaunchedEffect(stage.id) {
+                                if (stage.order > 1 && scroll.value == 0) {
+                                    val top = with(density) { -57.dp.toPx() }
+                                    focus.bringIntoView(androidx.compose.ui.geometry.Rect(0f, top, 1f, with(density) { 140.dp.toPx() }))
+                                }
+                                positioned = true
+                            }
                         }
                         if (stage == marker && !finished) {
                             Box(Modifier.fillMaxWidth().height(57.dp).drawBehind {

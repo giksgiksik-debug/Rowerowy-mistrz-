@@ -54,3 +54,7 @@ Chapter 1 is free in full. Baza exposes 24 of 120 entries for free. Premium unlo
 ### First visit and navigation
 
 The optional nickname stays in the existing no-backup profile. Skip with Pomiń or edit via Profil. The ? button opens help. On Trasa wyzwań, tap the yellow stop to resume or a completed stop to replay. Each lesson flows through its material and exercises without a second menu. Flags mark chapter checks at stages 4, 7, 10, 13 and 17 and the final exam at 20. Mapa returns to the path. Start goes home. Baza znaków remains a separate reference. The two-second launch ride runs alongside local loading and skips Activity restoration.
+
+### Reading and practice
+
+START and META mark the ends of the route. The bike follows stage progress. A locked stop explains the previous step or opens information for a guardian. Use Wstecz and Dalej to read one illustrated sign, gesture or rule at a time. Only answers count toward mastery. Short quizzes are distinct from the chapter checks and final exam.

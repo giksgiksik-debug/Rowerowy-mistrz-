@@ -129,7 +129,11 @@ internal fun StudyDeck(stop: Stop, progress: LearningProgress, master: (String) 
         saved.getOrNull(1) == "done" -> "done"
         else -> "test" // including saved answers from #190
     }) }
-    var mistakes by rememberSaveable { mutableIntStateOf(saved.getOrNull(2)?.toIntOrNull() ?: 0) }
+    var mistakes by rememberSaveable {
+        val oldAnswer = saved.getOrNull(1)?.toIntOrNull()?.let { stop.cards[index].choices.getOrNull(it) }
+        val fallback = if (oldAnswer != null && oldAnswer != stop.cards[index].answer) 1 shl index else 0
+        mutableIntStateOf(saved.getOrNull(2)?.toIntOrNull() ?: fallback)
+    }
     var chosen by rememberSaveable { mutableIntStateOf(saved.getOrNull(1)?.toIntOrNull() ?: -1) }
     val task = stop.cards[index]
     val answer = task.choices.getOrNull(chosen)

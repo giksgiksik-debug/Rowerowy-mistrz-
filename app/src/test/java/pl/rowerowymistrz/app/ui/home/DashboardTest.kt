@@ -35,8 +35,17 @@ class DashboardTest {
         ui.onNodeWithTag("skipIntro").performScrollTo().performClick()
     }
 
-    private fun capture(name: String, dialog: Boolean = false) {
+    private fun waitForArtwork() {
         ui.waitForIdle()
+        ui.waitUntil(10000) {
+            ui.onAllNodesWithText("Ładowanie…", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()
+        }
+        ui.onNodeWithText("Grafika niedostępna", useUnmergedTree = true).assertDoesNotExist()
+        ui.onNodeWithText("Grafika w weryfikacji", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    private fun capture(name: String, dialog: Boolean = false) {
+        waitForArtwork()
         ui.runOnIdle {
             val root = ui.activity.findViewById<android.view.ViewGroup>(android.R.id.content)
             val image = if (dialog) {
@@ -549,7 +558,9 @@ class DashboardTest {
         SharedPreferencesProgressRepository(ui.activity).recordStageResult("stage.1.warnings", 2)
         ui.activityRule.scenario.recreate()
         open("course")
-        ui.onNodeWithTag("bikeMarker2").performScrollTo()
+        ui.onNodeWithTag("stage.1.crossings").performScrollTo()
+        ui.onNodeWithTag("bikeMarker2").assertIsDisplayed()
+        ui.onNodeWithTag("stage.1.crossings").assertTextContains("Zacznij →")
         capture("moved-$size")
         ui.onNodeWithTag("routeEnd").performScrollTo()
         capture("end-$size")
@@ -628,7 +639,7 @@ class DashboardTest {
             canvas.drawColor(android.graphics.Color.WHITE)
             batch.forEachIndexed { i, page ->
                 ui.runOnIdle { current.value = page }
-                ui.waitForIdle()
+                waitForArtwork()
                 ui.onNodeWithText(page.title).assertExists()
                 ui.runOnIdle {
                     val root = ui.activity.findViewById<android.view.ViewGroup>(android.R.id.content)

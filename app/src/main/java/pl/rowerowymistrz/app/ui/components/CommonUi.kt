@@ -96,49 +96,51 @@ internal fun RoadSignSvg(
 
     val context = LocalContext.current
     val cached = SvgPictureCache.get(assetKey)
-    val pictureResult = produceState<Result<Picture>?>(
-        initialValue = cached?.let { Result.success(it) },
-        key1 = assetKey
-    ) {
-        if (cached != null) {
-            value = Result.success(cached)
-            return@produceState
-        }
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val svg = SVG.getFromAsset(context.assets, assetKey)
-                val existingBox = svg.documentViewBox
-                if (existingBox == null) {
-                    val docW = svg.documentWidth
-                    val docH = svg.documentHeight
-                    if (docW > 0f && docH > 0f) {
-                        svg.setDocumentViewBox(0f, 0f, docW, docH)
+    val pictureResult = androidx.compose.runtime.key(assetKey) {
+        produceState<Result<Picture>?>(
+            initialValue = cached?.let { Result.success(it) },
+            key1 = assetKey
+        ) {
+            if (cached != null) {
+                value = Result.success(cached)
+                return@produceState
+            }
+            value = withContext(Dispatchers.IO) {
+                runCatching {
+                    val svg = SVG.getFromAsset(context.assets, assetKey)
+                    val existingBox = svg.documentViewBox
+                    if (existingBox == null) {
+                        val docW = svg.documentWidth
+                        val docH = svg.documentHeight
+                        if (docW > 0f && docH > 0f) {
+                            svg.setDocumentViewBox(0f, 0f, docW, docH)
+                        }
                     }
-                }
-                val effectiveBox = svg.documentViewBox
-                val srcW = when {
-                    effectiveBox != null && effectiveBox.width() > 0f -> effectiveBox.width()
-                    svg.documentWidth > 0f -> svg.documentWidth
-                    else -> 512f
-                }
-                val srcH = when {
-                    effectiveBox != null && effectiveBox.height() > 0f -> effectiveBox.height()
-                    svg.documentHeight > 0f -> svg.documentHeight
-                    else -> 512f
-                }
-                val scale = 512f / maxOf(srcW, srcH)
-                val picW = (srcW * scale).roundToInt().coerceAtLeast(1)
-                val picH = (srcH * scale).roundToInt().coerceAtLeast(1)
-                svg.setDocumentWidth(picW.toFloat())
-                svg.setDocumentHeight(picH.toFloat())
-                svg.renderToPicture(picW, picH).also { rendered ->
-                    if (rendered.width > 0 && rendered.height > 0) {
-                        SvgPictureCache.put(assetKey, rendered)
+                    val effectiveBox = svg.documentViewBox
+                    val srcW = when {
+                        effectiveBox != null && effectiveBox.width() > 0f -> effectiveBox.width()
+                        svg.documentWidth > 0f -> svg.documentWidth
+                        else -> 512f
+                    }
+                    val srcH = when {
+                        effectiveBox != null && effectiveBox.height() > 0f -> effectiveBox.height()
+                        svg.documentHeight > 0f -> svg.documentHeight
+                        else -> 512f
+                    }
+                    val scale = 512f / maxOf(srcW, srcH)
+                    val picW = (srcW * scale).roundToInt().coerceAtLeast(1)
+                    val picH = (srcH * scale).roundToInt().coerceAtLeast(1)
+                    svg.setDocumentWidth(picW.toFloat())
+                    svg.setDocumentHeight(picH.toFloat())
+                    svg.renderToPicture(picW, picH).also { rendered ->
+                        if (rendered.width > 0 && rendered.height > 0) {
+                            SvgPictureCache.put(assetKey, rendered)
+                        }
                     }
                 }
             }
-        }
-    }.value
+        }.value
+    }
 
     val picture = pictureResult?.getOrNull()
     if (picture == null || picture.width <= 0 || picture.height <= 0) {
