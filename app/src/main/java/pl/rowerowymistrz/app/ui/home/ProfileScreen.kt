@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -154,14 +155,19 @@ internal fun Welcome(done: () -> Unit) {
     val name = cleanName(draft)
     BoxWithConstraints(Modifier.fillMaxSize().clayCanvas().safeDrawingPadding().imePadding(),
         contentAlignment = androidx.compose.ui.Alignment.Center) {
-        val wide = maxWidth > maxHeight
-        Column(Modifier.widthIn(max = 490.dp).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        val compact = maxHeight < 450.dp
+        val radius = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+        Column(Modifier.widthIn(max = 530.dp).verticalScroll(rememberScrollState()).padding(14.dp)
+            .clay(androidx.compose.ui.graphics.Color.White, radius).padding(if (compact) 10.dp else 18.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 16.dp)) {
+            Row(Modifier.fillMaxWidth().clip(radius).background(BrandColors.ForestDark),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text("Cześć!\nRuszamy w trasę?", Modifier.weight(1f).padding(14.dp),
+                    color = androidx.compose.ui.graphics.Color.White,
+                    fontWeight = FontWeight.Black, fontSize = if (compact) 19.sp else 23.sp)
                 Image(androidx.compose.ui.res.painterResource(pl.rowerowymistrz.app.R.drawable.hero_cyclist_3d),
-                    null, Modifier.size(if (wide) 62.dp else 104.dp))
-                Text("Cześć! Witaj w Rowerowym Mistrzu", Modifier.weight(1f), color = BrandColors.Forest,
-                    fontWeight = FontWeight.Black, fontSize = 22.sp)
+                    null, Modifier.fillMaxWidth(if (compact) .32f else .49f)
+                        .height(if (compact) 80.dp else 158.dp).clip(radius).background(androidx.compose.ui.graphics.Color(0xff18A08E)))
             }
             Text("Jak mamy się do Ciebie zwracać?", fontWeight = FontWeight.Bold)
             ClayField(draft, { draft = it.take(36); failed = false }, Modifier.fillMaxWidth().testTag("firstName"),

@@ -463,8 +463,35 @@ class DashboardTest {
         capture("expanded-$size")
         open("stage.1.priority")
         ui.onNodeWithTag("practice").assertDoesNotExist()
+        val alternate = pl.rowerowymistrz.app.domain.education.Route.modules.getValue("stage.1.priority").first()
+        open("toBase")
+        open("toMap")
+        open(alternate.id)
+        ui.onNodeWithTag("choice0").assertExists()
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.waitForIdle()
         open("resumeRoute")
+        ui.onNodeWithTag("choice0").assertExists()
         ui.onNodeWithTag("goHome").performClick()
         ui.onNodeWithText("Cześć, $name!").assertExists()
+    }
+
+    @Test fun welcomeMigration() {
+        val ctx = ui.activity
+        val repo = SharedPreferencesProgressRepository(ctx)
+        check(pl.rowerowymistrz.app.needsWelcome(repo, ctx))
+        LocalName(ctx).write("Łucja")
+        check(!pl.rowerowymistrz.app.needsWelcome(repo, ctx))
+        LocalName(ctx).write("")
+        repo.recordStageResult("stage.1.warnings", 2)
+        val restored = SharedPreferencesProgressRepository(ctx)
+        check(!pl.rowerowymistrz.app.needsWelcome(restored, ctx))
+        check(restored.progress.value.stageStars["stage.1.warnings"] == 2)
+    }
+
+    @Test fun skipPersists() {
+        check(!pl.rowerowymistrz.app.needsWelcome(SharedPreferencesProgressRepository(ui.activity), ui.activity))
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithText("Cześć!").assertExists()
     }
 }

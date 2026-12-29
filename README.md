@@ -50,3 +50,7 @@ Jedna mapa nauki, 20 etapów, 125 kart i 5 lekcji. Baza znaków i sygnałów sł
 ### Access and testing
 
 Chapter 1 is free in full. Baza exposes 24 of 120 entries for free. Premium unlocks chapters 2–6 and the other 96 entries permanently. Practice tests, garage, profile, earned certificates and 17 riding missions stay available. Play Billing 8.3 uses the INAPP ID rowerowy_mistrz_premium. Without the Play Licensing public verification key (Gradle property rowerowyPlayPublicKey) checkout and restoration stay unavailable. No signing key belongs in that field. Store configuration, parental review and [release gates](docs/RELEASE_PLAN.md) are pending. Full-access Robolectric fixtures only exist in the test sources.
+
+### First visit and navigation
+
+The optional nickname stays in the existing no-backup profile. Skip with Pomiń or edit via Profil. The ? button opens help. Trasa wyzwań → Dalej resumes the last accessible lesson, deck or practice. Expand one stage inline to choose another activity. Start returns home. Baza znaków and Trasa link directly without stacking screens.

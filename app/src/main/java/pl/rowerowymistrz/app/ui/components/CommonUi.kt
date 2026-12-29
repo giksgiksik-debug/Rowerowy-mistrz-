@@ -216,6 +216,7 @@ internal fun ModuleTopBar(
     badgeText: String,
     badgeBg: Color = BrandColors.GreenTint,
     badgeFg: Color = BrandColors.Forest,
+    showHome: Boolean = false,
     onBack: () -> Unit
 ) {
     Row(
@@ -227,16 +228,21 @@ internal fun ModuleTopBar(
             onClick = onBack,
             shape = RoundedCornerShape(14.dp),
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-            modifier = Modifier.sizeIn(minHeight = 46.dp)
+            modifier = Modifier.sizeIn(minHeight = 48.dp)
         ) {
             ClayStamp(Stamp.BACK, Modifier.size(16.dp))
             Text(text = backLabel.removePrefix("←").trim(), modifier = Modifier.padding(start = 4.dp), fontWeight = FontWeight.Bold, color = BrandColors.Ink)
         }
-        val deep = !backLabel.contains("Start") && (title == "Trasa wyzwań" ||
-            title == "Baza znaków i sygnałów" || backLabel == "Mapa")
-        if (deep) {
-            ClayTextButton(pl.rowerowymistrz.app.LocalShortcuts.current.home,
-                Modifier.weight(1f).testTag("goHome")) { Text("Start") }
+        if (showHome) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ClayTextButton(pl.rowerowymistrz.app.LocalShortcuts.current.home,
+                    Modifier.testTag("goHome")) { Text("Start") }
+                if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >=
+                    540 * androidx.compose.ui.platform.LocalDensity.current.fontScale) {
+                    Text(title, fontWeight = FontWeight.Bold, color = BrandColors.Ink)
+                }
+            }
         } else Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "ROWEROWY MISTRZ",

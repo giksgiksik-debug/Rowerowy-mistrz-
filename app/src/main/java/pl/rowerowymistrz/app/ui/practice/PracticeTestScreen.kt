@@ -154,6 +154,7 @@ fun PracticeTestScreen(
             badgeText = "TRENING",
             badgeBg = BrandColors.YellowTint,
             badgeFg = BrandColors.AmberAccent,
+            showHome = stage != PracticeStage.MENU,
             onBack = { handleBack() }
         )
 

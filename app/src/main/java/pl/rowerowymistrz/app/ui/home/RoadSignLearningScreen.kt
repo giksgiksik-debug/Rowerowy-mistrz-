@@ -187,6 +187,7 @@ fun RoadSignLearningScreen(
             badgeText = if (lessonId == null && !reviewAll) "ABC" else "Lekcja",
             badgeBg = BrandColors.GreenTint,
             badgeFg = BrandColors.Forest,
+            showHome = page != LearningPage.HOME,
             onBack = { goBack() }
         )
 

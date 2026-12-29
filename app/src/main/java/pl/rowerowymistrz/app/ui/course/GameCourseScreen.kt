@@ -6,6 +6,8 @@ import pl.rowerowymistrz.app.domain.education.Route
 import pl.rowerowymistrz.app.domain.education.Stop
 import androidx.compose.ui.platform.testTag
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -172,7 +174,7 @@ fun GameCourseScreen(
                 runNonce++
                 running = true
             }
-            CompactMap(progress, mapScroll, chapter, activeStageId,
+            CompactMap(progress, mapScroll, chapter, activeStageId, onBack,
                 expand = { chapter = it; activeStageId = null },
                 enter = { if (activeStage == it) activeStageId = null else enter(it) },
                 resume = { stage ->
@@ -238,7 +240,7 @@ private fun colorsForChapter(accent: ChapterAccent): ChapterColors = when (accen
 
 @Composable
 private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.ScrollState,
-    chapter: Int, selected: String?, expand: (Int) -> Unit, enter: (LearningStage) -> Unit,
+    chapter: Int, selected: String?, home: () -> Unit, expand: (Int) -> Unit, enter: (LearningStage) -> Unit,
     resume: (LearningStage) -> Unit, actions: @Composable (LearningStage, List<Stop>) -> Unit) {
     val links = pl.rowerowymistrz.app.LocalShortcuts.current
     val access = pl.rowerowymistrz.app.LocalAccess.current
@@ -249,7 +251,7 @@ private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.
         ?: stages.first()
     val expanded = if (chapter < 0) StageRules.chapterForStage(next.id)?.order ?: 1 else chapter
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        ModuleTopBar("Trasa wyzwań", "Start", "★ ${StageRules.totalStars(p.stageStars)}/60", onBack = links.home)
+        ModuleTopBar("Trasa wyzwań", "Start", "★ ${StageRules.totalStars(p.stageStars)}/60", onBack = home)
         Column(Modifier.weight(1f).verticalScroll(scroll).padding(vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ClaySurface(Modifier.fillMaxWidth().testTag("resumeRoute").clayTap(role = Role.Button) { resume(next) },
@@ -285,7 +287,16 @@ private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.
                         if (shown) ch.stages.forEach { stage ->
                             val units = Route.modules.getValue(stage.id)
                             val stars = p.stageStars[stage.id] ?: 0
-                            Row(Modifier.fillMaxWidth().padding(start = 9.dp, end = 9.dp, bottom = 6.dp)
+                            val focus = remember(stage.id) { BringIntoViewRequester() }
+                            if (selected == stage.id) {
+                                val density = androidx.compose.ui.platform.LocalDensity.current
+                                androidx.compose.runtime.LaunchedEffect(stage.id) {
+                                    // Keep the stage name and first choice together on short displays.
+                                    focus.bringIntoView(androidx.compose.ui.geometry.Rect(
+                                        0f, 0f, 1f, with(density) { 145.dp.toPx() }))
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth().bringIntoViewRequester(focus).padding(start = 9.dp, end = 9.dp, bottom = 6.dp)
                                 .clay(Color.White, RoundedCornerShape(12.dp)).testTag(stage.id)
                                 .clayTap(role = Role.Button) { enter(stage) }.sizeIn(minHeight = 50.dp).padding(9.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -315,27 +326,27 @@ private fun StageActions(stage: LearningStage, units: List<Stop>, p: LearningPro
     val resumePractice = p.bookmarks.containsKey(stage.id)
     Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 9.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            units.forEachIndexed { index, unit ->
-                Row(Modifier.fillMaxWidth().clay(Color.White, RoundedCornerShape(15.dp))
-                    .testTag(unit.id).clayTap(role = Role.Button) { open(unit) }.sizeIn(minHeight = 58.dp).padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val first = unit.cards.firstOrNull()
-                    if (first?.asset != null) RoadSignSvg(first.asset, first.title, Modifier.size(42.dp))
-                    else Text(if (unit.lesson != null) "📖" else if (first?.pose != null) "👮" else "🚲", fontSize = 22.sp)
-                    Text("${index+1}. ${unit.title}", Modifier.weight(1f), color = BrandColors.Ink, fontWeight = FontWeight.SemiBold)
-                    Text(if (unit.count(p) == unit.size) "✓" else "${unit.count(p)}/${unit.size}", color = color.dark)
-                }
+        units.forEachIndexed { index, unit ->
+            Row(Modifier.fillMaxWidth().clay(Color.White, RoundedCornerShape(15.dp))
+                .testTag(unit.id).clayTap(role = Role.Button) { open(unit) }.sizeIn(minHeight = 58.dp).padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val first = unit.cards.firstOrNull()
+                if (first?.asset != null) RoadSignSvg(first.asset, first.title, Modifier.size(42.dp))
+                else Text(if (unit.lesson != null) "📖" else if (first?.pose != null) "👮" else "🚲", fontSize = 22.sp)
+                Text("${index+1}. ${unit.title}", Modifier.weight(1f), color = BrandColors.Ink, fontWeight = FontWeight.SemiBold)
+                Text(if (unit.count(p) == unit.size) "✓" else "${unit.count(p)}/${unit.size}", color = color.dark)
             }
-            if (stage == GameCourseCatalog.allStages.last()) {
-                ClayOutlinedButton(review, Modifier.fillMaxWidth().testTag("reviewAll")) { Text("Powtórka • 23 pytania z lekcji") }
+        }
+        if (stage == GameCourseCatalog.allStages.last()) {
+            ClayOutlinedButton(review, Modifier.fillMaxWidth().testTag("reviewAll")) { Text("Powtórka • 23 pytania z lekcji") }
+        }
+        if (!accessible) Text("Możesz już się uczyć. Żeby zdobyć gwiazdki, zalicz poprzedni etap.", color = BrandColors.Ink)
+        else {
+            ClayOutlinedButton({ practice(false) }, Modifier.fillMaxWidth().testTag("practice")) {
+                Text(if (resumePractice) "Wznów ćwiczenia" else "Ćwiczenia i sprawdzian ★")
             }
-            if (!accessible) Text("Możesz już się uczyć. Żeby zdobyć gwiazdki, zalicz poprzedni etap.", color = BrandColors.Ink)
-            else {
-                ClayOutlinedButton({ practice(false) }, Modifier.fillMaxWidth().testTag("practice")) {
-                    Text(if (resumePractice) "Wznów ćwiczenia" else "Ćwiczenia i sprawdzian ★")
-                }
-                if (resumePractice) ClayOutlinedButton({ practice(true) }, Modifier.fillMaxWidth()) { Text("Ćwicz od początku") }
-            }
+            if (resumePractice) ClayOutlinedButton({ practice(true) }, Modifier.fillMaxWidth()) { Text("Ćwicz od początku") }
+        }
     }
 }
 
@@ -508,6 +519,7 @@ private fun StageRunnerView(
             },
             badgeBg = if (currentStreak >= 2 && !finished) BrandColors.CoralTint else BrandColors.GreenTint,
             badgeFg = if (currentStreak >= 2 && !finished) BrandColors.CoralAccent else BrandColors.Forest,
+            showHome = true,
             onBack = onExitToMap
         )
 

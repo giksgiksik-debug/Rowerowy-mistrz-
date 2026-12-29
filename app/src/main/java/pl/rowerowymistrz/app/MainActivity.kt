@@ -22,6 +22,9 @@ import pl.rowerowymistrz.app.ui.home.StudyModule
 import pl.rowerowymistrz.app.ui.info.AppInfoScreen
 import pl.rowerowymistrz.app.ui.theme.RowerowyMistrzTheme
 
+internal fun needsWelcome(repository: SharedPreferencesProgressRepository, context: android.content.Context) =
+    !repository.returning() && pl.rowerowymistrz.app.ui.home.LocalName(context).read().isEmpty()
+
 internal class Shortcuts(val home: () -> Unit, val course: () -> Unit, val base: () -> Unit)
 internal val LocalShortcuts = androidx.compose.runtime.staticCompositionLocalOf<Shortcuts> { error("Missing navigation") }
 
@@ -82,8 +85,11 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                var welcome by rememberSaveable { mutableStateOf(!progressRepository.returning() &&
-                    pl.rowerowymistrz.app.ui.home.LocalName(applicationContext).read().isEmpty()) }
+                var welcome by rememberSaveable { mutableStateOf(needsWelcome(progressRepository, applicationContext)) }
+                val routeState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+                if (!showGameCourse && selectedModule != StudyModule.ROAD_SIGNS) {
+                    androidx.compose.runtime.SideEffect { routeState.removeState("route") }
+                }
                 androidx.compose.runtime.LaunchedEffect(welcome) {
                     if (!welcome) progressRepository.introduced()
                 }
@@ -107,7 +113,7 @@ class MainActivity : ComponentActivity() {
                             onBack = { showInfo = false }
                         )
                     }
-                    showGameCourse -> {
+                    showGameCourse -> routeState.SaveableStateProvider("route") {
                         GameCourseScreen(
                             progress = progress,
                             onMaster = progressRepository::master,
@@ -123,7 +129,7 @@ class MainActivity : ComponentActivity() {
                                     .mapTo(arrayListOf()) { it.name }
                             },
                             onScenarioCompleted = { progressRepository.markScenarioCompleted(it) },
-                            onBack = { showGameCourse = false }
+                            onBack = links.home
                         )
                     }
                     showGarage -> GarageScreen(progress, progressRepository::equip,
