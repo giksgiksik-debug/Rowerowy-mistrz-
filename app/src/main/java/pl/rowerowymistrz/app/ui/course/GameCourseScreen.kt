@@ -239,6 +239,30 @@ private fun Trail(p: LearningProgress, scroll: androidx.compose.foundation.Scrol
         ?: allowed.firstOrNull { s -> Route.modules.getValue(s.id).any { it.count(p) != it.size } }
     val access = pl.rowerowymistrz.app.LocalAccess.current
     val parent = pl.rowerowymistrz.app.LocalParent.current
+    val stages = GameCourseCatalog.allStages
+    val marker = allowed.firstOrNull { it.id !in p.stageStars } ?: allowed.lastOrNull()
+    val finished = p.diploma != null
+    var blocked by rememberSaveable { mutableStateOf<String?>(null) }
+    val target = stages.find { it.id == blocked }
+    if (target != null && !playable(target)) {
+        val premium = !access.stage(target.id)
+        ClayDialog(onDismissRequest = { blocked = null }, title = {
+            Text(if (premium) "Premium nieaktywne" else "Jeszcze jeden krok")
+        }, text = {
+            if (premium) {
+                Text("Pierwszy rozdział jest bezpłatny. Po jednorazowym zakupie Premium dostępny będzie cały kurs i wszystkie znaki oraz sygnały w bazie. Etapy nadal zaliczasz po kolei. Twoje postępy zostaną zachowane.")
+            } else {
+                val previous = stages[stages.indexOf(target) - 1]
+                Text("Najpierw zalicz etap ${previous.order} – ${previous.titlePl}. Zdobądź co najmniej jedną gwiazdkę, a ten odcinek się otworzy.")
+            }
+        }, confirmButton = {
+            ClayButton({ blocked = null }, Modifier.testTag("dismissLock")) { Text("Wróć na trasę") }
+        }, dismissButton = {
+            if (premium) ClayOutlinedButton({ blocked = null; parent() }, Modifier.testTag("parentInfo")) {
+                Text("Dla rodzica lub opiekuna")
+            }
+        })
+    }
     val focus = remember { BringIntoViewRequester() }
     var positioned by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp),
@@ -246,13 +270,16 @@ private fun Trail(p: LearningProgress, scroll: androidx.compose.foundation.Scrol
         ModuleTopBar("Trasa wyzwań", "Start", "★ ${StageRules.totalStars(p.stageStars)}/60", onBack = home)
         Column(Modifier.weight(1f).widthIn(max = 630.dp).fillMaxWidth().verticalScroll(scroll).padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("START", Modifier.align(Alignment.CenterHorizontally).testTag("routeStart")
+                .clay(BrandColors.Sunflower, CircleShape).padding(horizontal = 24.dp, vertical = 7.dp),
+                color = BrandColors.Ink, fontWeight = FontWeight.Black)
             GameCourseCatalog.chapters.forEach { ch ->
                 val colors = colorsForChapter(ch.accentKey)
                 val paid = !access.chapter(ch.order)
                 val count = StageRules.completedCount(p.stageStars, ch.stages)
                 Column(Modifier.fillMaxWidth().clay(colors.tint, RoundedCornerShape(28.dp))) {
                     Row(Modifier.fillMaxWidth().testTag("chapter${ch.order}")
-                        .then(if (paid) Modifier.clayTap(role = Role.Button, onClick = parent) else Modifier)
+                        .then(if (paid) Modifier.clayTap(role = Role.Button) { blocked = ch.stages.first().id } else Modifier)
                         .clay(colors.dark, RoundedCornerShape(22.dp)).padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -282,7 +309,18 @@ private fun Trail(p: LearningProgress, scroll: androidx.compose.foundation.Scrol
                             if (stage.order > 1 && scroll.value == 0) focus.bringIntoView()
                             positioned = true
                         }
-                        val interact = if (!locked) Modifier.clayTap(role = Role.Button) { enter(stage) } else Modifier
+                        if (stage == marker && !finished) {
+                            Box(Modifier.fillMaxWidth().height(57.dp).drawBehind {
+                                val center = size.width / 2
+                                drawLine(Color.White, Offset(center, 0f), Offset(center, size.height), 29.dp.toPx())
+                                drawLine(colors.primary, Offset(center, 0f), Offset(center, size.height), 22.dp.toPx())
+                            }, contentAlignment = Alignment.Center) {
+                                BikeMarker(stage.order)
+                            }
+                        }
+                        val interact = Modifier.clayTap(role = Role.Button) {
+                            if (locked) blocked = stage.id else enter(stage)
+                        }
                         Box(Modifier.fillMaxWidth().then(if (current) Modifier.bringIntoViewRequester(focus) else Modifier)
                             .testTag(stage.id).semantics(mergeDescendants = true) { stateDescription = action }
                             .then(interact).drawBehind {
@@ -291,8 +329,8 @@ private fun Trail(p: LearningProgress, scroll: androidx.compose.foundation.Scrol
                                 val x = if (left) w * .235f else w * .765f
                                 val path = Path().apply {
                                     moveTo(w/2, 0f)
-                                    cubicTo(if (index == 0) w/2 else x, h*.21f, x, h*.20f, x, h/2)
-                                    cubicTo(x, h*.80f, if (finish) w/2 else x, h*.79f, w/2, h)
+                                    cubicTo(if (index == 0 || marker == stage) w/2 else x, h*.21f, x, h*.20f, x, h/2)
+                                    cubicTo(x, h*.80f, if (finish || stage.order + 1 == marker?.order) w/2 else x, h*.79f, w/2, h)
                                 }
                                 drawPath(path, Color.White, style = Stroke(29.dp.toPx()))
                                 drawPath(path, if (locked) Color(0xffA2B8BE) else colors.primary, style = Stroke(22.dp.toPx()))
@@ -339,10 +377,23 @@ private fun Trail(p: LearningProgress, scroll: androidx.compose.foundation.Scrol
                     }
                 }
             }
+            if (finished) Box(Modifier.align(Alignment.CenterHorizontally)) { BikeMarker(21) }
+            Text("🏁  META", Modifier.align(Alignment.CenterHorizontally).testTag("routeEnd")
+                .clay(BrandColors.Sunflower, CircleShape).padding(horizontal = 24.dp, vertical = 9.dp),
+                fontSize = 19.sp, color = BrandColors.Ink, fontWeight = FontWeight.Black)
             Text("Etapy ${StageRules.completedCount(p.stageStars)}/20  •  Materiały ${Route.done(p)}/${Route.total}",
                 Modifier.align(Alignment.CenterHorizontally), color = BrandColors.Ink)
         }
     }
+}
+
+@Composable
+private fun BikeMarker(order: Int) {
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(pl.rowerowymistrz.app.R.drawable.module_garage),
+        if (order == 21) "Twój rower na mecie" else "Twój rower przy etapie $order",
+        Modifier.testTag("bikeMarker$order").size(78.dp, 56.dp)
+            .clay(Color.White, RoundedCornerShape(22.dp), 3.dp).scale(1.09f))
 }
 
 private data class QueuedStep(

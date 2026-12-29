@@ -93,7 +93,6 @@ fun RoadSignLearningScreen(
     onBack: () -> Unit
 ) {
     val catalog = RoadSignLearningCatalog.catalog
-    val rulesById = remember(catalog) { catalog.rules.associateBy { it.id } }
     val sourcesById = remember(catalog) { catalog.sources.associateBy { it.id } }
 
     val keyId = lessonId ?: if (reviewAll) "revision" else ""
@@ -101,6 +100,7 @@ fun RoadSignLearningScreen(
     fun entries(i: Int) = saved?.getOrNull(i)?.split(",")?.filter { it.isNotBlank() }?.toSet().orEmpty()
     var poseIndex by rememberSaveable { mutableIntStateOf(0) }
     var page by rememberSaveable { mutableStateOf(when {
+        saved?.getOrNull(5) == "done" -> LearningPage.QUIZ_RESULT
         reviewAll || saved != null -> LearningPage.QUIZ
         lessonId == null -> LearningPage.HOME
         else -> LearningPage.LESSON
@@ -117,13 +117,13 @@ fun RoadSignLearningScreen(
     var correctIdsInRun by rememberSaveable { mutableStateOf(entries(3)) }
     var missedIdsInRun by rememberSaveable { mutableStateOf(entries(4)) }
     if (keyId.isNotBlank()) {
-        val state = if (page == LearningPage.QUIZ) listOf(questionIndex, selectedOptionIds.joinToString(","), answerSubmitted,
-            correctIdsInRun.joinToString(","), missedIdsInRun.joinToString(",")).joinToString("|") else ""
+        val state = if (page == LearningPage.QUIZ || (onContinue != null && page == LearningPage.QUIZ_RESULT)) listOf(questionIndex, selectedOptionIds.joinToString(","), answerSubmitted,
+            correctIdsInRun.joinToString(","), missedIdsInRun.joinToString(","), if (page == LearningPage.QUIZ_RESULT) "done" else "test").joinToString("|") else ""
         androidx.compose.runtime.LaunchedEffect(keyId, state) { save(keyId, state) }
     }
 
     val selectedLesson = catalog.lessons.firstOrNull { it.id == lessonId }
-    val sections = selectedLesson?.sections.orEmpty()
+    val sections = remember(selectedLesson) { selectedLesson?.let { Route.pages(it) }.orEmpty() }
     val sectionKey = "section.$keyId"
     var sectionIndex by rememberSaveable(keyId) {
         mutableIntStateOf(sections.indexOfFirst { it.id == progress.bookmarks[sectionKey] }.coerceAtLeast(0))
@@ -279,151 +279,20 @@ fun RoadSignLearningScreen(
                 Route.hands.forEach { HandSignal(it) }
             }
             LearningPage.LESSON -> {
-                if (selectedLesson == null) {
-                    Text("Nie znaleziono lekcji.", color = BrandColors.Ink)
-                } else {
-                    key(sectionIndex) {
-                        LazyColumn(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            contentPadding = PaddingValues(bottom = 16.dp)
-                        ) {
-                            if (sectionIndex == 0) item {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(
-                                        text = selectedLesson.titlePl,
-                                        color = BrandColors.Ink,
-                                        style = MaterialTheme.typography.headlineSmall
-                                    )
-                                    Text(
-                                        text = selectedLesson.summaryPl,
-                                        color = BrandColors.MutedInk,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                }
-                            }
-
-                            items(listOf(sections[sectionIndex]), key = { it.id }) { section ->
-                                ClayCard(
-                                    colors = CardDefaults.cardColors(containerColor = BrandColors.White),
-                                    shape = RoundedCornerShape(18.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Text(
-                                            text = section.headingPl,
-                                            color = BrandColors.Ink,
-                                            style = MaterialTheme.typography.titleMedium
-                                        )
-                                        Text(
-                                            text = section.bodyPl,
-                                            color = BrandColors.MutedInk,
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
-
-                                        section.relatedRuleIds.mapNotNull { rulesById[it] }.forEach { rule ->
-                                            val isLegal = rule.classification == RuleClassification.LEGAL_REQUIREMENT
-                                            ClaySurface(
-                                                color = if (isLegal) BrandColors.SoftCardBg else BrandColors.YellowTint,
-                                                shape = RoundedCornerShape(12.dp),
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Column(
-                                                    modifier = Modifier.padding(12.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                                ) {
-                                                    Text(
-                                                        text = if (isLegal) "OBOWIĄZEK PRAWNY • ${rule.titlePl}" else "ZALECENIE BEZPIECZEŃSTWA • ${rule.titlePl}",
-                                                        color = if (isLegal) BrandColors.Forest else BrandColors.AmberAccent,
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        fontWeight = FontWeight.Bold
-                                                    )
-                                                    Text(
-                                                        text = rule.explanationPl,
-                                                        color = BrandColors.Ink,
-                                                        style = MaterialTheme.typography.bodySmall
-                                                    )
-                                                    if (rule.legalReference.isNotBlank()) {
-                                                        Text(
-                                                            text = "Podstawa: ${rule.legalReference}",
-                                                            color = BrandColors.MutedInk,
-                                                            style = MaterialTheme.typography.labelSmall
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        val linkedSigns = section.relatedSignIds.mapNotNull { id ->
-                                            catalog.signs.firstOrNull { it.id == id }
-                                        }
-                                        if (linkedSigns.isNotEmpty()) {
-                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                linkedSigns.forEach { sign ->
-                                                    ClaySurface(
-                                                        color = BrandColors.SignPlateBg,
-                                                        shape = RoundedCornerShape(12.dp),
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .clayTap(role = Role.Button) {
-                                                                selectedSignId = sign.id
-                                                                returnFromSignPage = LearningPage.LESSON
-                                                                page = LearningPage.SIGN
-                                                            }
-                                                    ) {
-                                                        Row(
-                                                            modifier = Modifier.padding(10.dp),
-                                                            verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                                        ) {
-                                                            RoadSignSvg(
-                                                                assetKey = sign.imageAssetKey,
-                                                                contentDescription = "Znak ${sign.code}: ${sign.namePl}",
-                                                                modifier = Modifier.size(44.dp),
-                                                                plateColor = BrandColors.White
-                                                            )
-                                                            Column(modifier = Modifier.weight(1f)) {
-                                                                Text(
-                                                                    text = sign.code,
-                                                                    color = BrandColors.Forest,
-                                                                    style = MaterialTheme.typography.labelMedium,
-                                                                    fontWeight = FontWeight.ExtraBold
-                                                                )
-                                                                Text(
-                                                                    text = sign.namePl,
-                                                                    color = BrandColors.Ink,
-                                                                    style = MaterialTheme.typography.bodySmall
-                                                                )
-                                                            }
-                                                            Text(
-                                                                text = "›",
-                                                                color = BrandColors.Forest,
-                                                                fontSize = 20.sp,
-                                                                modifier = Modifier.clearAndSetSemantics {}
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                        }
+                val slide = sections.getOrNull(sectionIndex)
+                if (slide == null) Text("Nie znaleziono lekcji.") else {
+                    fun move(to: Int) {
+                        sectionIndex = to
+                        save(sectionKey, sections[to].id)
                     }
-                    ClayButton({
-                        if (sectionIndex < sections.lastIndex) {
-                            sectionIndex++
-                            save(sectionKey, sections[sectionIndex].id)
-                        } else {
-                            save(sectionKey, "")
-                            startQuiz()
-                        }
-                    }, Modifier.fillMaxWidth().testTag("lessonNext")) { Text("Dalej →") }
+                    pl.rowerowymistrz.app.ui.course.ReadingStep(slide, sectionIndex == 0,
+                        sectionIndex == sections.lastIndex, previous = { move(sectionIndex - 1) },
+                        next = {
+                            if (sectionIndex < sections.lastIndex) move(sectionIndex + 1) else {
+                                save(sectionKey, "")
+                                startQuiz()
+                            }
+                        })
                 }
             }
 
@@ -614,10 +483,7 @@ fun RoadSignLearningScreen(
                             } else {
                                 if (score == questions.size && lessonId != null) onMaster(lessonId)
                                 onQuizCompleted(score, questions.size, correctIdsInRun, missedIdsInRun)
-                                if (onContinue != null && score == questions.size) {
-                                    save(keyId, "")
-                                    onContinue()
-                                } else page = LearningPage.QUIZ_RESULT
+                                page = LearningPage.QUIZ_RESULT
                             }
                         }
                     ) }
@@ -648,7 +514,7 @@ fun RoadSignLearningScreen(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "WYNIK QUIZU TRENINGOWEGO",
+                                    text = "KRÓTKI TEST • WYNIK",
                                     color = BrandColors.Sunflower,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -663,7 +529,7 @@ fun RoadSignLearningScreen(
                                     text = if (score == questions.size) {
                                         "Brawo! Znasz znaki i zasady jak prawdziwy rowerzysta."
                                     } else {
-                                        "Przejrzyj lekcje lub katalog znaków, aby utrwalić trudniejsze pytania."
+                                        "Powtórz test bez błędów, aby zaliczyć materiał."
                                     },
                                     color = BrandColors.GreenTint,
                                     style = MaterialTheme.typography.bodyMedium
@@ -672,7 +538,7 @@ fun RoadSignLearningScreen(
                         }
                     }
 
-                    ClayButton(
+                    if (score < questions.size || reviewAll) ClayButton(
                         onClick = { startQuiz() },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -682,8 +548,11 @@ fun RoadSignLearningScreen(
                         Text("Powtórz quiz", fontWeight = FontWeight.Bold)
                     }
                     ClayOutlinedButton(
-                        onClick = onContinue ?: onBack,
-                        modifier = Modifier
+                        onClick = {
+                            save(keyId, "")
+                            (onContinue ?: onBack)()
+                        },
+                        modifier = Modifier.testTag("quizContinue")
                             .fillMaxWidth()
                             .sizeIn(minHeight = 48.dp),
                         shape = RoundedCornerShape(14.dp)

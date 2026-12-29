@@ -15,6 +15,7 @@ import org.robolectric.annotation.GraphicsMode
 import pl.rowerowymistrz.app.MainActivity
 import pl.rowerowymistrz.app.domain.education.GameCourseCatalog
 import pl.rowerowymistrz.app.domain.education.Route
+import pl.rowerowymistrz.app.domain.education.reading
 import pl.rowerowymistrz.app.domain.progress.SharedPreferencesProgressRepository
 import java.io.File
 
@@ -110,17 +111,23 @@ class DashboardTest {
             ui.onNodeWithText(label).performScrollTo().performClick()
             ui.waitForIdle()
         }
-        val parts = Route.stops.first().lesson!!.sections
+        val parts = Route.pages(Route.stops.first().lesson!!)
         parts.forEachIndexed { index, _ ->
             if (index == 1) {
                 up()
                 open("stage.1.warnings")
                 ui.onNodeWithText("2 / ${parts.size}").assertExists()
                 capture("$prefix-section")
+                ui.onNodeWithTag("lessonPrev").performClick()
+                ui.onNodeWithText("1 / ${parts.size}").assertExists()
+                ui.onNodeWithTag("lessonNext").performClick()
             }
+            ui.onNodeWithText(parts[index].title).assertExists()
+            if (index < 5) capture("$prefix-reading-$index")
             ui.onNodeWithTag("lessonNext").performClick()
             ui.waitForIdle()
         }
+        check(Route.done(SharedPreferencesProgressRepository(ui.activity).progress.value) == 0)
         val questions = pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog.questions
             .filter { it.lessonId == Route.stops.first().id }
         questions.forEachIndexed { index, question ->
@@ -128,6 +135,14 @@ class DashboardTest {
             answer("Sprawdź odpowiedź")
             if (index == 0) capture("$prefix-review")
             answer(if (index == questions.lastIndex) "Dalej →" else "Następne pytanie →")
+        }
+        capture("$prefix-lesson-result")
+        open("quizContinue")
+        stop.cards.forEachIndexed { index, card ->
+            ui.onNodeWithText(card.title).assertExists()
+            capture("$prefix-deck-$index")
+            ui.onNodeWithTag("lessonNext").performClick()
+            ui.waitForIdle()
         }
         capture("$prefix-card")
         val task = stop.cards.first()
@@ -140,6 +155,18 @@ class DashboardTest {
         capture("$prefix-progress")
         open("stage.1.warnings")
         ui.onNodeWithTag("cardNext").assertExists()
+        open("cardNext")
+        stop.cards.drop(1).forEachIndexed { i, card ->
+            if (i == 0) {
+                open("choice" + card.choices.indexOfFirst { it != card.answer })
+                open("cardNext")
+            }
+            open("choice" + card.choices.indexOf(card.answer))
+            open("cardNext")
+        }
+        ui.onNodeWithText("Za pierwszym razem: 4 / 5").assertExists()
+        capture("$prefix-deck-result")
+        open("deckContinue")
         up()
         back()
         val repo = SharedPreferencesProgressRepository(ui.activity)
@@ -160,6 +187,8 @@ class DashboardTest {
         capture("$prefix-check-task")
         ui.onNodeWithTag("goHome").performClick()
         open("course")
+        ui.onNodeWithTag("routeEnd").performScrollTo()
+        capture("$prefix-meta")
         open("stage.6.final_exam")
         answer("Rozumiem, dalej →")
         ui.onNodeWithText("Egzamin końcowy").assertExists()
@@ -413,7 +442,12 @@ class DashboardTest {
         ui.waitForIdle()
         ui.onNodeWithTag("stage.1.warnings").assertExists()
         capture("free-map-$layout")
+        open("stage.2.ddr")
+        ui.onNodeWithText("Premium nieaktywne").assertExists()
+        capture("premium-lock-$layout", true)
+        ui.onNodeWithTag("dismissLock").performScrollTo().performClick()
         open("chapter2")
+        ui.onNodeWithTag("parentInfo").performScrollTo().performClick()
         ui.onNodeWithTag("restore").assertDoesNotExist()
         capture("gate-$layout")
         ui.onNodeWithTag("gateAnswer").performScrollTo().performTextReplacement("0")
@@ -448,7 +482,10 @@ class DashboardTest {
         capture("full-base-$layout")
         back()
         open("course")
-        ui.onNodeWithTag("stage.2.ddr").assertHasNoClickAction()
+        open("stage.2.ddr")
+        ui.onNodeWithText("Jeszcze jeden krok").assertExists()
+        ui.onNodeWithTag("parentInfo").assertDoesNotExist()
+        ui.onNodeWithTag("dismissLock").performScrollTo().performClick()
         ui.onNodeWithTag("stage.2.ddr").performScrollTo()
         capture("full-map-$layout")
         back()
@@ -461,7 +498,7 @@ class DashboardTest {
         shop.state.value = pl.rowerowymistrz.app.Access()
         ui.waitForIdle()
         ui.onNodeWithTag("lessonNext").assertDoesNotExist()
-        ui.onNodeWithTag("stage.2.ddr").assertHasNoClickAction()
+        ui.onNodeWithTag("stage.2.ddr").assertHasClickAction()
         ui.onNodeWithTag("chapter2").assertExists()
     }
 
@@ -493,7 +530,13 @@ class DashboardTest {
         ui.onNodeWithText("Rozumiem").performScrollTo().performClick()
         open("course")
         capture("simple-$size")
-        ui.onNodeWithTag("stage.1.priority").assertHasNoClickAction()
+        ui.onNodeWithTag("routeStart").assertExists()
+        ui.onNodeWithTag("bikeMarker1", useUnmergedTree = true).assertExists()
+        open("stage.1.priority")
+        ui.onNodeWithText("Jeszcze jeden krok").assertExists()
+        ui.onNodeWithTag("parentInfo").assertDoesNotExist()
+        capture("stage-lock-$size", true)
+        ui.onNodeWithTag("dismissLock").performScrollTo().performClick()
         open("stage.1.warnings")
         capture("direct-$size")
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
@@ -503,6 +546,13 @@ class DashboardTest {
         open("stage.1.warnings")
         ui.onNodeWithTag("goHome").performClick()
         ui.onNodeWithText("Cześć, $name!").assertExists()
+        SharedPreferencesProgressRepository(ui.activity).recordStageResult("stage.1.warnings", 2)
+        ui.activityRule.scenario.recreate()
+        open("course")
+        ui.onNodeWithTag("bikeMarker2").performScrollTo()
+        capture("moved-$size")
+        ui.onNodeWithTag("routeEnd").performScrollTo()
+        capture("end-$size")
     }
 
     @Test fun welcomeMigration() {
@@ -551,5 +601,50 @@ class DashboardTest {
         capture("launch-$size")
         ui.runOnIdle { position.floatValue = .85f }
         capture("rolling-$size")
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
+    fun pagesPhone() = pageSheets("port")
+
+    @Test @Config(qualifiers = "w740dp-h360dp-land-mdpi")
+    fun pagesWide() = pageSheets("land")
+
+    private fun pageSheets(label: String) {
+        val pages = Route.stops.flatMap { it.cards }.map { it.reading() }
+        val current = androidx.compose.runtime.mutableStateOf(pages.first())
+        ui.runOnUiThread {
+            ui.activity.setContent {
+                pl.rowerowymistrz.app.ui.theme.RowerowyMistrzTheme {
+                    pl.rowerowymistrz.app.ui.course.ReadingStep(current.value, false, false, {}, {})
+                }
+            }
+        }
+        val cols = if (label == "port") 5 else 3
+        pages.chunked(15).forEachIndexed { group, batch ->
+            val w = if (cols == 5) 180 else 370
+            val h = if (cols == 5) 370 else 180
+            val sheet = Bitmap.createBitmap(cols*w, h*((batch.size+cols-1)/cols), Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(sheet)
+            canvas.drawColor(android.graphics.Color.WHITE)
+            batch.forEachIndexed { i, page ->
+                ui.runOnIdle { current.value = page }
+                ui.waitForIdle()
+                ui.onNodeWithText(page.title).assertExists()
+                ui.runOnIdle {
+                    val root = ui.activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+                    val bitmap = (root.getChildAt(0) as ComposeView).drawToBitmap()
+                    val x = i%cols*w
+                    val y = i/cols*h
+                    canvas.drawBitmap(bitmap, null, android.graphics.Rect(x+1,y+1,x+w-1,y+h-1),
+                        android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+                    bitmap.recycle()
+                }
+            }
+            val out = File("build/rider-frames").apply { mkdirs() }
+            File(out, "home-pages-$label-$group.png").outputStream().use {
+                check(sheet.compress(Bitmap.CompressFormat.PNG, 100, it))
+            }
+            sheet.recycle()
+        }
     }
 }

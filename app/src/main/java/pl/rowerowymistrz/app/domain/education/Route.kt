@@ -51,6 +51,13 @@ internal data class Stop(val id: String, val chapter: Int, val title: String,
     } else cards.count { it.learned(p) }
 }
 
+internal data class Reading(
+    val id: String, val title: String, val body: String, val source: String,
+    val illustration: CardTask? = null, val context: String = ""
+)
+
+internal fun CardTask.reading() = Reading(id, title, body, source, this)
+
 internal object Route {
     private val catalog = RoadSignLearningCatalog
     private fun sign(s: RoadSign): CardTask {
@@ -181,6 +188,31 @@ internal object Route {
     }
     private fun CardTask.codeIs(vararg codes: String) = id.substringAfterLast('.') in codes
     val stops = modules.values.flatten()
+    private val byId by lazy { stops.flatMap { it.cards }.associateBy { it.id } }
+
+    // Keep section IDs on the first page so bookmarks from #190 still work.
+    fun pages(lesson: Lesson): List<Reading> = buildList {
+        val seen = mutableSetOf<String>()
+        lesson.sections.forEachIndexed { index, section ->
+            val intro = listOfNotNull(lesson.summaryPl.takeIf { index == 0 },
+                section.headingPl, section.bodyPl).joinToString("\n\n")
+            val signs = section.relatedSignIds.filter { seen.add(it) }.map { byId.getValue(it) }
+            if (signs.isEmpty()) {
+                add(Reading(section.id, section.headingPl, section.bodyPl, "",
+                    context = if (index == 0) lesson.summaryPl else ""))
+            }
+            signs.forEachIndexed { i, sign ->
+                add(if (i == 0) sign.reading().copy(id = section.id, context = intro) else sign.reading())
+            }
+            section.relatedRuleIds.filter { seen.add(it) }.forEach { id ->
+                val rule = catalog.rules.single { it.id == id }
+                val kind = if (rule.classification == RuleClassification.LEGAL_REQUIREMENT)
+                    "Obowiązek" else "Zalecenie"
+                add(Reading(id, rule.titlePl, rule.explanationPl, "$kind • ${rule.legalReference}"))
+            }
+        }
+    }
+
     fun next(p: LearningProgress) = stops.firstOrNull { it.count(p) < it.size }
     val total = stops.sumOf { it.size }
     fun done(p: LearningProgress) = stops.sumOf { it.count(p) }

@@ -13,6 +13,20 @@ class RouteTest {
         assertEquals(20, GameCourseCatalog.allStages.size)
     }
 
+    @Test fun individualPages() {
+        RoadSignLearningCatalog.lessons.forEach { lesson ->
+            val pages = Route.pages(lesson)
+            assertEquals(pages.size, pages.distinctBy { it.id }.size)
+            assertTrue(pages.all { it.title.isNotBlank() && it.body.isNotBlank() })
+            assertEquals(lesson.sections.flatMap { it.relatedSignIds }.toSet(),
+                pages.mapNotNull { it.illustration?.id }.toSet())
+            lesson.sections.forEach { section ->
+                assertTrue(pages.any { it.id == section.id })
+                assertTrue(section.relatedRuleIds.all { id -> pages.any { it.id == id } })
+            }
+        }
+    }
+
     @Test fun coverage() {
         val catalog = RoadSignLearningCatalog
         val stops = Route.stops
