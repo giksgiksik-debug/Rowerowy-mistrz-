@@ -119,7 +119,7 @@ internal fun Dashboard(
                 val name = remember { LocalName(context).read() }
                 var help by rememberSaveable { mutableStateOf(false) }
                 if (help) ClayDialog({ help = false }, title = { Text("Jak zacząć?") },
-                    text = { Text("Na Trasie wybierz Dalej lub dotknij etapu. Karty możesz powtarzać w dowolnej kolejności.\n\nMapa wraca do etapów, a Start do menu. W Bazie szybko znajdziesz znak.\n\nZaliczaj etapy, by zdobywać części do garażu. W teście wybierz 10, 20 lub 30 pytań. Wyjaśnienia zobaczysz na końcu.") },
+                    text = { Text("Dotknij żółtego kółka na trasie. Idź za strzałkami. Flaga oznacza sprawdzian. Do ukończonej lekcji możesz wrócić.\n\nMapa wraca do etapów, a Start do menu. W Bazie szybko znajdziesz znak.\n\nZaliczaj etapy, by zdobywać części do garażu. W teście wybierz 10, 20 lub 30 pytań. Wyjaśnienia zobaczysz na końcu.") },
                     confirmButton = { ClayButton({ help = false }) { Text("Rozumiem") } })
                 Text(if (name.isBlank()) "Cześć!" else "Cześć, $name!", Modifier.weight(1f).padding(start = 4.dp),
                     fontWeight = FontWeight.Black, fontSize = heading.sp,

@@ -5,6 +5,14 @@ import org.junit.Test
 import pl.rowerowymistrz.app.domain.progress.*
 
 class RouteTest {
+    @Test fun chapterFinishes() {
+        val ends = GameCourseCatalog.chapters.map { it.stages.last() }
+        assertEquals(listOf(4,7,10,13,17,20), ends.map { it.order })
+        assertTrue(ends.all { it.checkpointCount > 0 && it.kind == StageNodeKind.BOSS })
+        assertEquals(Diploma.FINAL, ends.last().id)
+        assertEquals(20, GameCourseCatalog.allStages.size)
+    }
+
     @Test fun coverage() {
         val catalog = RoadSignLearningCatalog
         val stops = Route.stops

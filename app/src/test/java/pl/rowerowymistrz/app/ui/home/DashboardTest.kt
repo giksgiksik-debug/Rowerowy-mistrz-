@@ -14,6 +14,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import pl.rowerowymistrz.app.MainActivity
 import pl.rowerowymistrz.app.domain.education.GameCourseCatalog
+import pl.rowerowymistrz.app.domain.education.Route
 import pl.rowerowymistrz.app.domain.progress.SharedPreferencesProgressRepository
 import java.io.File
 
@@ -105,9 +106,20 @@ class DashboardTest {
         }
 
         val stop = pl.rowerowymistrz.app.domain.education.Route.stops.first { it.id.startsWith("pack.") }
-        ui.onNodeWithTag(stop.id).performScrollTo()
-        capture("$prefix-stops")
-        open(stop.id)
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Dalej →"))
+        fun answer(label: String) {
+            ui.onNodeWithText(label).performScrollTo().performClick()
+            ui.waitForIdle()
+        }
+        answer("Dalej →")
+        val questions = pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog.questions
+            .filter { it.lessonId == Route.stops.first().id }
+        questions.forEachIndexed { index, question ->
+            question.options.filter { it.id in question.correctOptionIds }.forEach { answer(it.textPl) }
+            answer("Sprawdź odpowiedź")
+            if (index == 0) capture("$prefix-review")
+            answer(if (index == questions.lastIndex) "Dalej →" else "Następne pytanie →")
+        }
         capture("$prefix-card")
         val task = stop.cards.first()
         open("choice" + task.choices.indexOf(task.answer))
@@ -116,26 +128,34 @@ class DashboardTest {
         ui.onNodeWithTag("cardNext").assertExists()
         check(task.id in SharedPreferencesProgressRepository(ui.activity).progress.value.learnedSignIds)
         up()
-        up()
-        ui.onNodeWithTag("resumeRoute").performScrollTo()
         capture("$prefix-progress")
-        open("chapter5")
-        open("stage.5.equal_pair")
-        open("officer")
-        capture("$prefix-gesture")
-        up()
-        up()
-        open("chapter6")
-        open("stage.6.final_exam")
-        open("reviewAll")
-        ui.onNodeWithText("Pytanie 1 z 23").assertExists()
-        ui.onNodeWithText("Muszę ustąpić pierwszeństwa").performScrollTo().performClick()
-        ui.onNodeWithText("Sprawdź odpowiedź").performScrollTo().performClick()
-        ui.onNodeWithText("Dobrze!").performScrollTo().assertIsDisplayed()
-        capture("$prefix-review")
-        up()
+        open("stage.1.warnings")
+        ui.onNodeWithTag("cardNext").assertExists()
         up()
         back()
+        val repo = SharedPreferencesProgressRepository(ui.activity)
+        GameCourseCatalog.allStages.take(19).forEach { repo.recordStageResult(it.id, 2) }
+        repo.bookmark("unit.stage.5.equal_pair", "officer")
+        repo.bookmark("unit.stage.1.boss_intersections", "practice")
+        repo.bookmark("stage.1.boss_intersections", """{"i":0}""")
+        ui.activityRule.scenario.recreate()
+        open("course")
+        open("stage.5.equal_pair")
+        capture("$prefix-gesture")
+        up()
+        open("stage.1.boss_intersections")
+        answer("Rozumiem, dalej →")
+        ui.onNodeWithText("Sprawdzian rozdziału").assertExists()
+        capture("$prefix-check")
+        answer("Zaczynam sprawdzian →")
+        capture("$prefix-check-task")
+        ui.onNodeWithTag("goHome").performClick()
+        open("course")
+        open("stage.6.final_exam")
+        answer("Rozumiem, dalej →")
+        ui.onNodeWithText("Egzamin końcowy").assertExists()
+        capture("$prefix-final")
+        ui.onNodeWithTag("goHome").performClick()
         open("signs")
         ui.onNodeWithText("Lekcje tematyczne").assertDoesNotExist()
         ui.onNodeWithTag("lookup").performTextInput("S-2")
@@ -379,7 +399,7 @@ class DashboardTest {
         capture("fresh-free-$layout")
         open("course")
         open("stage.1.warnings")
-        ui.onNodeWithTag("practice").assertExists()
+        ui.onNodeWithTag("goHome").assertExists()
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.waitForIdle()
         ui.onNodeWithTag("stage.1.warnings").assertExists()
@@ -405,7 +425,7 @@ class DashboardTest {
             ui.waitForIdle()
         }
         up()
-        ui.onNodeWithTag("stage.2.ddr").assertDoesNotExist()
+        ui.onNodeWithTag("stage.2.ddr").assertExists()
         back()
         open("signs")
         ui.onNodeWithTag("referenceAccess").assertExists()
@@ -419,13 +439,13 @@ class DashboardTest {
         capture("full-base-$layout")
         back()
         open("course")
-        // Premium restores the saved selection. The chapter is already open.
+        ui.onNodeWithTag("stage.2.ddr").assertHasNoClickAction()
         ui.onNodeWithTag("stage.2.ddr").performScrollTo()
         capture("full-map-$layout")
-        open("stage.2.ddr")
+        ui.onNodeWithTag("stage.2.ddr").assertHasNoClickAction()
         shop.state.value = pl.rowerowymistrz.app.Access()
         ui.waitForIdle()
-        ui.onNodeWithTag("stage.2.ddr").assertDoesNotExist()
+        ui.onNodeWithTag("stage.2.ddr").assertExists()
         ui.onNodeWithTag("chapter2").assertExists()
     }
 
@@ -457,25 +477,14 @@ class DashboardTest {
         ui.onNodeWithText("Rozumiem").performScrollTo().performClick()
         open("course")
         capture("simple-$size")
-        open("toBase")
-        open("toMap")
-        open("resumeRoute")
+        ui.onNodeWithTag("stage.1.priority").assertHasNoClickAction()
+        open("stage.1.warnings")
         capture("direct-$size")
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.waitForIdle()
-        ui.onNodeWithTag("practice").performScrollTo()
-        capture("expanded-$size")
-        open("stage.1.priority")
-        ui.onNodeWithTag("practice").assertDoesNotExist()
-        val alternate = pl.rowerowymistrz.app.domain.education.Route.modules.getValue("stage.1.priority").first()
-        open("toBase")
-        open("toMap")
-        open(alternate.id)
-        ui.onNodeWithTag("choice0").assertExists()
-        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
-        ui.waitForIdle()
-        open("resumeRoute")
-        ui.onNodeWithTag("choice0").assertExists()
+        ui.onNodeWithTag("stage.1.warnings").assertHasClickAction()
+        capture("resume-$size")
+        open("stage.1.warnings")
         ui.onNodeWithTag("goHome").performClick()
         ui.onNodeWithText("Cześć, $name!").assertExists()
     }
@@ -509,6 +518,10 @@ class DashboardTest {
         // The real cold start has already reached Welcome. Sample the same renderer
         // at fixed positions without slowing down the application for screenshots.
         ui.onNodeWithTag("skipIntro").assertExists()
+        ui.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        ui.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        ui.onNodeWithTag("launch").assertDoesNotExist()
+        ui.onNodeWithTag("skipIntro").assertExists()
         val position = androidx.compose.runtime.mutableFloatStateOf(0f)
         ui.runOnUiThread {
             ui.activity.setContent {
@@ -517,6 +530,8 @@ class DashboardTest {
                 }
             }
         }
+        capture("system-art-$size")
+        ui.runOnIdle { position.floatValue = .22f }
         capture("launch-$size")
         ui.runOnIdle { position.floatValue = .85f }
         capture("rolling-$size")

@@ -153,6 +153,10 @@ class GarageFramesTest {
     @Test @Config(qualifiers = "w400dp-h810dp-port-mdpi")
     fun courseAward() {
         open(0)
+        val restored = SharedPreferencesProgressRepository(ui.activity)
+        restored.bookmark("unit.stage.1.warnings", "practice")
+        restored.bookmark("stage.1.warnings", """{"i":0}""")
+        ui.activityRule.scenario.recreate()
         fun tap(label: String) {
             val node = ui.onAllNodesWithText(label)[0]
             if (label == "Dalej →") node.performScrollTo()
@@ -169,7 +173,6 @@ class GarageFramesTest {
         }
         ui.onNodeWithText("Trasa ›").performClick()
         ui.onNodeWithTag("stage.1.warnings").performScrollTo().performClick()
-        ui.onNodeWithTag("practice").performScrollTo().performClick()
         capture("theory")
         tap("Rozumiem, dalej →")
         ui.activityRule.scenario.recreate()
@@ -179,7 +182,7 @@ class GarageFramesTest {
         tap("✗ Fałsz")
         tap("Dalej →")
         capture("checkpoint")
-        tap("Zaczynam sprawdzian →")
+        ui.onNodeWithText("Zaczynam sprawdzian →").assertDoesNotExist()
         sign(1)
         tap("Pojazdowi z prawej strony")
         tap("Dalej →")

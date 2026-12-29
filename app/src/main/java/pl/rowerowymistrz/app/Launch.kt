@@ -39,14 +39,15 @@ internal fun LaunchHost(context: Context, restored: Boolean,
     val visit by produceState(initial, context) {
         if (value == null) value = withContext(Dispatchers.IO) { loadVisit(context) }
     }
-    Box(Modifier.fillMaxSize()) {
-        visit?.let { content(it.first, it.second) }
-        AnimatedVisibility(visible = visit == null, enter = EnterTransition.None,
-            exit = fadeOut(tween(340)) + slideOutHorizontally(tween(340)) { it / 8 }) {
-            val motion = remember { Animatable(0f) }
-            LaunchedEffect(Unit) { motion.animateTo(1f, tween(800, easing = LinearEasing)) }
-            LaunchArt(motion.value)
-        }
+    val motion = remember { Animatable(if (restored || !android.animation.ValueAnimator.areAnimatorsEnabled()) 1f else 0f) }
+    LaunchedEffect(motion) {
+        if (motion.value < 1f) motion.animateTo(1f, tween(2000, easing = LinearEasing))
+    }
+    val ready = visit
+    if (ready != null && motion.value == 1f) {
+        content(ready.first, ready.second)
+    } else {
+        LaunchArt(if (motion.value == 1f) .88f else motion.value)
     }
 }
 
@@ -56,8 +57,17 @@ internal fun LaunchArt(motion: Float) {
     BoxWithConstraints(Modifier.fillMaxSize().testTag("launch").background(Color(0xffE5F8F0)).safeDrawingPadding(),
         contentAlignment = Alignment.Center) {
         val compact = maxHeight < 420.dp
-        val height = minOf(maxWidth * .52f, maxHeight * .42f, 226.dp)
-        Column(horizontalAlignment = Alignment.CenterHorizontally,
+        val height = minOf(maxWidth * .46f, maxHeight * .42f, 226.dp)
+        // The first Compose frame matches the 288 dp system splash drawable.
+        val reveal = (motion * 5f).coerceIn(0f, 1f)
+        if (reveal < 1f) androidx.compose.foundation.Image(
+            androidx.compose.ui.res.painterResource(R.drawable.start_bike), null,
+            Modifier.size(288.dp).graphicsLayer { alpha = 1f - reveal })
+        Column(Modifier.graphicsLayer {
+            alpha = reveal * ((1f - motion) * 9f).coerceIn(0f, 1f)
+            scaleX = .72f + reveal * .28f
+            scaleY = scaleX
+        }, horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 20.dp)) {
             Text("Rowerowy Mistrz", fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
                 color = BrandColors.ForestDark, fontSize = if (compact) 23.sp else 30.sp)
@@ -66,8 +76,8 @@ internal fun LaunchArt(motion: Float) {
                 Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(height * .16f)
                     .clay(Color.White, RoundedCornerShape(50)))
                 Bicycle(bike, Modifier.fillMaxSize().graphicsLayer {
-                    translationX = (motion - .5f) * size.width * .2f
-                }, wheelDegrees = motion * 69f)
+                    translationX = (motion - .5f) * size.width * .26f
+                }, wheelDegrees = motion * 88f)
             }
             Text("Ruszamy!", Modifier.clay(BrandColors.ForestDark, CircleShape)
                 .padding(horizontal = 24.dp, vertical = 10.dp), color = Color.White,

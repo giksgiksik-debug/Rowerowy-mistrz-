@@ -88,6 +88,7 @@ fun RoadSignLearningScreen(
     onMaster: (String) -> Unit = {},
     onQuizCompleted: (score: Int, total: Int, correctIds: Set<String>, missedIds: Set<String>) -> Unit = { _, _, _, _ -> },
     reviewAll: Boolean = false,
+    onContinue: (() -> Unit)? = null,
     save: (String, String) -> Unit = { _, _ -> },
     onBack: () -> Unit
 ) {
@@ -165,7 +166,7 @@ fun RoadSignLearningScreen(
         when {
             page == LearningPage.SIGN -> page = returnFromSignPage
             reviewAll -> onBack()
-            page == LearningPage.QUIZ -> page = LearningPage.LESSON
+            page == LearningPage.QUIZ && onContinue == null -> page = LearningPage.LESSON
             lessonId != null || page == LearningPage.HOME -> onBack()
             else -> { selectedFilter = "ALL"; page = LearningPage.HOME }
         }
@@ -183,7 +184,11 @@ fun RoadSignLearningScreen(
     ) {
         ModuleTopBar(
             title = if (lessonId == null && !reviewAll) "Baza znaków i sygnałów" else "Trasa wyzwań",
-            backLabel = if (page == LearningPage.HOME) "← Start" else "← Wróć",
+            backLabel = when {
+                page == LearningPage.HOME -> "← Start"
+                onContinue != null && page != LearningPage.SIGN -> "← Mapa"
+                else -> "← Wróć"
+            },
             badgeText = if (lessonId == null && !reviewAll) "ABC" else "Lekcja",
             badgeBg = BrandColors.GreenTint,
             badgeFg = BrandColors.Forest,
@@ -200,8 +205,6 @@ fun RoadSignLearningScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    ClayOutlinedButton(pl.rowerowymistrz.app.LocalShortcuts.current.course,
-                        Modifier.fillMaxWidth().testTag("toMap")) { Text("Ucz się • Trasa wyzwań") }
                     ClayField(searchQuery, { searchQuery = it }, Modifier.fillMaxWidth().testTag("lookup"),
                         singleLine = true, placeholder = { Text("Szukaj • A-7, ręka, światła…") })
                     val q = searchQuery.trim()
@@ -414,7 +417,7 @@ fun RoadSignLearningScreen(
                                     .sizeIn(minHeight = 50.dp)
                             ) {
                                 Text(
-                                    text = if (isDone) "Powtórz pytania" else "Sprawdź się • ${questions.size} pytań",
+                                    text = "Dalej →",
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -610,7 +613,10 @@ fun RoadSignLearningScreen(
                             } else {
                                 if (score == questions.size && lessonId != null) onMaster(lessonId)
                                 onQuizCompleted(score, questions.size, correctIdsInRun, missedIdsInRun)
-                                page = LearningPage.QUIZ_RESULT
+                                if (onContinue != null && score == questions.size) {
+                                    save(keyId, "")
+                                    onContinue()
+                                } else page = LearningPage.QUIZ_RESULT
                             }
                         }
                     ) }
@@ -675,13 +681,13 @@ fun RoadSignLearningScreen(
                         Text("Powtórz quiz", fontWeight = FontWeight.Bold)
                     }
                     ClayOutlinedButton(
-                        onClick = onBack,
+                        onClick = onContinue ?: onBack,
                         modifier = Modifier
                             .fillMaxWidth()
                             .sizeIn(minHeight = 48.dp),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text("Wróć do mapy")
+                        Text(if (onContinue != null) "Dalej →" else "Wróć do mapy")
                     }
                 }
             }
@@ -1029,7 +1035,7 @@ private fun SignQuizContent(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
-                    text = if (index + 1 == total) "Zobacz wynik" else "Następne pytanie →",
+                    text = if (index + 1 == total) "Dalej →" else "Następne pytanie →",
                     fontWeight = FontWeight.Bold
                 )
             }

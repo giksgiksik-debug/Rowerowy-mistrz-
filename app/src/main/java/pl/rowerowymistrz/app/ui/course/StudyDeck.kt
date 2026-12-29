@@ -53,7 +53,7 @@ internal fun StudyDeck(stop: Stop, progress: LearningProgress, master: (String) 
     val task = stop.cards[index]
     Column(Modifier.fillMaxSize().clayCanvas().safeDrawingPadding().padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ModuleTopBar(title = "Trasa wyzwań", backLabel = "← Etap", badgeText = "${index+1} / ${stop.size}",
+        ModuleTopBar(title = "Trasa wyzwań", backLabel = "← Mapa", badgeText = "${index+1} / ${stop.size}",
             badgeBg = BrandColors.GreenTint, badgeFg = BrandColors.Forest, showHome = true, onBack = exit)
         key(task.id) {
             var answer by rememberSaveable { mutableStateOf(saved?.takeIf { it.startsWith(task.id + "|") }
@@ -115,7 +115,7 @@ internal fun StudyDeck(stop: Stop, progress: LearningProgress, master: (String) 
                                 ClayButton({
                                     if (!right) answer = null else if (next != null) index = next else { save(stop.id, ""); back() }
                                 }, Modifier.fillMaxWidth().testTag("cardNext")) {
-                                    Text(if (!right) "Spróbuj jeszcze raz" else if (next != null) "Dalej →" else "Wróć do etapu")
+                                    Text(if (!right) "Spróbuj jeszcze raz" else "Dalej →")
                                 }
                             }
                         }

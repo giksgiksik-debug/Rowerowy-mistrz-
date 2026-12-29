@@ -25,7 +25,7 @@ import pl.rowerowymistrz.app.ui.theme.RowerowyMistrzTheme
 internal fun needsWelcome(repository: SharedPreferencesProgressRepository, context: android.content.Context) =
     !repository.returning() && pl.rowerowymistrz.app.ui.home.LocalName(context).read().isEmpty()
 
-internal class Shortcuts(val home: () -> Unit, val course: () -> Unit, val base: () -> Unit)
+internal class Shortcuts(val home: () -> Unit, val profile: () -> Unit)
 internal val LocalShortcuts = androidx.compose.runtime.staticCompositionLocalOf<Shortcuts> { error("Missing navigation") }
 
 class MainActivity : ComponentActivity() {
@@ -87,10 +87,6 @@ class MainActivity : ComponentActivity() {
                 }
 
                 var welcome by rememberSaveable { mutableStateOf(firstVisit) }
-                val routeState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-                if (!showGameCourse && selectedModule != StudyModule.ROAD_SIGNS) {
-                    androidx.compose.runtime.SideEffect { routeState.removeState("route") }
-                }
                 androidx.compose.runtime.LaunchedEffect(welcome) {
                     if (!welcome) progressRepository.introduced()
                 }
@@ -99,8 +95,7 @@ class MainActivity : ComponentActivity() {
                     showGameCourse = false
                     showGarage = false
                 }
-                val links = Shortcuts(::home, { home(); showGameCourse = true },
-                    { home(); selectedModuleId = StudyModule.ROAD_SIGNS.id })
+                val links = Shortcuts(::home) { home(); showProfile = true }
                 androidx.compose.runtime.CompositionLocalProvider(LocalShortcuts provides links) {
                 if (welcome) pl.rowerowymistrz.app.ui.home.Welcome {
                     progressRepository.introduced()
@@ -114,7 +109,7 @@ class MainActivity : ComponentActivity() {
                             onBack = { showInfo = false }
                         )
                     }
-                    showGameCourse -> routeState.SaveableStateProvider("route") {
+                    showGameCourse -> {
                         GameCourseScreen(
                             progress = progress,
                             onMaster = progressRepository::master,
