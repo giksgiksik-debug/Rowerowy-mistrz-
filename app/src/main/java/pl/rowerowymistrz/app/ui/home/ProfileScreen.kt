@@ -143,3 +143,47 @@ internal fun ProfileScreen(progress: LearningProgress, award: Diploma?, back: ()
         Text("Zmiana imienia nie zmienia wyniku ani wcześniej zapisanych plików. Imię usuwa się tutaj, oddzielnie od postępów.")
     }
 }
+
+@Composable
+internal fun Welcome(done: () -> Unit) {
+    val context = LocalContext.current
+    var draft by rememberSaveable { mutableStateOf("") }
+    var failed by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val name = cleanName(draft)
+    BoxWithConstraints(Modifier.fillMaxSize().clayCanvas().safeDrawingPadding().imePadding(),
+        contentAlignment = androidx.compose.ui.Alignment.Center) {
+        val wide = maxWidth > maxHeight
+        Column(Modifier.widthIn(max = 490.dp).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Image(androidx.compose.ui.res.painterResource(pl.rowerowymistrz.app.R.drawable.hero_cyclist_3d),
+                    null, Modifier.size(if (wide) 62.dp else 104.dp))
+                Text("Cześć! Witaj w Rowerowym Mistrzu", Modifier.weight(1f), color = BrandColors.Forest,
+                    fontWeight = FontWeight.Black, fontSize = 22.sp)
+            }
+            Text("Jak mamy się do Ciebie zwracać?", fontWeight = FontWeight.Bold)
+            ClayField(draft, { draft = it.take(36); failed = false }, Modifier.fillMaxWidth().testTag("firstName"),
+                enabled = !busy, label = { Text("Imię lub pseudonim (opcjonalnie)") },
+                supportingText = { Text("Bez nazwiska. Tylko na tym urządzeniu. Zmienisz w profilu.") })
+            if (failed) Text("Nie udało się zapisać. Spróbuj ponownie lub pomiń.")
+            else if (draft.isNotBlank() && name.isEmpty()) Text("Wpisz literę lub cyfrę albo pomiń.")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ClayOutlinedButton(done, Modifier.testTag("skipIntro"), enabled = !busy) { Text("Pomiń") }
+                ClayButton({
+                    if (name.isEmpty()) done() else {
+                        busy = true
+                        scope.launch {
+                            failed = withContext(Dispatchers.IO) { runCatching { LocalName(context).write(name) }.isFailure }
+                            busy = false
+                            if (!failed) done()
+                        }
+                    }
+                }, Modifier.weight(1f).testTag("begin"), enabled = !busy && (draft.isBlank() || name.isNotEmpty())) {
+                    Text("Zaczynamy")
+                }
+            }
+        }
+    }
+}

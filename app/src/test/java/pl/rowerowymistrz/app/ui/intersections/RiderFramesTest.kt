@@ -24,6 +24,10 @@ import java.io.File
 class RiderFramesTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @org.junit.Before fun skipWelcome() {
+        ui.onNodeWithTag("skipIntro").performScrollTo().performClick()
+    }
+
     @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
     fun portrait() = capture("portrait", 5)
 

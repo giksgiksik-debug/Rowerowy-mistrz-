@@ -22,6 +22,13 @@ import java.io.File
 class DashboardTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @get:Rule val testName = org.junit.rules.TestName()
+
+    @org.junit.Before fun skipWelcome() {
+        if (testName.methodName.startsWith("welcome")) return
+        ui.onNodeWithTag("skipIntro").performScrollTo().performClick()
+    }
+
     private fun capture(name: String, dialog: Boolean = false) {
         ui.waitForIdle()
         ui.runOnIdle {
@@ -86,7 +93,7 @@ class DashboardTest {
     private fun route(prefix: String) {
         open("course")
         capture("$prefix-map")
-        open("resumeRoute")
+        open("stage.1.warnings")
         capture("$prefix-lesson")
         fun up() {
             ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
@@ -301,6 +308,7 @@ class DashboardTest {
         check(LocalName(ui.activity).read() == nickname)
         capture("profile")
         back()
+        ui.onNodeWithText("Cześć, $nickname!").assertExists()
         val repo = SharedPreferencesProgressRepository(ui.activity)
         GameCourseCatalog.allStages.forEach { repo.recordStageResult(it.id, 2) }
         pl.rowerowymistrz.app.domain.education.Route.stops.forEach { stop ->
@@ -366,7 +374,7 @@ class DashboardTest {
         ui.activityRule.scenario.recreate()
         capture("fresh-free-$layout")
         open("course")
-        open("resumeRoute")
+        open("stage.1.warnings")
         ui.onNodeWithTag("practice").assertExists()
         ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
         ui.waitForIdle()
@@ -413,7 +421,50 @@ class DashboardTest {
         open("stage.2.ddr")
         shop.state.value = pl.rowerowymistrz.app.Access()
         ui.waitForIdle()
-        ui.onNodeWithTag("continueStage").assertDoesNotExist()
+        ui.onNodeWithTag("stage.2.ddr").assertDoesNotExist()
         ui.onNodeWithTag("chapter2").assertExists()
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
+    fun welcomePhone() = firstRun("phone")
+
+    @Test @Config(qualifiers = "w740dp-h360dp-land-mdpi")
+    fun welcomeWide() = firstRun("wide")
+
+    @Test @Config(qualifiers = "w800dp-h1100dp-port-mdpi")
+    fun welcomeTablet() = firstRun("tablet")
+
+    @Test @Config(qualifiers = "w1100dp-h800dp-land-mdpi")
+    fun welcomeTabletWide() = firstRun("tablet-wide")
+
+    private fun firstRun(size: String) {
+        (ui.activity.application as pl.rowerowymistrz.app.TestShop).state.value = pl.rowerowymistrz.app.Access()
+        capture("welcome-$size")
+        val name = if (size == "wide") "Aleksandra Katarzyna Żółć Маша" else "Łucja"
+        ui.onNodeWithTag("firstName").performTextReplacement(name)
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithTag("firstName").assertTextContains(name)
+        open("begin")
+        ui.waitUntil(5000) { ui.onAllNodesWithTag("course").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Cześć, $name!").assertExists()
+        capture("greeting-$size")
+        open("help")
+        capture("tips-$size", dialog = true)
+        ui.onNodeWithText("Rozumiem").performScrollTo().performClick()
+        open("course")
+        capture("simple-$size")
+        open("toBase")
+        open("toMap")
+        open("resumeRoute")
+        capture("direct-$size")
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.waitForIdle()
+        ui.onNodeWithTag("practice").performScrollTo()
+        capture("expanded-$size")
+        open("stage.1.priority")
+        ui.onNodeWithTag("practice").assertDoesNotExist()
+        open("resumeRoute")
+        ui.onNodeWithTag("goHome").performClick()
+        ui.onNodeWithText("Cześć, $name!").assertExists()
     }
 }

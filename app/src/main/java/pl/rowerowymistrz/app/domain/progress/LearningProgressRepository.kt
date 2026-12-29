@@ -151,6 +151,9 @@ class SharedPreferencesProgressRepository(context: Context) : InMemoryLearningPr
 ) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    fun returning() = prefs.contains(KEY_PROGRESS) || prefs.getBoolean("introduced", false)
+    fun introduced() = prefs.edit().putBoolean("introduced", true).apply()
+
     override fun persist(updated: LearningProgress) {
         prefs.edit().putString(KEY_PROGRESS, LearningProgressCodec.encode(updated)).apply()
     }

@@ -24,6 +24,10 @@ import java.io.File
 class GarageFramesTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @org.junit.Before fun skipWelcome() {
+        ui.onNodeWithTag("skipIntro").performScrollTo().performClick()
+    }
+
     private fun open(count: Int) {
         val repo = SharedPreferencesProgressRepository(ui.activity)
         GameCourseCatalog.allStages.take(count).forEach { repo.recordStageResult(it.id, 1) }
@@ -161,7 +165,7 @@ class GarageFramesTest {
             tap("Dalej →")
         }
         ui.onNodeWithText("Trasa ›").performClick()
-        ui.onNodeWithTag("resumeRoute").performScrollTo().performClick()
+        ui.onNodeWithTag("stage.1.warnings").performScrollTo().performClick()
         ui.onNodeWithTag("practice").performScrollTo().performClick()
         capture("theory")
         tap("Rozumiem, dalej →")

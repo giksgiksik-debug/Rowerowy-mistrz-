@@ -16,6 +16,10 @@ import pl.rowerowymistrz.app.MainActivity
 class RiderEntryTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @org.junit.Before fun skipWelcome() {
+        ui.onNodeWithTag("skipIntro").performScrollTo().performClick()
+    }
+
     private fun tap(tag: String) {
         ui.onNodeWithTag(tag).assertIsDisplayed().performClick()
         ui.mainClock.advanceTimeBy(420)

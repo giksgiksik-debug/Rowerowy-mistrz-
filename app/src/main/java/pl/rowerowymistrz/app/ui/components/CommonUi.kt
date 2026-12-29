@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -231,7 +232,12 @@ internal fun ModuleTopBar(
             ClayStamp(Stamp.BACK, Modifier.size(16.dp))
             Text(text = backLabel.removePrefix("←").trim(), modifier = Modifier.padding(start = 4.dp), fontWeight = FontWeight.Bold, color = BrandColors.Ink)
         }
-        Column(modifier = Modifier.weight(1f)) {
+        val deep = !backLabel.contains("Start") && (title == "Trasa wyzwań" ||
+            title == "Baza znaków i sygnałów" || backLabel == "Mapa")
+        if (deep) {
+            ClayTextButton(pl.rowerowymistrz.app.LocalShortcuts.current.home,
+                Modifier.weight(1f).testTag("goHome")) { Text("Start") }
+        } else Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "ROWEROWY MISTRZ",
                 color = BrandColors.MutedInk,

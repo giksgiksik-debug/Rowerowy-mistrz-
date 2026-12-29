@@ -199,6 +199,8 @@ fun RoadSignLearningScreen(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    ClayOutlinedButton(pl.rowerowymistrz.app.LocalShortcuts.current.course,
+                        Modifier.fillMaxWidth().testTag("toMap")) { Text("Ucz się • Trasa wyzwań") }
                     ClayField(searchQuery, { searchQuery = it }, Modifier.fillMaxWidth().testTag("lookup"),
                         singleLine = true, placeholder = { Text("Szukaj • A-7, ręka, światła…") })
                     val q = searchQuery.trim()

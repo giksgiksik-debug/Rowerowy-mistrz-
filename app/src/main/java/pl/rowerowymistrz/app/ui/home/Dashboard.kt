@@ -11,7 +11,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,16 +115,27 @@ internal fun Dashboard(
         Column(Modifier.width(width).verticalScroll(rememberScrollState()).padding(gap),
             verticalArrangement = Arrangement.spacedBy(gap)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Rowerowy Mistrz", Modifier.weight(1f).padding(start = 4.dp),
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val name = remember { LocalName(context).read() }
+                var help by rememberSaveable { mutableStateOf(false) }
+                if (help) ClayDialog({ help = false }, title = { Text("Jak zacząć?") },
+                    text = { Text("Na Trasie wybierz Dalej lub dotknij etapu. Karty możesz powtarzać w dowolnej kolejności.\n\nMapa wraca do etapów, a Start do menu. W Bazie szybko znajdziesz znak.\n\nZaliczaj etapy, by zdobywać części do garażu. W teście wybierz 10, 20 lub 30 pytań. Wyjaśnienia zobaczysz na końcu.") },
+                    confirmButton = { ClayButton({ help = false }) { Text("Rozumiem") } })
+                Text(if (name.isBlank()) "Cześć!" else "Cześć, $name!", Modifier.weight(1f).padding(start = 4.dp),
                     fontWeight = FontWeight.Black, fontSize = heading.sp,
                     lineHeight = (heading + 2).sp, color = pine)
+                Box(Modifier.size(48.dp).testTag("help").clayTap(role = Role.Button) { help = true },
+                    contentAlignment = Alignment.Center) {
+                    Text("?", Modifier.clay(Color(0xffFFE9A7), CircleShape).padding(horizontal = 11.dp, vertical = 5.dp)
+                        .clearAndSetSemantics { contentDescription = "Jak zacząć? Wskazówki" }, color = pine, fontWeight = FontWeight.Black)
+                }
                 val diploma = progress.diploma != null
-                Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).testTag("profile")
+                Box(Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clip(CircleShape).testTag("profile")
                     .clayTap(role = Role.Button, onClick = profile), contentAlignment = Alignment.Center) {
-                    Text(if (diploma) "Certyfikat" else "Profil", Modifier.clay(Color(0xffCFF2E4), CircleShape)
+                    Text(if (diploma) "Profil ★" else "Profil", Modifier.clay(Color(0xffCFF2E4), CircleShape)
                         .padding(horizontal = 10.dp, vertical = 7.dp), color = pine, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
-                if (!diploma && (width >= 380.dp * scale || split)) Box(Modifier.heightIn(min = 48.dp).clip(CircleShape)
+                if (!diploma && (width >= 480.dp * scale || split)) Box(Modifier.heightIn(min = 48.dp).clip(CircleShape)
                     .clayTap(role = Role.Button, onClick = results), contentAlignment = Alignment.Center) {
                     Row(Modifier.clay(Color(0xffFFE9A7), CircleShape).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         ClayStamp(Stamp.STAR,Modifier.size(16.dp))

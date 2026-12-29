@@ -117,7 +117,7 @@ fun GameCourseScreen(
     val parent = pl.rowerowymistrz.app.LocalParent.current
     val activeStage = stages.getOrNull(activeStageIndex)?.takeIf { access.stage(it.id) }
     val mapScroll = rememberScrollState()
-    val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    var chapter by rememberSaveable { mutableIntStateOf(-1) }
     var running by rememberSaveable { mutableStateOf(false) }
     var stopId by rememberSaveable { mutableStateOf<String?>(null) }
     var reviewAll by rememberSaveable { mutableStateOf(false) }
@@ -126,6 +126,7 @@ fun GameCourseScreen(
     val accessible = activeStage != null && StageRules.statusFor(activeStageIndex, stages, progress.stageStars) != StageStatus.LOCKED
     fun enter(stage: LearningStage) {
         if (!access.stage(stage.id)) return parent()
+        chapter = StageRules.chapterForStage(stage.id)!!.order
         activeStageId = stage.id
         stopId = null
         running = false
@@ -161,22 +162,32 @@ fun GameCourseScreen(
         if (running) running = false else activeStageId = null
     }
     Box(Modifier.fillMaxSize().clayCanvas().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        if (activeStage == null) {
-            holder.SaveableStateProvider("map") {
-                CompactMap(progress, mapScroll, ::enter, onBack)
+        if (!running || !accessible || activeStage == null) {
+            fun practice(stage: LearningStage, reset: Boolean) {
+                if (!access.stage(stage.id) || StageRules.statusFor(stages.indexOf(stage), stages, progress.stageStars) == StageStatus.LOCKED) return
+                if (reset) save(stage.id, "")
+                save("last", stage.id)
+                save("unit.${stage.id}", "practice")
+                checkpointOnlyRun = false
+                runNonce++
+                running = true
             }
-        } else if (!running || !accessible) {
-            holder.SaveableStateProvider(activeStage.id) {
-                StageLobby(activeStage, modules, progress, accessible, ::open,
-                    practice = { reset ->
-                        if (reset) save(activeStage.id, "")
-                        save("last", activeStage.id)
-                        save("unit.${activeStage.id}", "practice")
-                        checkpointOnlyRun = false
-                        runNonce++
-                        running = true
-                    }, review = { reviewAll = true }, back = { activeStageId = null })
-            }
+            CompactMap(progress, mapScroll, chapter, activeStageId,
+                expand = { chapter = it; activeStageId = null },
+                enter = { if (activeStage == it) activeStageId = null else enter(it) },
+                resume = { stage ->
+                    enter(stage)
+                    val units = Route.modules.getValue(stage.id)
+                    val pending = progress.bookmarks["unit.${stage.id}"]
+                    val unit = units.find { it.id == pending } ?: units.firstOrNull { it.count(progress) < it.size }
+                    val canRun = StageRules.statusFor(stages.indexOf(stage), stages, progress.stageStars) != StageStatus.LOCKED
+                    if (canRun && (pending == "practice" || unit == null)) practice(stage, false)
+                    else (unit ?: units.firstOrNull())?.let(::open)
+                },
+                actions = { stage, units ->
+                    StageActions(stage, units, progress, accessible, ::open,
+                        practice = { practice(stage, it) }, review = { reviewAll = true })
+                })
         } else {
             val nextStage = stages.getOrNull(activeStageIndex + 1)?.takeIf { access.stage(it.id) }
             val currentChapter = StageRules.chapterForStage(activeStage.id, chapters)
@@ -227,24 +238,30 @@ private fun colorsForChapter(accent: ChapterAccent): ChapterColors = when (accen
 
 @Composable
 private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.ScrollState,
-    enter: (LearningStage) -> Unit, back: () -> Unit) {
+    chapter: Int, selected: String?, expand: (Int) -> Unit, enter: (LearningStage) -> Unit,
+    resume: (LearningStage) -> Unit, actions: @Composable (LearningStage, List<Stop>) -> Unit) {
+    val links = pl.rowerowymistrz.app.LocalShortcuts.current
     val access = pl.rowerowymistrz.app.LocalAccess.current
     val parent = pl.rowerowymistrz.app.LocalParent.current
     val stages = GameCourseCatalog.allStages.filter { access.stage(it.id) }
     val next = stages.find { it.id == p.bookmarks["last"] }
         ?: stages.firstOrNull { stage -> stage.id !in p.stageStars || Route.modules.getValue(stage.id).any { it.count(p) != it.size } }
         ?: stages.first()
-    var expanded by rememberSaveable { mutableIntStateOf(StageRules.chapterForStage(next.id)?.order ?: 1) }
+    val expanded = if (chapter < 0) StageRules.chapterForStage(next.id)?.order ?: 1 else chapter
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        ModuleTopBar("Trasa wyzwań", "Start", "★ ${StageRules.totalStars(p.stageStars)}/60", onBack = back)
+        ModuleTopBar("Trasa wyzwań", "Start", "★ ${StageRules.totalStars(p.stageStars)}/60", onBack = links.home)
         Column(Modifier.weight(1f).verticalScroll(scroll).padding(vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            ClaySurface(Modifier.fillMaxWidth().testTag("resumeRoute").clayTap(role = Role.Button) { enter(next) },
+            ClaySurface(Modifier.fillMaxWidth().testTag("resumeRoute").clayTap(role = Role.Button) { resume(next) },
                 color = BrandColors.ForestDark, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Etapy ${StageRules.completedCount(p.stageStars)}/20    •    Materiały ${Route.done(p)}/${Route.total}", color = Color.White, fontSize = 13.sp)
                     Text("Dalej • ${next.titlePl}  →", fontWeight = FontWeight.Bold, color = BrandColors.Sunflower)
                 }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Dotknij etapu, by wybrać karty lub sprawdzian.", Modifier.weight(1f), fontSize = 13.sp, color = BrandColors.Ink)
+                ClayOutlinedButton(links.base, Modifier.testTag("toBase")) { Text("Baza znaków") }
             }
             GameCourseCatalog.chapters.forEach { ch ->
                 val colors = colorsForChapter(ch.accentKey)
@@ -254,7 +271,7 @@ private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.
                 ClaySurface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp), color = colors.tint) {
                     Column {
                         Row(Modifier.fillMaxWidth().testTag("chapter${ch.order}").clayTap(role = Role.Button) {
-                            if (locked) parent() else expanded = if (shown) 0 else ch.order
+                            if (locked) parent() else expand(if (shown) 0 else ch.order)
                         }.sizeIn(minHeight = 54.dp).padding(horizontal = 12.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(if (count == ch.stages.size) ch.medalEmoji else "0${ch.order}", color = colors.dark, fontWeight = FontWeight.Black)
@@ -274,14 +291,15 @@ private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                                 val first = units.flatMap { it.cards }.firstOrNull()
                                 if (first?.asset != null) RoadSignSvg(first.asset, first.title, Modifier.size(36.dp))
-                                else Text(if (first?.pose != null) "👮" else if (stage == stages.last()) "🏁" else "🚴", fontSize = 23.sp)
+                                else Text(if (first?.pose != null) "👮" else if (stage == GameCourseCatalog.allStages.last()) "🏁" else "🚴", fontSize = 23.sp)
                                 Column(Modifier.weight(1f)) {
                                     Text(stage.titlePl, color = BrandColors.Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 16.sp)
                                     Text(if (units.isEmpty()) "Powtórka i finał" else "Materiały • ${units.meter(p)}",
                                         color = BrandColors.MutedInk, fontSize = 12.sp, lineHeight = 15.sp)
                                 }
-                                Text(if (stars == 0) "›" else "★".repeat(stars), color = colors.dark)
+                                Text(if (selected == stage.id) "−" else if (stars == 0) "+" else "★".repeat(stars), color = colors.dark)
                             }
+                            if (selected == stage.id) androidx.compose.runtime.key(stage.id) { actions(stage, units) }
                         }
                     }
                 }
@@ -291,27 +309,12 @@ private fun CompactMap(p: LearningProgress, scroll: androidx.compose.foundation.
 }
 
 @Composable
-private fun StageLobby(stage: LearningStage, units: List<Stop>, p: LearningProgress, accessible: Boolean,
-    open: (Stop) -> Unit, practice: (Boolean) -> Unit, review: () -> Unit, back: () -> Unit) {
+private fun StageActions(stage: LearningStage, units: List<Stop>, p: LearningProgress, accessible: Boolean,
+    open: (Stop) -> Unit, practice: (Boolean) -> Unit, review: () -> Unit) {
     val color = colorsForChapter(StageRules.chapterForStage(stage.id)!!.accentKey)
-    val pending = p.bookmarks["unit.${stage.id}"]
-    val next = units.find { it.id == pending } ?: units.firstOrNull { it.count(p) < it.size }
     val resumePractice = p.bookmarks.containsKey(stage.id)
-    val run = accessible && (next == null || (pending == "practice" && resumePractice))
-    Column(Modifier.fillMaxSize().padding(12.dp)) {
-        ModuleTopBar("Etap ${stage.order}", "← Mapa", "★ ${p.stageStars[stage.id] ?: 0}/3", onBack = back)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Column(Modifier.fillMaxWidth().clay(color.tint, RoundedCornerShape(20.dp)).padding(15.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(stage.titlePl, fontWeight = FontWeight.Black, fontSize = 21.sp, color = color.dark)
-                if (units.isNotEmpty()) Text("Opanowane materiały • ${units.meter(p)}", color = BrandColors.Ink)
-                if (run || next != null) ClayButton({
-                    if (run) practice(false) else next?.let(open)
-                }, Modifier.fillMaxWidth().testTag("continueStage"), colors = ButtonDefaults.buttonColors(containerColor = color.dark)) {
-                    Text(if (run) "Dalej • ćwiczenia i sprawdzian" else "Dalej • ${next?.title}")
-                }
-            }
+    Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 9.dp, bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
             units.forEachIndexed { index, unit ->
                 Row(Modifier.fillMaxWidth().clay(Color.White, RoundedCornerShape(15.dp))
                     .testTag(unit.id).clayTap(role = Role.Button) { open(unit) }.sizeIn(minHeight = 58.dp).padding(12.dp),
@@ -333,7 +336,6 @@ private fun StageLobby(stage: LearningStage, units: List<Stop>, p: LearningProgr
                 }
                 if (resumePractice) ClayOutlinedButton({ practice(true) }, Modifier.fillMaxWidth()) { Text("Ćwicz od początku") }
             }
-        }
     }
 }
 

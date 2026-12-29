@@ -22,6 +22,9 @@ import pl.rowerowymistrz.app.ui.home.StudyModule
 import pl.rowerowymistrz.app.ui.info.AppInfoScreen
 import pl.rowerowymistrz.app.ui.theme.RowerowyMistrzTheme
 
+internal class Shortcuts(val home: () -> Unit, val course: () -> Unit, val base: () -> Unit)
+internal val LocalShortcuts = androidx.compose.runtime.staticCompositionLocalOf<Shortcuts> { error("Missing navigation") }
+
 class MainActivity : ComponentActivity() {
     private val store: Store by lazy {
         if (BuildConfig.DEBUG && application is Store) application as Store else PlayStore(this)
@@ -79,7 +82,23 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                when {
+                var welcome by rememberSaveable { mutableStateOf(!progressRepository.returning() &&
+                    pl.rowerowymistrz.app.ui.home.LocalName(applicationContext).read().isEmpty()) }
+                androidx.compose.runtime.LaunchedEffect(welcome) {
+                    if (!welcome) progressRepository.introduced()
+                }
+                fun home() {
+                    selectedModuleId = null
+                    showGameCourse = false
+                    showGarage = false
+                }
+                val links = Shortcuts(::home, { home(); showGameCourse = true },
+                    { home(); selectedModuleId = StudyModule.ROAD_SIGNS.id })
+                androidx.compose.runtime.CompositionLocalProvider(LocalShortcuts provides links) {
+                if (welcome) pl.rowerowymistrz.app.ui.home.Welcome {
+                    progressRepository.introduced()
+                    welcome = false
+                } else when {
                     showProfile -> pl.rowerowymistrz.app.ui.home.ProfileScreen(progress, eligible) { showProfile = false }
                     showInfo -> {
                         AppInfoScreen(
@@ -136,6 +155,7 @@ class MainActivity : ComponentActivity() {
                             onBack = { selectedModuleId = null }
                         )
                     }
+                }
                 }
                 if (rewards.isNotEmpty()) {
                     RewardDialog(Part.entries.filter { it.name in rewards }) { rewards = arrayListOf() }

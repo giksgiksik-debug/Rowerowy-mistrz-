@@ -23,6 +23,10 @@ import java.io.File
 class OfficerFramesTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @org.junit.Before fun skipWelcome() {
+        ui.onNodeWithTag("skipIntro").performScrollTo().performClick()
+    }
+
     private fun capture(name: String) {
         ui.waitForIdle()
         ui.runOnIdle {
