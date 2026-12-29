@@ -159,7 +159,7 @@ class GarageFramesTest {
         ui.activityRule.scenario.recreate()
         fun tap(label: String) {
             val node = ui.onAllNodesWithText(label)[0]
-            if (label == "Dalej →") node.performScrollTo()
+            node.performScrollTo()
             node.assertIsDisplayed().performClick()
             ui.mainClock.advanceTimeBy(600)
             ui.waitForIdle()

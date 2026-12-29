@@ -123,6 +123,11 @@ fun RoadSignLearningScreen(
     }
 
     val selectedLesson = catalog.lessons.firstOrNull { it.id == lessonId }
+    val sections = selectedLesson?.sections.orEmpty()
+    val sectionKey = "section.$keyId"
+    var sectionIndex by rememberSaveable(keyId) {
+        mutableIntStateOf(sections.indexOfFirst { it.id == progress.bookmarks[sectionKey] }.coerceAtLeast(0))
+    }
     val access = pl.rowerowymistrz.app.LocalAccess.current
     val parent = pl.rowerowymistrz.app.LocalParent.current
     val gestures = access.poses
@@ -189,7 +194,11 @@ fun RoadSignLearningScreen(
                 onContinue != null && page != LearningPage.SIGN -> "← Mapa"
                 else -> "← Wróć"
             },
-            badgeText = if (lessonId == null && !reviewAll) "ABC" else "Lekcja",
+            badgeText = when {
+                page == LearningPage.LESSON -> "${sectionIndex + 1} / ${sections.size}"
+                lessonId == null && !reviewAll -> "ABC"
+                else -> "Lekcja"
+            },
             badgeBg = BrandColors.GreenTint,
             badgeFg = BrandColors.Forest,
             showHome = page != LearningPage.HOME,
@@ -273,128 +282,129 @@ fun RoadSignLearningScreen(
                 if (selectedLesson == null) {
                     Text("Nie znaleziono lekcji.", color = BrandColors.Ink)
                 } else {
-                    val isDone = selectedLesson.id in progress.completedLessonIds
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(bottom = 16.dp)
-                    ) {
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    text = selectedLesson.titlePl,
-                                    color = BrandColors.Ink,
-                                    style = MaterialTheme.typography.headlineSmall
-                                )
-                                Text(
-                                    text = selectedLesson.summaryPl,
-                                    color = BrandColors.MutedInk,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                        }
-
-                        items(selectedLesson.sections, key = { it.id }) { section ->
-                            ClayCard(
-                                colors = CardDefaults.cardColors(containerColor = BrandColors.White),
-                                shape = RoundedCornerShape(18.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
+                    key(sectionIndex) {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            contentPadding = PaddingValues(bottom = 16.dp)
+                        ) {
+                            if (sectionIndex == 0) item {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
-                                        text = section.headingPl,
+                                        text = selectedLesson.titlePl,
                                         color = BrandColors.Ink,
-                                        style = MaterialTheme.typography.titleMedium
+                                        style = MaterialTheme.typography.headlineSmall
                                     )
                                     Text(
-                                        text = section.bodyPl,
+                                        text = selectedLesson.summaryPl,
                                         color = BrandColors.MutedInk,
                                         style = MaterialTheme.typography.bodyMedium
                                     )
+                                }
+                            }
 
-                                    section.relatedRuleIds.mapNotNull { rulesById[it] }.forEach { rule ->
-                                        val isLegal = rule.classification == RuleClassification.LEGAL_REQUIREMENT
-                                        ClaySurface(
-                                            color = if (isLegal) BrandColors.SoftCardBg else BrandColors.YellowTint,
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.padding(12.dp),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            items(listOf(sections[sectionIndex]), key = { it.id }) { section ->
+                                ClayCard(
+                                    colors = CardDefaults.cardColors(containerColor = BrandColors.White),
+                                    shape = RoundedCornerShape(18.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Text(
+                                            text = section.headingPl,
+                                            color = BrandColors.Ink,
+                                            style = MaterialTheme.typography.titleMedium
+                                        )
+                                        Text(
+                                            text = section.bodyPl,
+                                            color = BrandColors.MutedInk,
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+
+                                        section.relatedRuleIds.mapNotNull { rulesById[it] }.forEach { rule ->
+                                            val isLegal = rule.classification == RuleClassification.LEGAL_REQUIREMENT
+                                            ClaySurface(
+                                                color = if (isLegal) BrandColors.SoftCardBg else BrandColors.YellowTint,
+                                                shape = RoundedCornerShape(12.dp),
+                                                modifier = Modifier.fillMaxWidth()
                                             ) {
-                                                Text(
-                                                    text = if (isLegal) "OBOWIĄZEK PRAWNY • ${rule.titlePl}" else "ZALECENIE BEZPIECZEŃSTWA • ${rule.titlePl}",
-                                                    color = if (isLegal) BrandColors.Forest else BrandColors.AmberAccent,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                                Text(
-                                                    text = rule.explanationPl,
-                                                    color = BrandColors.Ink,
-                                                    style = MaterialTheme.typography.bodySmall
-                                                )
-                                                if (rule.legalReference.isNotBlank()) {
+                                                Column(
+                                                    modifier = Modifier.padding(12.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                ) {
                                                     Text(
-                                                        text = "Podstawa: ${rule.legalReference}",
-                                                        color = BrandColors.MutedInk,
-                                                        style = MaterialTheme.typography.labelSmall
+                                                        text = if (isLegal) "OBOWIĄZEK PRAWNY • ${rule.titlePl}" else "ZALECENIE BEZPIECZEŃSTWA • ${rule.titlePl}",
+                                                        color = if (isLegal) BrandColors.Forest else BrandColors.AmberAccent,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold
                                                     )
+                                                    Text(
+                                                        text = rule.explanationPl,
+                                                        color = BrandColors.Ink,
+                                                        style = MaterialTheme.typography.bodySmall
+                                                    )
+                                                    if (rule.legalReference.isNotBlank()) {
+                                                        Text(
+                                                            text = "Podstawa: ${rule.legalReference}",
+                                                            color = BrandColors.MutedInk,
+                                                            style = MaterialTheme.typography.labelSmall
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
-                                    }
 
-                                    val linkedSigns = section.relatedSignIds.mapNotNull { id ->
-                                        catalog.signs.firstOrNull { it.id == id }
-                                    }
-                                    if (linkedSigns.isNotEmpty()) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            linkedSigns.forEach { sign ->
-                                                ClaySurface(
-                                                    color = BrandColors.SignPlateBg,
-                                                    shape = RoundedCornerShape(12.dp),
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .clayTap(role = Role.Button) {
-                                                            selectedSignId = sign.id
-                                                            returnFromSignPage = LearningPage.LESSON
-                                                            page = LearningPage.SIGN
-                                                        }
-                                                ) {
-                                                    Row(
-                                                        modifier = Modifier.padding(10.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        val linkedSigns = section.relatedSignIds.mapNotNull { id ->
+                                            catalog.signs.firstOrNull { it.id == id }
+                                        }
+                                        if (linkedSigns.isNotEmpty()) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                linkedSigns.forEach { sign ->
+                                                    ClaySurface(
+                                                        color = BrandColors.SignPlateBg,
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clayTap(role = Role.Button) {
+                                                                selectedSignId = sign.id
+                                                                returnFromSignPage = LearningPage.LESSON
+                                                                page = LearningPage.SIGN
+                                                            }
                                                     ) {
-                                                        RoadSignSvg(
-                                                            assetKey = sign.imageAssetKey,
-                                                            contentDescription = "Znak ${sign.code}: ${sign.namePl}",
-                                                            modifier = Modifier.size(44.dp),
-                                                            plateColor = BrandColors.White
-                                                        )
-                                                        Column(modifier = Modifier.weight(1f)) {
-                                                            Text(
-                                                                text = sign.code,
-                                                                color = BrandColors.Forest,
-                                                                style = MaterialTheme.typography.labelMedium,
-                                                                fontWeight = FontWeight.ExtraBold
+                                                        Row(
+                                                            modifier = Modifier.padding(10.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                        ) {
+                                                            RoadSignSvg(
+                                                                assetKey = sign.imageAssetKey,
+                                                                contentDescription = "Znak ${sign.code}: ${sign.namePl}",
+                                                                modifier = Modifier.size(44.dp),
+                                                                plateColor = BrandColors.White
                                                             )
+                                                            Column(modifier = Modifier.weight(1f)) {
+                                                                Text(
+                                                                    text = sign.code,
+                                                                    color = BrandColors.Forest,
+                                                                    style = MaterialTheme.typography.labelMedium,
+                                                                    fontWeight = FontWeight.ExtraBold
+                                                                )
+                                                                Text(
+                                                                    text = sign.namePl,
+                                                                    color = BrandColors.Ink,
+                                                                    style = MaterialTheme.typography.bodySmall
+                                                                )
+                                                            }
                                                             Text(
-                                                                text = sign.namePl,
-                                                                color = BrandColors.Ink,
-                                                                style = MaterialTheme.typography.bodySmall
+                                                                text = "›",
+                                                                color = BrandColors.Forest,
+                                                                fontSize = 20.sp,
+                                                                modifier = Modifier.clearAndSetSemantics {}
                                                             )
                                                         }
-                                                        Text(
-                                                            text = "›",
-                                                            color = BrandColors.Forest,
-                                                            fontSize = 20.sp,
-                                                            modifier = Modifier.clearAndSetSemantics {}
-                                                        )
                                                     }
                                                 }
                                             }
@@ -402,27 +412,18 @@ fun RoadSignLearningScreen(
                                     }
                                 }
                             }
-                        }
 
-                        item {
-                            ClayButton(
-                                onClick = { startQuiz() },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (isDone) BrandColors.GreenTint else BrandColors.Forest,
-                                    contentColor = if (isDone) BrandColors.Forest else BrandColors.White
-                                ),
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .sizeIn(minHeight = 50.dp)
-                            ) {
-                                Text(
-                                    text = "Dalej →",
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
                         }
                     }
+                    ClayButton({
+                        if (sectionIndex < sections.lastIndex) {
+                            sectionIndex++
+                            save(sectionKey, sections[sectionIndex].id)
+                        } else {
+                            save(sectionKey, "")
+                            startQuiz()
+                        }
+                    }, Modifier.fillMaxWidth().testTag("lessonNext")) { Text("Dalej →") }
                 }
             }
 

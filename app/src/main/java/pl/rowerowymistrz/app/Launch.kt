@@ -47,7 +47,7 @@ internal fun LaunchHost(context: Context, restored: Boolean,
     if (ready != null && motion.value == 1f) {
         content(ready.first, ready.second)
     } else {
-        LaunchArt(if (motion.value == 1f) .88f else motion.value)
+        LaunchArt(if (ready == null) motion.value.coerceAtMost(.88f) else motion.value)
     }
 }
 

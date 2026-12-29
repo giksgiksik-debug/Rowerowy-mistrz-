@@ -106,12 +106,21 @@ class DashboardTest {
         }
 
         val stop = pl.rowerowymistrz.app.domain.education.Route.stops.first { it.id.startsWith("pack.") }
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Dalej →"))
         fun answer(label: String) {
             ui.onNodeWithText(label).performScrollTo().performClick()
             ui.waitForIdle()
         }
-        answer("Dalej →")
+        val parts = Route.stops.first().lesson!!.sections
+        parts.forEachIndexed { index, _ ->
+            if (index == 1) {
+                up()
+                open("stage.1.warnings")
+                ui.onNodeWithText("2 / ${parts.size}").assertExists()
+                capture("$prefix-section")
+            }
+            ui.onNodeWithTag("lessonNext").performClick()
+            ui.waitForIdle()
+        }
         val questions = pl.rowerowymistrz.app.domain.education.RoadSignLearningCatalog.questions
             .filter { it.lessonId == Route.stops.first().id }
         questions.forEachIndexed { index, question ->
@@ -442,10 +451,17 @@ class DashboardTest {
         ui.onNodeWithTag("stage.2.ddr").assertHasNoClickAction()
         ui.onNodeWithTag("stage.2.ddr").performScrollTo()
         capture("full-map-$layout")
-        ui.onNodeWithTag("stage.2.ddr").assertHasNoClickAction()
+        back()
+        val previous = SharedPreferencesProgressRepository(ui.activity)
+        GameCourseCatalog.allStages.take(4).forEach { previous.recordStageResult(it.id, 2) }
+        ui.activityRule.scenario.recreate()
+        open("course")
+        open("stage.2.ddr")
+        ui.onNodeWithTag("lessonNext").assertExists()
         shop.state.value = pl.rowerowymistrz.app.Access()
         ui.waitForIdle()
-        ui.onNodeWithTag("stage.2.ddr").assertExists()
+        ui.onNodeWithTag("lessonNext").assertDoesNotExist()
+        ui.onNodeWithTag("stage.2.ddr").assertHasNoClickAction()
         ui.onNodeWithTag("chapter2").assertExists()
     }
 

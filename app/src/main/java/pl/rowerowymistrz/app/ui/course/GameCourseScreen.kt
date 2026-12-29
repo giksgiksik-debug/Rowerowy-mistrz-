@@ -23,7 +23,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.semantics
@@ -268,7 +268,7 @@ private fun Trail(p: LearningProgress, scroll: androidx.compose.foundation.Scrol
                         val locked = !playable(stage)
                         val left = index % 2 == 0
                         val action = when {
-                            paid -> "Premium"
+                            paid -> "Etap ${stage.order}"
                             locked -> "Po etapie ${stage.order - 1}"
                             current -> if ("unit.${stage.id}" in p.bookmarks) "Kontynuuj →" else "Zacznij →"
                             else -> "Powtórz"
@@ -282,7 +282,7 @@ private fun Trail(p: LearningProgress, scroll: androidx.compose.foundation.Scrol
                             if (stage.order > 1 && scroll.value == 0) focus.bringIntoView()
                             positioned = true
                         }
-                        val interact = if (paid || !locked) Modifier.clayTap(role = Role.Button) { enter(stage) } else Modifier
+                        val interact = if (!locked) Modifier.clayTap(role = Role.Button) { enter(stage) } else Modifier
                         Box(Modifier.fillMaxWidth().then(if (current) Modifier.bringIntoViewRequester(focus) else Modifier)
                             .testTag(stage.id).semantics(mergeDescendants = true) { stateDescription = action }
                             .then(interact).drawBehind {
@@ -291,8 +291,8 @@ private fun Trail(p: LearningProgress, scroll: androidx.compose.foundation.Scrol
                                 val x = if (left) w * .235f else w * .765f
                                 val path = Path().apply {
                                     moveTo(w/2, 0f)
-                                    cubicTo(x, h*.22f, x, h*.26f, x, h/2)
-                                    cubicTo(x, h*.74f, x, h*.78f, w/2, h)
+                                    cubicTo(if (index == 0) w/2 else x, h*.21f, x, h*.20f, x, h/2)
+                                    cubicTo(x, h*.80f, if (finish) w/2 else x, h*.79f, w/2, h)
                                 }
                                 drawPath(path, Color.White, style = Stroke(29.dp.toPx()))
                                 drawPath(path, if (locked) Color(0xffA2B8BE) else colors.primary, style = Stroke(22.dp.toPx()))
@@ -326,6 +326,10 @@ private fun Trail(p: LearningProgress, scroll: androidx.compose.foundation.Scrol
                                 horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(title, color = BrandColors.Ink, textAlign = TextAlign.Center,
                                     fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
+                                if (finish && stage != GameCourseCatalog.allStages.last()) {
+                                    Text(stage.titlePl.substringAfter(": "), color = BrandColors.MutedInk,
+                                        fontSize = 12.sp, lineHeight = 14.sp, textAlign = TextAlign.Center)
+                                }
                                 if (stars > 0) Text("★".repeat(stars), color = colors.dark)
                                 Text(action, color = colors.dark, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 if (current) Text(Route.modules.getValue(stage.id).meter(p).takeUnless { it == "0/0" }
@@ -438,7 +442,6 @@ private fun StageRunnerView(
     var replayStepTrigger by remember(key, queueIndex) { mutableIntStateOf(0) }
 
     val currentItem = queue.getOrNull(queueIndex)
-    val currentAnswer = stepAnswers[queueIndex] ?: RecordedStepAnswer()
     val totalCheckpoints = stage.checkpointCount
     val progressFraction = if (finished) 1f else (queueIndex.toFloat() / queue.size.coerceAtLeast(1).toFloat())
 
@@ -468,6 +471,7 @@ private fun StageRunnerView(
 
     fun goBackOneStep() {
         if (showingCheckpointIntroCard) {
+            showedCheckpointIntro = false
             showingCheckpointIntroCard = false
             queueIndex = (queueIndex - 1).coerceAtLeast(0)
         } else if (queueIndex > 0) {
@@ -898,49 +902,6 @@ private fun StageRunnerView(
                     Spacer(modifier = Modifier.height(14.dp))
                 }
             }
-
-            // Pinned step navigation bar (Wstecz / Dalej)
-            val canGoNext = currentItem.step is StageStep.TheoryCard || currentAnswer.submitted
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ClayOutlinedButton(
-                    onClick = ::goBackOneStep,
-                    enabled = queueIndex > 0,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(
-                        1.5.dp,
-                        if (queueIndex > 0) BrandColors.Forest.copy(alpha = 0.55f) else BrandColors.CardBorder
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .sizeIn(minHeight = 48.dp)
-                ) {
-                    Text(
-                        text = "← Wstecz",
-                        color = if (queueIndex > 0) BrandColors.ForestDark else BrandColors.MutedInk,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                ClayButton(
-                    onClick = ::advanceOrFinish,
-                    enabled = canGoNext,
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandColors.Forest),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .sizeIn(minHeight = 48.dp)
-                ) {
-                    Text(
-                        text = if (queueIndex == queue.lastIndex) "Zakończ →" else "Dalej →",
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
         }
     }
 }
@@ -970,11 +931,6 @@ private fun CheckpointIntroCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = "🏁",
-                    fontSize = 48.sp,
-                    modifier = Modifier.clearAndSetSemantics {}
-                )
                 Text(
                     text = if (finalExam) "Egzamin końcowy" else "Sprawdzian rozdziału",
                     color = BrandColors.Ink,
