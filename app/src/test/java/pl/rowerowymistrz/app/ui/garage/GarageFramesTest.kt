@@ -25,6 +25,9 @@ class GarageFramesTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     @org.junit.Before fun skipWelcome() {
+        ui.waitUntil(10000) { ui.onAllNodesWithTag("skipIntro").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitForIdle()
+        ui.onNodeWithTag("launch").assertDoesNotExist()
         ui.onNodeWithTag("skipIntro").performScrollTo().performClick()
     }
 

@@ -44,18 +44,19 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_RowerowyMistrz)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         setContent {
             RowerowyMistrzTheme {
+                LaunchHost(applicationContext, restored = savedInstanceState != null) { progressRepository, firstVisit ->
                 val access by store.state.collectAsState()
                 var parent by rememberSaveable { mutableStateOf(false) }
                 androidx.compose.runtime.CompositionLocalProvider(LocalAccess provides access,
                     LocalParent provides { parent = true }) {
                 val screens = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                 if (parent) Parent(store) { parent = false } else screens.SaveableStateProvider("training") {
-                val progressRepository = remember { SharedPreferencesProgressRepository(applicationContext) }
                 val progress by progressRepository.progress.collectAsState()
 
                 var selectedModuleId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -85,7 +86,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                var welcome by rememberSaveable { mutableStateOf(needsWelcome(progressRepository, applicationContext)) }
+                var welcome by rememberSaveable { mutableStateOf(firstVisit) }
                 val routeState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
                 if (!showGameCourse && selectedModule != StudyModule.ROAD_SIGNS) {
                     androidx.compose.runtime.SideEffect { routeState.removeState("route") }
@@ -165,6 +166,7 @@ class MainActivity : ComponentActivity() {
                 }
                 if (rewards.isNotEmpty()) {
                     RewardDialog(Part.entries.filter { it.name in rewards }) { rewards = arrayListOf() }
+                }
                 }
                 }
                 }

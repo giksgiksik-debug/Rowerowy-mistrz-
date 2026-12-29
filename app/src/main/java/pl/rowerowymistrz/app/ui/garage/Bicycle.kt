@@ -23,20 +23,20 @@ internal fun enamel(part: Part?) = when (part) {
 }.toInt()
 
 @Composable
-internal fun Bicycle(build: Map<Slot, Part>, modifier: Modifier) {
+internal fun Bicycle(build: Map<Slot, Part>, modifier: Modifier, wheelDegrees: Float = 0f) {
     Canvas(modifier) {
         val scale = min(size.width / 400f, size.height / 236f)
         val canvas = drawContext.canvas.nativeCanvas
         canvas.save()
         canvas.translate((size.width - 400 * scale) / 2, (size.height - 236 * scale) / 2)
         canvas.scale(scale, scale)
-        BikePainter(canvas, build).draw()
+        BikePainter(canvas, build, wheelDegrees).draw()
         canvas.restore()
     }
 }
 
 // Side elevation. The guides and the fitted parts use the same local anchors.
-private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
+private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>, val wheelDegrees: Float) {
     private val ink = 0xff19344A.toInt()
     private val rubber = 0xff122237.toInt()
     private val steel = 0xff7796A8.toInt()
@@ -84,6 +84,7 @@ private class BikePainter(val c: Canvas, val bike: Map<Slot, Part>) {
         c.save()
         c.translate(x.toFloat(), 146f)
         c.scale(radius / 68f, radius / 68f)
+        c.rotate(wheelDegrees)
         val fat = type == BALLOON
         val tread = type == TRAIL || fat
         val width = when (type) { SPEED -> 4; TRAIL -> 12; BALLOON -> 23; else -> 8 }

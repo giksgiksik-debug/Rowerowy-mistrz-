@@ -1,6 +1,7 @@
 package pl.rowerowymistrz.app.ui.home
 
 import android.graphics.Bitmap
+import androidx.activity.compose.setContent
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -25,6 +26,9 @@ class DashboardTest {
     @get:Rule val testName = org.junit.rules.TestName()
 
     @org.junit.Before fun skipWelcome() {
+        ui.waitUntil(10000) { ui.onAllNodesWithTag("skipIntro").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitForIdle()
+        ui.onNodeWithTag("launch").assertDoesNotExist()
         if (testName.methodName.startsWith("welcome")) return
         ui.onNodeWithTag("skipIntro").performScrollTo().performClick()
     }
@@ -493,5 +497,28 @@ class DashboardTest {
         check(!pl.rowerowymistrz.app.needsWelcome(SharedPreferencesProgressRepository(ui.activity), ui.activity))
         ui.activityRule.scenario.recreate()
         ui.onNodeWithText("Cześć!").assertExists()
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-mdpi")
+    fun welcomeLaunchPhone() = launchFrames("phone")
+
+    @Test @Config(qualifiers = "w740dp-h360dp-land-mdpi")
+    fun welcomeLaunchWide() = launchFrames("wide")
+
+    private fun launchFrames(size: String) {
+        // The real cold start has already reached Welcome. Sample the same renderer
+        // at fixed positions without slowing down the application for screenshots.
+        ui.onNodeWithTag("skipIntro").assertExists()
+        val position = androidx.compose.runtime.mutableFloatStateOf(0f)
+        ui.runOnUiThread {
+            ui.activity.setContent {
+                pl.rowerowymistrz.app.ui.theme.RowerowyMistrzTheme {
+                    pl.rowerowymistrz.app.LaunchArt(position.floatValue)
+                }
+            }
+        }
+        capture("launch-$size")
+        ui.runOnIdle { position.floatValue = .85f }
+        capture("rolling-$size")
     }
 }
